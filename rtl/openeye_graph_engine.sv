@@ -154,7 +154,7 @@ module openeye_graph_engine #(
   wire dual_scan=(op==2 || op==5) && a1==200704;
   wire signed [23:0] dual_value, dual_value1;
   wire [1:0] scatter_bank_bit;
-  // H4: Pre-decode static layer geometry from fetch_address one cycle early and register it,
+  // Pre-decode static layer geometry from fetch_address one cycle early and register it,
   // severing the 18-LUT-level combinational fanout from instruction_address_o into spatial/pair[*].
   reg [11:0] dec_stop_ip;
   reg [21:0] dec_rom_base;

@@ -146,7 +146,8 @@ module openeye_stage2_strip_layer(
     assign strip_weight_rd_address=dense ? {dense_read_tap,quartet[3:1],rank_id} :
         two_quartets ? {use_pages && current_panel[0],rd_half} : rd_old;
 
-    // Idea H11/H16: Zero-divider LUT6 (3,3,2) Base-6 2:4 mask sub-block decoders (22b -> 8x4b masks)
+    // Base-6 decoder for 2:4 masks. An 8-bit code gives three masks,
+    // so 22 bits describe eight filters.
     function automatic [11:0] dec_b6_3(input [7:0] code);
         case (code)
             8'd0: dec_b6_3 = 12'h333;
@@ -417,7 +418,7 @@ module openeye_stage2_strip_layer(
     wire [31:0] b6_masks={dec_b6_2(active_b6[21:16]), dec_b6_3(active_b6[15:8]), dec_b6_3(active_b6[7:0])};
     wire [31:0] active_masks=r2_compact ? b6_masks : (upper_bank ? masks[63:32] : masks[31:0]);
     wire [1:0] write_rank=write_third_rank ? 2 : write_second_rank ? 1 : 0;
-    // Unified H16 short_packet across ALL Stage 1-4 3:4 layers + r2_compact Base-6 6-bit pair tail!
+    // Short packet forms: 3:4 in every stage, 2:4 with six-bit values.
     wire short_packet=!dense && !two_ranks && active_masks[3];
     wire r2_tail_fire=!dense && r2_compact && slot==3;
     reg [31:0] r2_carry;

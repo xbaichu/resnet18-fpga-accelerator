@@ -1,19 +1,18 @@
 \chapter{Kết luận}
 \section{Đã đạt được}
 \begin{itemize}[leftmargin=*]
-\item Một lõi SystemVerilog chạy trọn ResNet-18 INT8. Mọi giá trị trung gian khớp với đáp án phần mềm.
+\item Một lõi SystemVerilog chạy trọn ResNet-18 INT8. Mọi giá trị trung gian khớp với đáp án phần mềm trên mười ảnh ImageNet với cả ba mạng.
 \item Mạch khai thác được cắt tỉa N:4 với N khác nhau giữa các lớp. MAC30 giảm 23,20\% cycle, từ 35,477 ms xuống 27,245 ms một ảnh, Top-1 là 69,254\% so với 69,250\%.
-\item Lõi đạt timing 150 MHz sau đi dây và dùng 270 DSP, 79 BRAM36, 38 URAM.
+\item Lõi đạt timing 150 MHz sau đi dây và dùng 270 DSP, 79 BRAM36, 38 URAM. Công suất ước tính là 1,31 W, tương ứng 46,4 mJ một ảnh khi chưa cắt và 35,6 mJ với MAC30.
 \item Chín tối ưu có số đo riêng, kèm phần phải đánh đổi.
 \end{itemize}
 
 \section{Hạn chế}
 \begin{itemize}[leftmargin=*]
 \item Chưa chạy trên bo mạch. Mô phỏng giả định cổng vào luôn có dữ liệu, nên thời gian thật có thể dài hơn khi nối với bộ nhớ ngoài.
-\item Công suất là số ước tính.
+\item Công suất là số ước tính của Vivado từ hoạt động ghi khi mô phỏng, chỉ gồm phần lõi.
 \item Chương trình trong mạch viết riêng cho ResNet-18 với ảnh 224×224.
 \item Lớp 1×1 đã cắt chỉ được lợi ở phần nạp, chưa bỏ được lượt tính. Đường 2:4 chỉ có ở layer1 và layer3.
-\item Lượt đi dây dùng danh sách 84 file nguồn. Kho mã đã bỏ 60 file không dùng tới. Nội dung đưa vào tổng hợp của 24 file còn lại không đổi, nhưng chưa đi dây lại từ kho rút gọn.
 \end{itemize}
 
 \section{Hướng phát triển}

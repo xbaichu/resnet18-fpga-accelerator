@@ -23,6 +23,30 @@ Mã & Cycle\\ \midrule
 \code{4444444444444} (chưa cắt) & 5.321.531\\ \code{4333333333333} & 4.433.330\\ \code{3223333223333} & 4.160.130\\ \bottomrule
 \end{tabular}\end{table}
 
+\section{Mười ảnh thật qua mạch}
+Để chắc mạch không chỉ đúng với một ảnh, mười ảnh đầu tiên của tập kiểm tra ImageNet (theo thứ tự trong file dữ liệu, không chọn lọc) được chạy qua RTL với cả ba mạng, tổng cộng 30 lượt. Hai mạng MAC20 và MAC30 ở đây là bản đã huấn luyện, dùng để chấm Top-1.
+\begin{itemize}[leftmargin=*]
+\item Cả 30 lượt khớp với đáp án phần mềm ở mọi giá trị trung gian và ở 1.000 điểm số cuối.
+\item Số cycle không phụ thuộc nội dung ảnh: mọi ảnh đều cần 5.321.531 cycle với mạng chưa cắt, 4.432.884 với MAC20 và 4.086.806 với MAC30.
+\item Một lượt cố ý ghép ảnh với đáp án của ảnh khác. Testbench báo lỗi và dừng ngay ở stem.
+\end{itemize}
+\begin{table}[H]\centering\small\caption{Vật có điểm cao nhất do mạch tính ra. Chữ đậm là trùng với nhãn.}\label{tab:muoi}
+\begin{tabularx}{\textwidth}{@{}rYYYY@{}}\toprule
+& Nhãn & Chưa cắt & MAC20 & MAC30\\ \midrule
+1 & chim coucal & \textbf{chim coucal} & \textbf{chim coucal} & \textbf{chim coucal}\\
+2 & chó Italian greyhound & chó Doberman & chó Doberman & chó Doberman\\
+3 & núi lửa & thung lũng & \textbf{núi lửa} & thung lũng\\
+4 & chó Welsh springer spaniel & \textbf{chó Welsh springer spaniel} & \textbf{chó Welsh springer spaniel} & \textbf{chó Welsh springer spaniel}\\
+5 & chim chickadee & \textbf{chim chickadee} & \textbf{chim chickadee} & \textbf{chim chickadee}\\
+6 & găng tay hở ngón & tất Giáng sinh & tất Giáng sinh & tất Giáng sinh\\
+7 & phong bì & tranh ghép hình & tranh ghép hình & tranh ghép hình\\
+8 & mũ sombrero & \textbf{mũ sombrero} & \textbf{mũ sombrero} & \textbf{mũ sombrero}\\
+9 & bọ hung & bóng đá & bóng tennis & bóng tennis\\
+10 & cầu thăng bằng & \textbf{cầu thăng bằng} & \textbf{cầu thăng bằng} & \textbf{cầu thăng bằng}\\
+\bottomrule
+\end{tabularx}\end{table}
+Mạch đoán sai ở đúng những ảnh mà mạng INT8 đoán sai. Đó là giới hạn của mạng, không phải lỗi của mạch. Mười ảnh quá ít để so độ chính xác giữa ba mạng, việc đó dựa vào 50.000 ảnh ở bảng~\ref{tab:kq}.
+
 \section{Tốc độ và độ chính xác}
 \begin{table}[H]\centering\small\caption{Ba mạng INT8 ở 150 MHz, đo ngày 18/12/2026.}\label{tab:kq}
 \begin{tabular}{@{}lrrr@{}}\toprule
@@ -34,6 +58,7 @@ Top-1 & 69,250\% & 69,496\% & 69,254\%\\ Top-5 & 88,750\% & 88,940\% & 88,920\%\
 \end{tabular}\end{table}
 \begin{itemize}[leftmargin=*]
 \item \textbf{Độ chính xác} được chấm trên 50.000 ảnh kiểm tra của ImageNet~\cite{imagenet} bằng phần mềm số nguyên làm đúng các phép tính của mạch. Không chạy 50.000 ảnh qua RTL.
+\item \textbf{Mạng chạy trên mạch đúng là mạng đã chấm.} Trọng số và hệ số lấy từ chính luồng dữ liệu của mạch được chấm lại trên 3.572 ảnh của file dữ liệu đầu tiên. Số ảnh đúng ở lần đoán đầu là 2.526, 2.541 và 2.537 cho ba mạng, trùng với số đã ghi khi chấm 50.000 ảnh.
 \item \textbf{Số phép nhân còn lại} tính cả phần cắt ở stem. Mạch luôn nhân đủ ở stem. Nếu chỉ tính 20 lớp sau stem, MAC30 bớt 28,86\% phép nhân của cả mạng thay vì 30,48\%.
 \item \textbf{Cycle giảm ít hơn phép nhân} vì stem, nạp chương trình, nạp ảnh và hậu xử lý không đổi khi cắt trọng số.
 \end{itemize}
@@ -60,7 +85,7 @@ Tổng & 5.321.531 & & 4.160.130\\ \bottomrule
 Chia 1.814.073.344 phép nhân cho 5.321.531 cycle được trung bình 340,9 phép nhân mỗi cycle, bằng 66,6\% mức tối đa 512. Phần còn lại mất vào nạp dữ liệu, stem và hậu xử lý.
 
 \section{Tài nguyên, timing và công suất}
-\begin{table}[H]\centering\small\caption{Sau đi dây bằng Vivado 2025.2, lõi đứng riêng, ngày 18/12/2026.}
+\begin{table}[H]\centering\small\caption{Sau đi dây bằng Vivado 2025.2, lõi đứng riêng. Lượt ngày 18/12/2026 và lượt đi dây lại từ kho mã ngày 25/12/2026 cho cùng số.}
 \begin{tabular}{@{}lrrr@{}}\toprule
 & Dùng & Chip có & Tỉ lệ\\ \midrule
 LUT & 26.393 & 230.400 & 11,46\%\\ FF & 19.223 & 460.800 & 4,17\%\\ DSP & 270 & 1.728 & 15,63\%\\ BRAM36 & 79 & 312 & 25,32\%\\ URAM & 38 & 96 & 39,58\%\\ \midrule
@@ -69,7 +94,56 @@ Chu kỳ clock & \multicolumn{3}{r}{6,667 ns (150 MHz)}\\ WNS, WHS & \multicolum
 
 Trong 270 DSP, 256 nằm ở dàn nhân. 14 DSP còn lại dùng cho hậu xử lý, đổi thang ở stem và điểm số cuối.
 
-Công suất ước tính là 1,178 W, gồm 0,579 W động và 0,599 W tĩnh. Vivado tính số này với hệ số chuyển mạch mặc định 12,5\%, không dùng dữ liệu chạy thật, nên chỉ để tham khảo.
+\muc{Công suất.} Số lần đổi mức của từng đường dây được ghi lại khi RTL chạy trọn một ảnh, đổi về clock 150 MHz, rồi đưa vào Vivado cùng bản mạch đã đi dây. Vivado gán được số ghi cho 40.287 trên 78.024 đường dây, phần còn lại do Vivado suy ra.
+\begin{table}[H]\centering\small\caption{Công suất ước tính của riêng lõi, theo hoạt động ghi được khi chạy một ảnh.}\label{tab:congsuat}
+\begin{tabular}{@{}lrr@{}}\toprule
+& Chưa cắt & MAC30\\ \midrule
+DSP & 0,198 W & 0,149 W\\ BRAM và URAM & 0,113 W & 0,156 W\\ LUT, thanh ghi và clock & 0,135 W & 0,142 W\\ Đường dây & 0,263 W & 0,261 W\\ Phần tĩnh & 0,599 W & 0,599 W\\ \midrule
+Tổng & 1,309 W & 1,307 W\\
+Thời gian một ảnh & 35,477 ms & 27,245 ms\\ Năng lượng một ảnh & 46,4 mJ & 35,6 mJ\\ \bottomrule
+\end{tabular}\end{table}
+
+Khi cắt tỉa, DSP tốn ít hơn vì bớt phép nhân, còn bộ nhớ tốn nhiều hơn, nên công suất gần như không đổi. Năng lượng cho một ảnh giảm 23,3\% vì mạch chạy xong sớm hơn. Đây là số ước tính, chưa gồm bộ nhớ ngoài, phần ARM và các mạch khác trên bo. Nếu dùng hệ số chuyển mạch mặc định 12,5\% như lượt đầu thì Vivado cho 1,178 W, thấp hơn khoảng 10\%.
 
 \section{So với điểm xuất phát}
 Ở cùng 100 MHz, cùng mạng chưa cắt và cùng chip (bảng~\ref{tab:openeye}), lõi mới với 512 tích cần 6.787.360 cycle so với 131.346.480 cycle của cấu hình OpenEye, ít hơn 19,35 lần. Nó dùng ít LUT, BRAM và URAM hơn, đổi lại nhiều DSP hơn. Các tối ưu 4 tới 8, cùng việc ghi đôi ở lớp 1×1 của layer2, đưa tiếp xuống 5.321.531 cycle.
+
+\section{So với các bộ tăng tốc khác}
+DPU là bộ tăng tốc CNN của AMD, có số đo ResNet-18 trên bo ZCU104, tức cùng chip với đồ án. FILM-QNN~\cite{film} là một công trình nghiên cứu chạy trên bo ZCU102 lớn hơn.
+\begin{table}[H]\centering\small\caption{ResNet-18, ảnh 224×224. Số của DPU lấy từ~\cite{vitis,pg338}, số của FILM-QNN lấy từ bảng 6 của~\cite{film}.}\label{tab:sosanh}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+& Đồ án, & Đồ án, & AMD DPU & FILM-QNN\\
+& chưa cắt & MAC30 & B4096 & \\ \midrule
+Bo hoặc chip & XCZU7EV & XCZU7EV & ZCU104 & ZCU102\\
+Cách đo tốc độ & mô phỏng & mô phỏng & trên bo & trên bo\\
+Số bit của trọng số & 8 & 8 & 8 & 95\% 4, 5\% 8\\
+Clock & 150 MHz & 150 MHz & 300 MHz & 150 MHz\\
+Phép nhân tối đa mỗi cycle & 512 & 512 & 2.048 & không nêu\\ \midrule
+LUT & 26.393 & 26.393 & 52.681 & 180.100\\
+DSP & 270 & 270 & 562 & 2.092\\
+BRAM / URAM & 79 / 38 & 79 / 38 & 2 / 68 & 440,5 / không nêu\\ \midrule
+Thời gian một ảnh & 35,477 ms & 27,245 ms & 5,27 ms & không nêu\\
+Ảnh mỗi giây & 28,2 & 36,7 & 189,7 & 214,8\\
+Ảnh mỗi giây trên một DSP & 0,104 & 0,136 & 0,338 & 0,103\\
+Top-1 & 69,250\% & 69,254\% & 66,99\% & 70,47\%\\ \bottomrule
+\end{tabular}\end{table}
+Khi đọc bảng cần nhớ ba điều:
+\begin{itemize}[leftmargin=*]
+\item Số của đồ án là mô phỏng với cổng vào luôn có dữ liệu. Số của DPU đo trên bo, tính cả bộ nhớ ngoài và phần mềm. Vì vậy bảng này không đủ để nói lõi nào dùng tài nguyên hiệu quả hơn.
+\item Tài nguyên của DPU là của một nhân, theo tài liệu bản 3.4. Tốc độ đo với một luồng phần mềm trên bo có hai nhân, dùng DPU bản 1.4.1. Khi chạy nhiều luồng, AMD công bố 409,7 ảnh mỗi giây.
+\item Ba bên dùng các bản ResNet-18 huấn luyện khác nhau, nên Top-1 không so trực tiếp được.
+\end{itemize}
+
+\muc{Vì sao DPU nhanh hơn.} DPU làm tối đa $8\times16\times16=2.048$ phép nhân mỗi cycle ở 300 MHz, bằng 614,4 tỉ phép nhân mỗi giây. Lõi của đồ án làm 512 phép nhân mỗi cycle ở 150 MHz, bằng 76,8 tỉ, ít hơn 8 lần. DPU nhanh hơn 6,7 lần so với mạng chưa cắt và 5,2 lần so với MAC30. Như vậy khoảng cách chủ yếu đến từ quy mô mạch và clock. Muốn thu hẹp nó phải chia lại đường tính để tăng clock, hoặc thêm bộ nhân cùng với một cổng nạp rộng hơn.
+
+Đồ án không nhằm vượt một sản phẩm thương mại. Phép so chính của đồ án là trên \emph{cùng một mạch}: cắt tỉa N:4 theo từng lớp bớt 23,20\% số cycle, Top-1 gần như giữ nguyên.
+
+\section{So với CPU và GPU}
+\begin{table}[H]\centering\small\caption{Thời gian chạy ResNet-18, mỗi lần một ảnh. Số của CPU và GPU là trung vị của 200 và 2.000 lượt đo.}\label{tab:cpu}
+\begin{tabular}{@{}llr@{}}\toprule
+Nơi chạy & Kiểu số & Một ảnh\\ \midrule
+Đồ án, 150 MHz, mô phỏng, chưa cắt & INT8 & 35,477 ms\\ Đồ án, 150 MHz, mô phỏng, MAC30 & INT8 & 27,245 ms\\
+CPU Intel Xeon E5-2680 v4, 1 luồng & FP32 & 61,2 ms\\ CPU Intel Xeon E5-2680 v4, 14 luồng & FP32 & 9,57 ms\\
+GPU NVIDIA Tesla T4 & FP32 & 2,48 ms\\ \bottomrule
+\end{tabular}\end{table}
+CPU và GPU chạy bằng PyTorch 2.16.0 và 2.14.1. Lõi nhanh hơn một luồng CPU 2,2 lần với MAC30, nhưng chậm hơn 14 luồng CPU 2,8 lần và chậm hơn GPU 11 lần. Bù lại, công suất ước tính của lõi là 1,3 W, còn GPU đo được 49,1 W khi chạy liên tục từng ảnh ở FP16. Hai số công suất này khác phạm vi: số của GPU là cả card, số của lõi chưa gồm bộ nhớ ngoài và phần ARM. Vì vậy đồ án không tính tỉ lệ năng lượng giữa hai bên.

@@ -1,0 +1,126 @@
+{
+  "ngay": "2026-12-25",
+  "cach_do": "Mười ảnh đầu của file validation-00000-of-00014 (ImageNet), RTL trong Verilator 5.054, so mọi giá trị với phần mềm số nguyên",
+  "ket_qua": "30 trên 30 lượt khớp mọi giá trị",
+  "cycle": {
+    "chua_cat": 5321531,
+    "mac20": 4432884,
+    "mac30": 4086806
+  },
+  "ca_ghep_sai": "Ghép ảnh với đáp án của ảnh khác: testbench dừng ở stem",
+  "cham_lai_3572_anh": {
+    "cach_do": "Phần mềm số nguyên, trọng số và hệ số lấy từ luồng vào của mạch",
+    "top1_dung": {
+      "chua_cat": 2526,
+      "mac20": 2541,
+      "mac30": 2537
+    },
+    "top5_dung": {
+      "chua_cat": 3192,
+      "mac20": 3199,
+      "mac30": 3198
+    }
+  },
+  "anh": [
+    {
+      "dong": 0,
+      "nhan": 91,
+      "ten": "coucal",
+      "top5": {
+        "chua_cat": [91, 21, 15, 43, 92],
+        "mac20": [91, 21, 15, 43, 23],
+        "mac30": [91, 43, 21, 15, 95]
+      }
+    },
+    {
+      "dong": 1,
+      "nhan": 171,
+      "ten": "Italian greyhound",
+      "top5": {
+        "chua_cat": [236, 246, 173, 172, 171],
+        "mac20": [236, 246, 173, 178, 210],
+        "mac30": [236, 211, 173, 210, 178]
+      }
+    },
+    {
+      "dong": 2,
+      "nhan": 980,
+      "ten": "volcano",
+      "top5": {
+        "chua_cat": [979, 980, 975, 970, 525],
+        "mac20": [980, 979, 975, 970, 525],
+        "mac30": [979, 980, 975, 970, 525]
+      }
+    },
+    {
+      "dong": 3,
+      "nhan": 218,
+      "ten": "Welsh springer spaniel",
+      "top5": {
+        "chua_cat": [218, 219, 217, 220, 216],
+        "mac20": [218, 219, 220, 217, 215],
+        "mac30": [218, 219, 220, 216, 217]
+      }
+    },
+    {
+      "dong": 4,
+      "nhan": 19,
+      "ten": "chickadee",
+      "top5": {
+        "chua_cat": [19, 16, 17, 20, 13],
+        "mac20": [19, 16, 17, 20, 279],
+        "mac30": [19, 16, 17, 20, 13]
+      }
+    },
+    {
+      "dong": 5,
+      "nhan": 658,
+      "ten": "mitten",
+      "top5": {
+        "chua_cat": [496, 904, 658, 40, 46],
+        "mac20": [496, 904, 658, 850, 40],
+        "mac30": [496, 658, 904, 40, 850]
+      }
+    },
+    {
+      "dong": 6,
+      "nhan": 549,
+      "ten": "envelope",
+      "top5": {
+        "chua_cat": [611, 549, 721, 591, 868],
+        "mac20": [611, 549, 709, 721, 591],
+        "mac30": [611, 549, 721, 709, 591]
+      }
+    },
+    {
+      "dong": 7,
+      "nhan": 808,
+      "ten": "sombrero",
+      "top5": {
+        "chua_cat": [808, 515, 921, 501, 577],
+        "mac20": [808, 515, 619, 577, 879],
+        "mac30": [808, 515, 577, 619, 879]
+      }
+    },
+    {
+      "dong": 8,
+      "nhan": 305,
+      "ten": "dung beetle",
+      "top5": {
+        "chua_cat": [805, 852, 429, 890, 574],
+        "mac20": [852, 805, 429, 890, 574],
+        "mac30": [852, 805, 429, 574, 890]
+      }
+    },
+    {
+      "dong": 9,
+      "nhan": 416,
+      "ten": "balance beam, beam",
+      "top5": {
+        "chua_cat": [416, 602, 702, 459, 733],
+        "mac20": [416, 602, 702, 430, 733],
+        "mac30": [416, 602, 702, 430, 459]
+      }
+    }
+  ]
+}

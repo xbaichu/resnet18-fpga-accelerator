@@ -52,7 +52,43 @@
       "cach": "Vivado, không có vector, hệ số chuyển mạch 12,5%"
     },
     "danh_sach_nguon_sha256": "f8eec30457a4a1b42ce261da92b6146be9fadc1b8c357062c5fdbd64810c5ecc",
-    "ghi_chu": "Lượt này dùng 84 file nguồn. rtl/ giữ 24 file được dùng, phần tổng hợp thành mạch giống hệt, chỉ sửa chú thích và đoạn dành cho mô phỏng."
+    "ghi_chu": "Lượt ngày 2026-12-18 dùng 84 file nguồn. Lượt ngày 2026-12-25 dùng 24 file trong rtl/ của kho này.",
+    "di_day_lai": {
+      "ngay": "2026-12-25",
+      "ket_qua": "LUT, FF, DSP, BRAM36, URAM, WNS, WHS, số net và công suất ước tính trùng với lượt trước",
+      "loi_noi": 0
+    },
+    "cong_suat_theo_hoat_dong_w": {
+      "cach": "Vivado đọc số lần chuyển mạch ghi từ mô phỏng RTL trọn một ảnh (ảnh 0 của muoi_anh.json), đổi từ clock 10 ns về 6,667 ns. Chỉ gồm lõi.",
+      "ngay": "2026-12-25",
+      "net_co_so_ghi": 40287,
+      "net_cua_thiet_ke": 78024,
+      "do_tin_cay_vivado": "High",
+      "chua_cat": {
+        "tong": 1.309,
+        "dong": 0.71,
+        "tinh": 0.599,
+        "dsp": 0.198,
+        "bram": 0.057,
+        "uram": 0.056,
+        "logic": 0.066,
+        "duong_day": 0.263,
+        "clock": 0.069,
+        "mj_moi_anh": 46.4
+      },
+      "mac30": {
+        "tong": 1.307,
+        "dong": 0.708,
+        "tinh": 0.599,
+        "dsp": 0.149,
+        "bram": 0.096,
+        "uram": 0.06,
+        "logic": 0.072,
+        "duong_day": 0.261,
+        "clock": 0.07,
+        "mj_moi_anh": 35.6
+      }
+    }
   },
   "so_voi_openeye": {
     "dieu_kien": "Mạng chưa cắt, 100 MHz, cùng chip và cùng khối trên cùng",
@@ -138,5 +174,13 @@
       "4333333333333": 4433330,
       "3223333223333": 4160130
     }
+  },
+  "cpu_gpu_ms": {
+    "ghi_chu": "ResNet-18, FP32, từng ảnh một, trung vị. PyTorch 2.16.0 trên CPU, 2.14.1 trên GPU.",
+    "ngay": "2026-12-25",
+    "xeon_e5_2680_v4_1_luong": 61.16,
+    "xeon_e5_2680_v4_14_luong": 9.57,
+    "tesla_t4": 2.482,
+    "tesla_t4_cong_suat_w": 49.1
   }
 }

@@ -255,6 +255,26 @@ class Network:
         return np.concatenate((head, *self.packed))
 
 
+# --- Ảnh vào ------------------------------------------------------------------
+
+INPUT_SCALE = 0.020787401574803147  # một đơn vị INT8 của ảnh sau chuẩn hóa
+
+
+def load_image(path):
+    """Cạnh ngắn về 256, cắt giữa 224, chuẩn hóa kiểu ImageNet rồi đổi sang INT8."""
+    from PIL import Image
+
+    picture = Image.open(path).convert("RGB")
+    short = min(picture.size)
+    size = [256 * side // short for side in picture.size]
+    left, top = (round((side - 224) / 2) for side in size)
+    picture = picture.resize(size, Image.BILINEAR).crop((left, top, left + 224, top + 224))
+    pixels = np.asarray(picture, "f4") / np.float32(255)
+    pixels = (pixels - np.float32([0.485, 0.456, 0.406])) / np.float32([0.229, 0.224, 0.225])
+    image = np.rint(pixels.astype("f8") / INPUT_SCALE).clip(-127, 127)
+    return image.astype("i1").transpose(2, 1, 0)  # mạch đọc ảnh theo cột
+
+
 # --- Đáp án bằng số nguyên ----------------------------------------------------
 
 
@@ -329,22 +349,27 @@ def expected(net, out):
                 for a, v in zip(where, rows(y, 8).split(), strict=True)
             )
     (out / "actual-output.hex").write_bytes(rows(y, 8))
+    return y
 
 
 # --- Lệnh ---------------------------------------------------------------------
 
 
-def vectors(reference, code, out):
+def vectors(reference, code, out, image=None):
     net = Network(reference, code)
-    expected(net, out)
+    if image:
+        net.image = load_image(image)
+    logits = expected(net, out)
     wire = net.wire()
     (out / "wire.hex").write_bytes(rows(wire.view("i8"), 8))
     info = dict(code=code, words=len(wire) - HEAD)
     (out / "case.json").write_text(json.dumps(info) + "\n")
     print(code, info["words"], "word trọng số")
+    best = np.argsort(-logits.ravel(), kind="stable")[:5]
+    print("Năm lớp ImageNet điểm cao nhất:", *best)
 
 
-def build(out):
+def build(out, saif=False):
     out.mkdir(parents=True)
     defines = "DOMINO_PORTABLE_DSP_SIM NO_TRACE MAC30_MIXED_NETWORK MAC30_RANK2_REUSE MAC30_STAGE1_QUARTET"
     command = ["verilator", "-O3", "-CFLAGS", "-O3 -march=native", "--binary", "--timing"]
@@ -352,6 +377,8 @@ def build(out):
     command += ["--Mdir", out / "obj", f"-I{ROOT / 'rtl/include'}", f"-I{ROOT / 'sim'}"]
     command += ["-D" + x for x in defines.split()]
     command += [*sorted((ROOT / "rtl").glob("*.*v")), *sorted((ROOT / "sim").glob("*.sv"))]
+    if saif:
+        command += ["--trace-saif", ROOT / "vivado/saif.sv"]
     with (out / "build.log").open("w") as log:
         subprocess.run(command, check=True, stdout=log, stderr=subprocess.STDOUT)
 
@@ -379,6 +406,10 @@ def main():
         sub = commands.add_parser(run.__name__)
         for name in names.split():
             sub.add_argument(name, type=str if name == "code" else Path)
+        if run is vectors:
+            sub.add_argument("--image", type=Path, help="ảnh JPG hoặc PNG, cần Pillow")
+        if run is build:
+            sub.add_argument("--saif", action="store_true", help="ghi activity.saif để ước tính công suất")
         sub.set_defaults(run=run)
     args = vars(parser.parse_args())
     args.pop("run")(**args)

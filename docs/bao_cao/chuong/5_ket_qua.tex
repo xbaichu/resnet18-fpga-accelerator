@@ -1,0 +1,75 @@
+\chapter{Kiểm chứng và kết quả}
+\section{Cách kiểm}
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}
+\node[act,minimum width=26mm] (n) at (0,0) {Mạng INT8\\và một ảnh};\node[box,minimum width=30mm] (t) at (4.3,0) {\code{tools/r18.py}\\cắt và nén};
+\node[mem,minimum width=28mm] (w) at (8.9,1.2) {Luồng vào\\64 bit};\node[mem,minimum width=28mm] (e) at (8.9,-1.2) {Đáp án tính\\bằng số nguyên};
+\node[cal,minimum width=28mm] (r) at (13.2,1.2) {RTL trong\\Verilator};\node[newb,minimum width=28mm] (c) at (13.2,-1.2) {So từng\\giá trị};\node[ctl] (x) at (17,-1.2) {Sai một giá trị\\thì dừng};
+\draw[fl] (n)--(t);\draw[fl] (t.east)--++(.5,0)|-(w);\draw[fl] (t.east)--++(.5,0)|-(e);\draw[flw] (w)--(r);\draw[flp] (r)--(c);\draw[fl] (e)--(c);\draw[fl] (c)--(x);
+\end{tikzpicture}}
+\caption{Quy trình kiểm. Đáp án tính riêng bằng phần mềm, không dùng lại kết quả của mạch.}
+\end{figure}
+
+\begin{table}[H]\centering\small\caption{Số giá trị được so trong mỗi lượt chạy.}
+\begin{tabular}{@{}lr@{}}\toprule
+Tổng của stem trước max-pool & 802.816\\ Đầu ra stem sau max-pool & 200.704\\ Tổng riêng của 20 lớp & 3.219.264\\ Giá trị ghi vào feature map và điểm số & 2.435.048\\ Điểm số cuối & 1.000\\ \bottomrule
+\end{tabular}\end{table}
+
+Bộ nén trọng số được kiểm riêng bằng một bộ giải nén viết độc lập trong \code{tests/}. Để biết testbench có bắt được lỗi hay không, một trọng số trong luồng vào đã được sửa sai có chủ ý. Testbench báo lỗi ngay ở tổng riêng của lớp đầu.
+
+\begin{table}[H]\centering\small\caption{Ba lượt chạy lại ngày 25/12/2026 bằng Verilator 5.052. Mọi giá trị đều khớp. Mã gồm N của 13 lớp 3×3 stride 1. Mạng được cắt theo độ lớn và không huấn luyện lại.}
+\begin{tabular}{@{}lr@{}}\toprule
+Mã & Cycle\\ \midrule
+\code{4444444444444} (chưa cắt) & 5.321.531\\ \code{4333333333333} & 4.433.330\\ \code{3223333223333} & 4.160.130\\ \bottomrule
+\end{tabular}\end{table}
+
+\section{Tốc độ và độ chính xác}
+\begin{table}[H]\centering\small\caption{Ba mạng INT8 ở 150 MHz, đo ngày 18/12/2026.}\label{tab:kq}
+\begin{tabular}{@{}lrrr@{}}\toprule
+& Chưa cắt & MAC20 & MAC30\\ \midrule
+Cycle một ảnh & 5.321.531 & 4.432.884 & 4.086.806\\ Thời gian một ảnh & 35,477 ms & 29,553 ms & 27,245 ms\\
+Bớt so với chưa cắt & & 16,70\% & 23,20\%\\ \midrule
+Phép nhân còn lại & 1.814.073.344 & 1.451.200.512 & 1.261.133.824\\ Word trọng số của 20 lớp & 1.458.688 & 1.052.843 & 1.012.457\\ \midrule
+Top-1 & 69,250\% & 69,496\% & 69,254\%\\ Top-5 & 88,750\% & 88,940\% & 88,920\%\\ \bottomrule
+\end{tabular}\end{table}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Độ chính xác} được chấm trên 50.000 ảnh kiểm tra của ImageNet~\cite{imagenet} bằng phần mềm số nguyên làm đúng các phép tính của mạch. Không chạy 50.000 ảnh qua RTL.
+\item \textbf{Số phép nhân còn lại} tính cả phần cắt ở stem. Mạch luôn nhân đủ ở stem. Nếu chỉ tính 20 lớp sau stem, MAC30 bớt 28,86\% phép nhân của cả mạng thay vì 30,48\%.
+\item \textbf{Cycle giảm ít hơn phép nhân} vì stem, nạp chương trình, nạp ảnh và hậu xử lý không đổi khi cắt trọng số.
+\end{itemize}
+
+\section{Thời gian đi vào đâu}
+\begin{table}[H]\centering\small\caption{Cycle theo từng phần, đo trên RTL. Mạng bên phải không huấn luyện lại.}
+\begin{tabular}{@{}lrrr@{}}\toprule
+& Chưa cắt & Tỉ lệ & \code{3223333223333}\\ \midrule
+Nạp chương trình và hệ số & 52.224 & 0,98\% & 52.224\\ Nạp ảnh & 21.503 & 0,40\% & 21.503\\ Stem & 415.875 & 7,81\% & 415.875\\
+20 lớp: nạp trọng số và nhân & 3.928.099 & 73,82\% & 2.766.698\\ Hậu xử lý và điều khiển & 903.830 & 16,98\% & 903.830\\ \midrule
+Tổng & 5.321.531 & & 4.160.130\\ \bottomrule
+\end{tabular}\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,width=15.6cm,height=7cm,bar width=6.2pt,ymin=0,ymax=350000,xmin=-.7,xmax=19.7,xtick={0,...,19},xticklabels={{L1.1 a},{L1.1 b},{L1.2 a},{L1.2 b},{L2.1 a},{L2.1 b},{L2.1 1×1},{L2.2 a},{L2.2 b},{L3.1 a},{L3.1 b},{L3.1 1×1},{L3.2 a},{L3.2 b},{L4.1 a},{L4.1 b},{L4.1 1×1},{L4.2 a},{L4.2 b},{FC}},xticklabel style={rotate=60,anchor=east,font=\sffamily\footnotesize},ytick={0,100000,200000,300000},yticklabels={0,100.000,200.000,300.000},ylabel=cycle,ymajorgrids,grid style={gray!25},legend style={at={(0.01,1.02)},anchor=south west,draw=none,legend columns=2,font=\sffamily\small},area legend]
+\addplot[fill=wt!45,draw=wt] coordinates {(0,231843) (1,231843) (2,231843) (3,231843) (4,122923) (5,235774) (6,51238) (7,235774) (8,235774) (9,132367) (10,240001) (11,54219) (12,240001) (13,240001) (14,160678) (15,306905) (16,65961) (17,306905) (18,306905) (19,65301)};
+\addplot[fill=newe!55,draw=newe] coordinates {(0,174641) (1,119078) (2,119032) (3,175208) (4,122923) (5,176105) (6,51238) (7,176176) (8,176250) (9,132367) (10,120037) (11,54219) (12,120069) (13,171972) (14,160678) (15,192840) (16,65961) (17,199099) (18,193504) (19,65301)};
+\legend{chưa cắt\quad,mã 3223333223333}
+\end{axis}\end{tikzpicture}
+\caption{Cycle nạp trọng số và nhân của từng lớp. L3.1 b là lớp 3×3 thứ hai trong khối 1 của layer3. Các lớp có hai cột bằng nhau là lớp giữ 4:4 ở cả hai mạng.}
+\end{figure}
+
+Chia 1.814.073.344 phép nhân cho 5.321.531 cycle được trung bình 340,9 phép nhân mỗi cycle, bằng 66,6\% mức tối đa 512. Phần còn lại mất vào nạp dữ liệu, stem và hậu xử lý.
+
+\section{Tài nguyên, timing và công suất}
+\begin{table}[H]\centering\small\caption{Sau đi dây bằng Vivado 2025.2, lõi đứng riêng, ngày 18/12/2026.}
+\begin{tabular}{@{}lrrr@{}}\toprule
+& Dùng & Chip có & Tỉ lệ\\ \midrule
+LUT & 26.393 & 230.400 & 11,46\%\\ FF & 19.223 & 460.800 & 4,17\%\\ DSP & 270 & 1.728 & 15,63\%\\ BRAM36 & 79 & 312 & 25,32\%\\ URAM & 38 & 96 & 39,58\%\\ \midrule
+Chu kỳ clock & \multicolumn{3}{r}{6,667 ns (150 MHz)}\\ WNS, WHS & \multicolumn{3}{r}{$+0{,}091$ ns, $+0{,}009$ ns}\\ Đường dây lỗi & \multicolumn{3}{r}{0 trên 68.485}\\ \bottomrule
+\end{tabular}\end{table}
+
+Trong 270 DSP, 256 nằm ở dàn nhân. 14 DSP còn lại dùng cho hậu xử lý, đổi thang ở stem và điểm số cuối.
+
+Công suất ước tính là 1,178 W, gồm 0,579 W động và 0,599 W tĩnh. Vivado tính số này với hệ số chuyển mạch mặc định 12,5\%, không dùng dữ liệu chạy thật, nên chỉ để tham khảo.
+
+\section{So với điểm xuất phát}
+Ở cùng 100 MHz, cùng mạng chưa cắt và cùng chip (bảng~\ref{tab:openeye}), lõi mới với 512 tích cần 6.787.360 cycle so với 131.346.480 cycle của cấu hình OpenEye, ít hơn 19,35 lần. Nó dùng ít LUT, BRAM và URAM hơn, đổi lại nhiều DSP hơn. Các tối ưu 4 tới 8, cùng việc ghi đôi ở lớp 1×1 của layer2, đưa tiếp xuống 5.321.531 cycle.

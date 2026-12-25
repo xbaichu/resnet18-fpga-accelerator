@@ -1,0 +1,41 @@
+\begin{thebibliography}{9}\addcontentsline{toc}{chapter}{\bibname}
+\bibitem{resnet} K. He, X. Zhang, S. Ren, J. Sun. Deep Residual Learning for Image Recognition. \emph{CVPR}, 2016.
+\bibitem{jacob} B. Jacob và cộng sự. Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference. \emph{CVPR}, 2018.
+\bibitem{nm} A. Zhou và cộng sự. Learning N:M Fine-grained Structured Sparse Neural Networks From Scratch. \emph{ICLR}, 2021.
+\bibitem{domino} W. Sun và cộng sự. DominoSearch: Find layer-wise fine-grained N:M sparse schemes from dense neural networks. \emph{NeurIPS}, 2021.
+\bibitem{imagenet} O. Russakovsky và cộng sự. ImageNet Large Scale Visual Recognition Challenge. \emph{IJCV}, 2015.
+\bibitem{openeye} Learning Chips Lab. OpenEye. \url{https://github.com/Learning-Chips-Lab/OpenEye}.
+\bibitem{ds891} AMD. Zynq UltraScale+ MPSoC Data Sheet: Overview (DS891).
+\bibitem{ug579} AMD. UltraScale Architecture DSP Slice User Guide (UG579).
+\bibitem{wp486} Y. Fu và cộng sự. Deep Learning with INT8 Optimization on Xilinx Devices (WP486). Xilinx, 2016.
+\end{thebibliography}
+
+\appendix
+\chapter{Mã nguồn}
+\section{File RTL theo khối}
+\begin{table}[H]\centering\small\caption{Các file chính trong \code{rtl/}.}
+\begin{tabularx}{\textwidth}{@{}Y l@{}}\toprule
+Khối & File\\ \midrule
+Khối trên cùng, nhận dữ liệu, chương trình, hệ số & \code{r18\_p256\_link.sv}\\
+Nối stem, bộ điều khiển và bộ nhớ & \code{openeye\_mac20\_resource\_top.sv}\\
+Bộ điều khiển, trung bình 7×7 & \code{openeye\_graph\_engine.sv}\\
+Dàn nhân, trang trọng số & \code{openeye\_filter\_parallel.sv}\\
+Đường tính bỏ lượt đã cắt & \code{openeye\_stage2\_strip\_*.sv}\\
+Mở gói trọng số & \code{openeye\_p256\_weight\_unpack.sv}\\
+Tổng riêng & \code{openeye\_dual\_lane\_scatter.sv}\\
+Feature map & \code{openeye\_postops\_dual\_address\_scratch.sv}\\
+Hậu xử lý & \code{openeye\_postops\_stream.sv}, \code{af\_cluster.v}\\
+Điểm số & \code{openeye\_logit\_affine\_stream.sv}\\
+Stem & \code{openeye\_stem\_*.sv}, \code{openeye\_maxpool3\_stream.sv}\\ \bottomrule
+\end{tabularx}\end{table}
+
+\section{Chạy lại}
+Cần Python 3.10 trở lên với \code{numpy}, \code{pytest} và Verilator 5.052.
+\begin{tcolorbox}[colback=cut,colframe=soft!40,boxrule=.4pt,left=2mm]
+\ttfamily\small python -m pytest tests\\
+python tools/r18.py build build\\
+python tools/r18.py vectors data/dense 3223333223333 data/test\\
+python tools/r18.py simulate build data/test\\
+vivado -mode batch -source <repo>/vivado/run.tcl
+\end{tcolorbox}
+Thư mục \code{data/dense} chứa mạng INT8 chưa cắt và một ảnh. Trọng số không nằm trong kho mã. Số liệu gốc của báo cáo nằm trong \code{results/ket\_qua.json} và \code{results/cycle\_tung\_lop.json}.

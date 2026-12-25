@@ -1,0 +1,222 @@
+\chapter{Kiến trúc của lõi}
+\section{Sơ đồ khối}
+Lõi có một cổng vào 64 bit và một cổng ra trả điểm số. Mọi thứ khác nằm trong chip: chương trình, hệ số, ảnh, feature map và tổng riêng. Trọng số được nạp dần theo từng lớp.
+
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}
+\node[gone,minimum width=25mm,minimum height=18mm] (src) at (-4.3,3) {Nguồn dữ liệu\\(testbench)};
+\node[ctl,minimum width=27mm] (rx) at (0,3) {Bộ nhận\\dữ liệu};
+\node[ctl,minimum width=30mm] (prog) at (4.3,5.6) {Chương trình\\và hệ số};
+\node[ctl,minimum width=30mm] (ctl) at (9,5.6) {Bộ điều khiển};
+\node[mem,minimum width=30mm] (w) at (4.3,3) {Trang\\trọng số};
+\node[cal,minimum width=30mm,minimum height=14mm] (mul) at (9,3) {Dàn nhân\\256 bộ cộng dồn};
+\node[mem,minimum width=24mm] (sum) at (13.2,3) {Tổng riêng};
+\node[act,minimum width=30mm] (stem) at (4.3,.2) {Stem};
+\node[mem,minimum width=30mm] (map) at (9,.2) {Feature map};
+\node[cal,minimum width=24mm] (post) at (13.2,.2) {Hậu xử lý\\hai đường};
+\node[gone,minimum width=20mm] (out) at (17,.2) {1.000\\điểm số};
+\draw[fl,line width=1.4pt] (src)--node[above,lab]{64 bit}(rx);
+\draw[flh] (rx.north)|-(prog);\draw[flh] (prog)--(ctl);\draw[flw] (rx)--(w);\draw[flm] (rx.south)|-node[pos=.75,above,lab]{ảnh}(stem);
+\draw[flw] (w)--(mul);\draw[flp] (mul)--(sum);\draw[flp] (sum)--(post);\draw[flm] (post)--(map);\draw[flm] (map)--(mul);\draw[flm] (stem)--(map);
+\draw[flc] (ctl)--(mul);\draw[flc] (ctl.east)-|(sum.north);
+\draw[fl] (post)--(out);
+\node[draw=soft,dashed,rounded corners,fit=(rx)(prog)(ctl)(sum)(post)(stem),inner sep=4mm] (chip) {};
+\node[lab,anchor=south west] at (chip.north west) {\code{r18\_dense\_top}};
+\end{tikzpicture}}
+\caption{Sơ đồ khối. Xanh dương là đường trọng số và bộ nhớ, xanh lá là activation, tím là phép tính, cam là điều khiển.}
+\label{fig:khoi}
+\end{figure}
+
+Vòng lặp chính là: feature map $\rightarrow$ dàn nhân $\rightarrow$ tổng riêng $\rightarrow$ hậu xử lý $\rightarrow$ feature map. Vòng này chạy một lần cho mỗi lớp. Riêng lớp FC trả thẳng điểm số ra ngoài.
+
+\begin{table}[H]\centering\small\caption{Các chân của khối trên cùng.}
+\begin{tabularx}{\textwidth}{@{}l c c Y@{}}\toprule
+Chân & Chiều & Bit & Ý nghĩa\\ \midrule
+\code{clk\_i}, \code{rst} & vào & 1 & Clock 150 MHz, reset mức thấp\\
+\code{dense\_i} & vào & 1 & Bằng 1 khi trọng số gửi đủ cả số 0. Trong đồ án luôn nối 0\\
+\code{in\_valid}, \code{in\_ready} & vào, ra & 1 & Bắt tay. Word được nhận khi cả hai bằng 1\\
+\code{in\_data} & vào & 64 & Dữ liệu\\
+\code{in\_kind}, \code{in\_bytes} & ra & 3, 4 & Loại dữ liệu và số byte lõi đang chờ\\
+\code{logit\_valid}, \code{logit\_index}, \code{logit\_value} & ra & 1, 10, 64 & Từng điểm số\\
+\code{finished}, \code{invalid} & ra & 1 & Đã xong, có lỗi\\ \bottomrule
+\end{tabularx}\end{table}
+
+\begin{landscape}
+\section{Sơ đồ kiến trúc chi tiết}
+\begin{figure}[H]\centering
+\resizebox{.97\linewidth}{!}{\begin{tikzpicture}[every node/.append style={font=\sffamily\small}]
+\node[ctl,minimum width=36mm,minimum height=16mm] (rx) at (0,9.4) {\textbf{Bộ nhận dữ liệu}\\máy trạng thái nạp\\64 bit mỗi cycle};
+\node[ctl,minimum width=36mm,minimum height=16mm] (prog) at (6.3,9.4) {\textbf{Bộ nhớ chương trình}\\50 lệnh};
+\node[ctl,minimum width=36mm,minimum height=16mm] (coef) at (12.6,9.4) {\textbf{Bộ nhớ hệ số}\\5.744 cặp\\31 bit và 38 bit};
+\node[ctl,minimum width=40mm,minimum height=16mm] (ctl) at (19.2,9.4) {\textbf{Bộ điều khiển}\\đọc lệnh, sinh địa chỉ\\chọn đường tính};
+\node[box,draw=wt,minimum width=36mm,minimum height=16mm] (unp) at (6.3,6) {\textbf{Mở gói}\\đọc vị trí kênh\\bung số 6 bit};
+\node[mem,minimum width=36mm,minimum height=16mm] (page) at (12.6,6) {\textbf{Trang trọng số}\\64 BRAM36\\512 hàng × 72 bit};
+\node[cal,minimum width=40mm,minimum height=20mm] (mul) at (19.2,6) {\textbf{Dàn nhân}\\256 DSP, 512 tích\\256 tổng, 25 bit};
+\node[mem,minimum width=36mm,minimum height=16mm] (img) at (0,2.4) {\textbf{Ảnh, trọng số stem}\\6 URAM};
+\node[act,minimum width=36mm,minimum height=16mm] (stem) at (6.3,2.4) {\textbf{Stem}\\cửa sổ 7×7, cộng\\đổi thang, max-pool};
+\node[box,draw=mp,minimum width=36mm,minimum height=16mm] (sel) at (12.6,2.4) {\textbf{Đọc cửa sổ}\\chọn kênh theo\\vị trí được giữ};
+\node[mem,minimum width=40mm,minimum height=16mm] (sum) at (19.2,2.4) {\textbf{Tổng riêng}\\17 URAM, 24 bit\\ghi, đọc 2 giá trị/cycle};
+\node[mem,minimum width=40mm,minimum height=16mm] (map) at (9.4,-1.4) {\textbf{Feature map}\\11 URAM, hai vùng A và B\\4 URAM cho kênh kế bên};
+\node[cal,minimum width=40mm,minimum height=16mm] (post) at (19.2,-1.4) {\textbf{Hậu xử lý ×2}\\nhân hệ số, làm tròn, ReLU\\cộng nhánh tắt};
+\node[cal,minimum width=26mm,minimum height=16mm] (gap) at (24.3,-1.4) {\textbf{Trung bình}\\\textbf{7×7}\\512 byte};
+\node[cal,minimum width=26mm,minimum height=16mm] (fc) at (24.3,2.4) {\textbf{Điểm số}\\nhân hệ số\\1.000 giá trị};
+\draw[fl,line width=1.4pt] (-3.6,9.4)--node[above,lab]{cổng vào}(rx);
+\draw[flh] (rx)--(prog);\draw[flh] (rx.north)--++(0,.55)-|(coef.north);
+\draw[flh] (prog.south)--++(0,-.5)-|node[pos=.25,below,lab]{lệnh}($(ctl.south)+(-1.4,0)$);
+\draw[flw] ($(rx.south)+(.9,0)$)|-node[pos=.75,above,lab]{trọng số}(unp.west);
+\draw[flm] ($(rx.south)+(-.9,0)$)--node[left,lab]{ảnh}($(img.north)+(-.9,0)$);
+\draw[flm] (img)--(stem);\draw[flw] (unp)--(page);\draw[flw] (page)--node[above,lab]{4.608 bit}(mul);
+\draw[flm] (sel.north)--++(0,.55)-|node[pos=.2,above,lab]{activation}($(mul.south)+(-1.2,0)$);
+\draw[flc] (ctl)--(mul);
+\draw[flp] (mul)--node[right,lab]{2 tổng/cycle}(sum);\draw[flp] (sum)--(post);
+\draw[flm] ($(post.west)+(0,.3)$)--node[above,lab]{ghi 2 giá trị/cycle}($(map.east)+(0,.3)$);
+\draw[flm] ($(map.east)+(0,-.4)$)--node[below,lab]{nhánh tắt}($(post.west)+(0,-.4)$);
+\draw[flm] ($(map.north)+(1.6,0)$)--++(0,.6)-|(sel.south);
+\draw[flm] (stem.south)--++(0,-.6)-|($(map.north)+(-1.6,0)$);
+\draw[flp] (post)--(gap);\draw[flm] (gap.south)--++(0,-.5)-|(map.south);
+\draw[flp] (sum)--(fc);\draw[fl,line width=1.4pt] (fc.north)--++(0,1)node[above,lab]{cổng ra};
+\draw[flp,dashed] ($(stem.north)+(-.9,0)$)--++(0,1.35)-|node[pos=.22,above,lab]{stem mượn 168 DSP}($(mul.south)+(-.5,0)$);
+\end{tikzpicture}}
+\caption{Kiến trúc chi tiết. Bộ nhớ hệ số cấp $M$, $B$ cho hai khối hậu xử lý và điểm số, dây này không vẽ để hình thoáng. Đường tím nét đứt chỉ dùng ở giai đoạn stem.}
+\label{fig:chitiet}
+\end{figure}
+\end{landscape}
+
+\section{Dàn nhân}
+\subsection{Một bộ cộng dồn}
+Mỗi tổng nhận hai tích mỗi cycle, lấy từ hai nhóm bốn kênh khác nhau. Trước mỗi bộ nhân là một bộ chọn 1 trong 4. Bộ chọn dùng vị trí kênh đi kèm trọng số để lấy đúng activation, nên kênh đã cắt không chiếm lượt nào.
+
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[x=9mm,y=8mm]
+\foreach \i/\k in {0/1,1/0,2/0,3/1} {\ifnum\k=1 \node[cell,fill=new,draw=newe] at (\i,2.5) {\footnotesize$a_\i$};\else \node[cell,fill=cut,text=soft] at (\i,2.5) {\footnotesize$a_\i$};\fi}
+\node[lab] at (1.5,3.4) {nhóm bốn kênh thứ nhất};
+\foreach \i/\k in {0/0,1/1,2/1,3/0} {\ifnum\k=1 \node[cell,fill=new,draw=newe] at (\i+5.5,2.5) {\footnotesize$b_\i$};\else \node[cell,fill=cut,text=soft] at (\i+5.5,2.5) {\footnotesize$b_\i$};\fi}
+\node[lab] at (7,3.4) {nhóm bốn kênh thứ hai};
+\node[box,minimum height=7mm,minimum width=24mm] (ma) at (1.5,1) {chọn 1 trong 4};\node[box,minimum height=7mm,minimum width=24mm] (mb) at (7,1) {chọn 1 trong 4};
+\draw[flm] (1.5,1.95)--(ma);\draw[flm] (7,1.95)--(mb);
+\node[op] (xa) at (1.5,-.5) {$\times$};\node[op] (xb) at (7,-.5) {$\times$};\draw[flm] (ma)--(xa);\draw[flm] (mb)--(xb);
+\draw[flw] (-1.2,-.5)--node[above,lab]{trọng số}(xa);\draw[flw] (9.7,-.5)--node[above,lab]{trọng số}(xb);
+\draw[flw] (-1.2,1)--node[above,lab]{vị trí}(ma);\draw[flw] (9.7,1)--node[above,lab]{vị trí}(mb);
+\node[op] (p) at (4.25,-1.6) {$+$};\draw[flp] (xa)--(p);\draw[flp] (xb)--(p);
+\node[cal,minimum height=7mm] (s) at (4.25,-2.9) {một tổng đang cộng dồn};\draw[flp] (p)--(s);
+\node[align=left,anchor=west] at (11,0.6) {256 bộ như thế này\\cho 512 tích mỗi cycle.\\[1.5mm]Nhóm 4:4 cần 4 lượt.\\Nhóm 3:4 cần 3 lượt.\\Nhóm 2:4 cần 2 lượt.};
+\end{tikzpicture}}
+\caption{Một trong 256 bộ cộng dồn. Ô vàng là kênh được giữ.}
+\label{fig:mac}
+\end{figure}
+
+\subsection{Hai phép nhân trong một DSP}
+DSP48E2 nhân được số 27 bit với số 18 bit~\cite{ug579}. Hai phép nhân 8 bit có chung một thừa số được ghép vào một DSP~\cite{wp486}:
+\[ (x+y\cdot2^{19})\cdot w \;=\; xw+(yw)\cdot2^{19} \]
+Thừa số chung $w$ là trọng số khi mạch tính nhiều điểm ảnh cho cùng một filter, và là activation khi mạch tính nhiều filter cho cùng một điểm ảnh. Hai DSP nối tầng cùng cộng vào một cặp tổng, nên 256 DSP tạo đủ 256 tổng, mỗi tổng nhận hai tích mỗi cycle.
+
+Phần thấp là tổng thứ nhất, phần cao là tổng thứ hai. Khi phần thấp âm, nó mượn 1 của phần cao. Mạch đếm số lần mượn bằng vài bit logic rồi bù lại một lần khi đọc tổng ra. Có 168 DSP dùng chung với stem, ở đó độ dịch là 18 bit để chứa được cả giá trị $-128$ của ảnh.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\node[act] (x) at (0,1.2) {$x$, 8 bit};\node[act] (y) at (0,-.2) {$y$, 8 bit\\dịch trái 19};\node[mem] (w) at (0,-1.7) {$w$, 8 bit};
+\node[cal,minimum width=26mm,minimum height=32mm] (d) at (4.4,-.2) {DSP48E2\\[1mm]cộng trước\\nhân\\cộng dồn};
+\draw[flm] (x.east)--(x.east-|d.west);\draw[flm] (y)--(d);\draw[flw] (w.east)--(w.east-|d.west);
+\node[cell,draw=ps,fill=softp,minimum width=30mm] (hi) at (9.2,.6) {tổng của $yw$};\node[cell,draw=ps,fill=softp,minimum width=30mm] (lo) at (9.2,-1) {tổng của $xw$};
+\draw[flp] (d.east|-hi)--(hi);\draw[flp] (d.east|-lo)--(lo);
+\node[box] (f) at (12.7,.6) {bù phần\\mượn};\draw[flp] (hi)--(f);\draw[fl] (lo.east)-|(f);
+\end{tikzpicture}
+\caption{Một DSP làm hai phép nhân có chung thừa số $w$.}
+\end{figure}
+
+\subsection{Chia 256 tổng cho lớp}
+Bốn chặng có số filter và cỡ bảng rất khác nhau. Để lúc nào cũng đủ việc, mạch đổi cách chia 256 tổng theo lớp.
+
+\begin{table}[H]\centering\small\caption{Ba cách chia 256 tổng.}\label{tab:chia}
+\begin{tabularx}{\textwidth}{@{}Y l l@{}}\toprule
+Lớp & 256 tổng cùng lúc & Bỏ lượt đã cắt\\ \midrule
+layer1 & 64 filter × 4 điểm ảnh & có\\
+Lớp 3×3 của layer2. Lớp 3×3 đã cắt của layer3. Lớp 3×3 stride 1 đã cắt của layer4 & 128 filter × 2 điểm ảnh & có\\
+Các lớp còn lại: 3×3 giữ 4:4 của layer3 và layer4, lớp 1×1, FC & 256 filter × 1 điểm ảnh & không\\ \bottomrule
+\end{tabularx}\end{table}
+
+Ở cách chia thứ ba, trọng số đã cắt vẫn được gửi dạng nén, nhưng mạch bung đủ bốn kênh và chạy đủ bốn lượt. Trong MAC30, chỉ hai lớp 1×1 rơi vào trường hợp này.
+
+\begin{vidu}[Tính tay số lượt nhân, lớp đầu của layer1]
+64 kênh vào là 16 nhóm bốn kênh. Mỗi cycle xử lý hai nhóm. Với 3:4, một vị trí kernel cần $16/2\times3=24$ cycle.
+
+Đầu ra 56×56 được chia thành $56\times14=784$ cửa sổ bốn điểm. Mỗi cửa sổ có 9 vị trí kernel, trừ 84 vị trí nằm trọn ngoài mép trên hoặc mép dưới: $784\times9-84=6.972$. Vậy cần $6.972\times24=167.328$ cycle nhân.
+
+Với 4:4 là $6.972\times32=223.104$ cycle. Số đo cả lớp khi chưa cắt là 231.843 cycle, gồm thêm 4.608 cycle nạp trọng số và phần chờ ở đầu, cuối mỗi cửa sổ.
+\end{vidu}
+
+\section{Bộ nhớ}
+\begin{table}[H]\centering\small\caption{Bộ nhớ trong lõi. Số khối của từng phần tính từ kích thước khai báo trong RTL, tổng khớp báo cáo sau đi dây.}
+\begin{tabularx}{\textwidth}{@{}Y l r@{}}\toprule
+Phần & Kích thước & Số khối\\ \midrule
+\multicolumn{3}{@{}l}{\textbf{URAM}}\\
+Ảnh và trọng số stem & 6 × 4.096 hàng × 56 bit & 6\\
+Feature map, hai vùng A và B & 2 × 20.480 hàng × 72 bit và 4.096 × 64 bit & 11\\
+Bản sao kênh kế bên & 12.544 hàng × 64 bit & 4\\
+Tổng riêng & 200.704 giá trị × 24 bit & 17\\ \cmidrule(l){3-3}
+& & 38\\
+\multicolumn{3}{@{}l}{\textbf{BRAM36}}\\
+Trang trọng số & 64 × 512 hàng × 72 bit & 64\\
+Chương trình, hệ số, điểm số & & 15\\ \cmidrule(l){3-3}
+& & 79\\ \bottomrule
+\end{tabularx}\end{table}
+
+\textbf{Feature map} có hai vùng để một lớp đọc từ vùng này và ghi sang vùng kia. Nhánh tắt nằm sẵn ở một vùng cho tới lúc cộng. Bản sao kênh kế bên giữ kênh 2 và 3 của mỗi nhóm bốn, nhờ đó mạch lấy đủ bốn kênh của một điểm ảnh trong một lần đọc.
+
+\textbf{Tổng riêng} chia làm hai ngăn, mỗi hàng URAM chứa ba giá trị 24 bit. Hai giá trị được ghi cùng lúc luôn rơi vào hai ngăn khác nhau. Khi lớp có hơn 64 kênh vào, kênh được chia thành từng nhóm 64. Tổng của nhóm trước được đọc ra, cộng thêm phần của nhóm sau rồi ghi lại.
+
+\section{Hậu xử lý}
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}
+\node[mem,minimum height=22mm] (s) at (0,0) {Tổng\\riêng\\24 bit};
+\foreach \n/\y in {0/.95,1/-.95}{
+\node[cal,minimum height=9mm] (m\n) at (3.1,\y) {$\times M+B$};\node[cal,minimum height=9mm] (r\n) at (5.9,\y) {chia $2^{24}$\\làm tròn};\node[cal,minimum height=9mm] (u\n) at (8.6,\y) {ReLU\\về INT8};
+\node[cal,minimum height=9mm] (k\n) at (11.8,\y) {cộng nhánh tắt\\đổi thang, ReLU};
+\draw[flp] (s.east|-m\n)--(m\n);\draw[flp] (m\n)--(r\n);\draw[flp] (r\n)--(u\n);\draw[flp] (u\n)--(k\n);}
+\node[mem,minimum height=22mm] (f) at (15.2,0) {Feature\\map};
+\draw[flm] (k0)--(k0-|f.west);\draw[flm] (k1)--(k1-|f.west);
+\draw[flm] (f.north)--++(0,.95)-|node[pos=.25,above,lab]{nhánh tắt}(k0.north);
+\end{tikzpicture}}
+\caption{Hậu xử lý có hai đường giống nhau. Chặng cộng nhánh tắt chỉ dùng ở lớp cuối của mỗi khối, các lớp khác đi thẳng về feature map.}
+\label{fig:post}
+\end{figure}
+Cộng nhánh tắt làm nối tiếp ngay sau khi đổi thang, nên giá trị trung gian không phải ghi ra bộ nhớ rồi đọc lại. Tám phép cộng của tám khối đều đi theo cách này.
+
+\section{Stem}
+Stem tính chập 7×7 trên ảnh 224×224, cho 64 kênh 112×112, rồi max-pool 3×3 xuống 56×56. Ảnh nằm trong sáu URAM, mỗi hàng chứa bảy byte liền nhau, vừa một hàng của kernel. Vì các lớp sau chưa chạy lúc này, stem mượn 168 DSP của dàn nhân và tính hai filter cùng lúc trên một cửa sổ ảnh.
+
+\section{Bộ điều khiển}
+Mỗi lớp được mô tả bằng một lệnh 1.024 bit: loại phép tính, địa chỉ vào và ra, kích thước, N và địa chỉ word trọng số đầu tiên. Bộ điều khiển đọc lần lượt từng lệnh.
+
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}
+\node[ctl,minimum width=22mm] (i) at (0,0) {Chờ};\node[ctl,minimum width=24mm] (f) at (3.8,0) {Đọc lệnh};
+\node[cal,minimum width=36mm] (c) at (9,1.8) {Nạp trọng số, nhân\\cộng vào tổng riêng};
+\node[cal,minimum width=36mm] (p) at (9,.0) {Quét tổng riêng\\qua hậu xử lý};
+\node[cal,minimum width=36mm] (g) at (9,-1.8) {Ghi 512 giá trị\\trung bình};
+\node[cal,minimum width=36mm] (l) at (9,-3.6) {Đổi thang và xuất\\1.000 điểm số};
+\node[ctl,minimum width=24mm] (n) at (14.4,0) {Lệnh kế tiếp};
+\draw[fl] (i)--node[above,lab]{bắt đầu}(f);
+\foreach \k/\t in {c/chập hoặc FC,p/đổi thang,g/trung bình,l/điểm số} {\draw[fl] (f.east)--++(.75,0)|-(\k.west);\draw[fl] (\k.east)--++(.75,0)|-(n.west);}
+\draw[fl] (n.north)--++(0,2.5)-|(f.north);
+\draw[fl] (f.south)--++(0,-1.2)-|node[pos=.25,below,lab]{lệnh kết thúc}(i.south);
+\end{tikzpicture}}
+\caption{Trình tự của bộ điều khiển, rút gọn. Mỗi lần đọc lệnh đi vào một trong bốn việc ở giữa.}
+\end{figure}
+
+\section{Đi theo một ảnh}
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}
+\foreach \x/\w/\s/\t/\d in {0/2.7/ctl/{Chương trình\\hệ số}/{52.224},2.8/2.0/act/{Ảnh}/{21.503},4.9/2.5/act/{Stem}/{415.875},7.5/6.3/cal/{20 lớp: nạp trọng số, nhân, hậu xử lý}/{4.831.929}}
+ {\node[\s,minimum width=\w cm,minimum height=12mm,anchor=west] at (\x,0) {\t};\node[lab] at (\x+\w/2,-1) {\d};}
+\draw[fl] (0,-1.5)--(14.1,-1.5)node[right,lab]{thời gian};
+\end{tikzpicture}}
+\caption{Bốn giai đoạn của một lượt chạy và số cycle của mạng chưa cắt. Độ rộng không theo tỉ lệ. Tổng là 5.321.531 cycle.}
+\end{figure}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Nạp chương trình và hệ số:} 39.264 word lệnh, 1.344 word trọng số stem, 11.616 word hệ số.
+\item \textbf{Nạp ảnh:} 21.504 word, mỗi word bảy byte.
+\item \textbf{Stem:} kết quả 64 kênh 56×56 vào feature map.
+\item \textbf{20 lớp:} mỗi lớp nạp trọng số vào trang, nhân và cộng dồn, rồi hậu xử lý. Lớp FC cho 1.000 điểm số.
+\end{enumerate}
+Số cycle đếm từ word đầu tiên được nhận tới điểm số thứ 1.000, tính đủ bốn giai đoạn kể cả nạp chương trình. Vì đếm khoảng cách giữa hai mốc, nạp ảnh ghi 21.503 cycle cho 21.504 word.

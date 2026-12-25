@@ -1,0 +1,155 @@
+\chapter{Các tối ưu đã áp dụng}
+Trừ khi ghi khác, số cycle trong chương này là của một ảnh với mạng \textbf{chưa cắt}, đo trên RTL.
+
+\begin{table}[H]\centering\small\caption{Tóm tắt chín tối ưu.}
+\begin{tabularx}{\textwidth}{@{}c Y Y@{}}\toprule
+& Tối ưu & Lợi ích\\ \midrule
+1 & Dàn nhân đứng cạnh bộ nhớ & 131.346.480 xuống 6.787.360 cycle\\
+2 & Chỉ chạy N lượt cho mỗi nhóm & bớt 967.630 cycle, với MAC30\\
+3 & Nén trọng số không mất dữ liệu & bớt 267.095 cycle, với MAC30\\
+4 & Hậu xử lý hai giá trị mỗi cycle & bớt 741.861 cycle\\
+5 & Stem tính hai filter một lượt & bớt 415.872 cycle\\
+6 & Xếp đầy word khi nạp ảnh & bớt 137.088 cycle\\
+7 & Đọc cặp activation chung một hàng & bớt 40.960 cycle\\
+8 & Lấy trung bình khi dữ liệu đi qua & bớt 79.872 cycle\\
+9 & Cất chương trình và hệ số gọn hơn & 146 xuống 79 BRAM36\\ \bottomrule
+\end{tabularx}\end{table}
+
+\section{Dàn nhân đứng cạnh bộ nhớ}
+\muc{Trước.} Trong OpenEye, dữ liệu đi qua bộ đệm, router, lưới PE, bộ gom, bộ nhớ tổng riêng rồi mới tới hậu xử lý. Mỗi chặng đều tốn cycle, còn lưới 48 PE chỉ làm 96 phép nhân mỗi cycle.
+\muc{Đổi.} Bỏ router và lưới PE. Feature map cấp thẳng cho 256 bộ cộng dồn. Tổng riêng đi thẳng qua hậu xử lý về lại feature map.
+
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}
+\node[anchor=east,font=\sffamily\bfseries] at (-1.4,2.2) {Trước};\node[anchor=east,font=\sffamily\bfseries] at (-1.4,-.7) {Sau};
+\foreach \x/\n/\t in {0/a/{Bộ đệm},2.6/b/{Router},5.2/c/{48 PE\\96 tích},7.8/d/{Bộ gom},10.4/e/{Tổng\\riêng},13/f/{Hậu\\xử lý}} \node[gone,minimum width=18mm,minimum height=11mm] (\n) at (\x,2.2) {\t};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[fl] (\x)--(\y);\draw[fl] (f.north)--++(0,.5)-|(a.north);
+\node[mem,minimum width=26mm,minimum height=11mm] (m) at (.4,-.7) {Feature map};\node[newb,minimum width=34mm,minimum height=11mm] (k) at (4.9,-.7) {256 bộ cộng dồn\\512 tích};
+\node[mem,minimum width=20mm,minimum height=11mm] (s) at (9.1,-.7) {Tổng\\riêng};\node[cal,minimum width=20mm,minimum height=11mm] (p) at (12.9,-.7) {Hậu\\xử lý};
+\draw[flm] (m)--(k);\draw[flp] (k)--(s);\draw[flp] (s)--(p);\draw[flm] (p.south)--++(0,-.5)-|(m.south);
+\end{tikzpicture}}
+\caption{Đường đi của dữ liệu trước và sau khi thay lõi.}
+\end{figure}
+
+\begin{table}[H]\centering\small\caption{Cùng mạng, cùng chip, clock 100 MHz.}\label{tab:openeye}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+& Tích/cycle & Cycle & LUT & DSP & BRAM36 & URAM\\ \midrule
+OpenEye và khối nối & 96 & 131.346.480 & 89.217 & 20 & 290,5 & 92\\
+Lõi mới, giới hạn 96 tích & 96 & 23.066.656 & 45.473 & 9 & 146 & 38\\
+Lõi mới, đủ 512 tích & 512 & 6.787.360 & 19.607 & 265 & 146 & 38\\ \bottomrule
+\end{tabular}\end{table}
+\muc{Được.} Dòng giữa tách riêng phần lợi của đường đi dữ liệu: cùng 96 phép nhân mỗi cycle mà bớt 82,44\% cycle. Dòng cuối mới thêm bộ nhân.
+\muc{Mất.} 256 DSP cho dàn nhân. OpenEye ở đây chạy qua khối nối của dự án, tổng riêng được chuyển sang URAM để vừa chip, nên con số gắn với đúng cấu hình này.
+
+\section{Chỉ chạy N lượt cho mỗi nhóm}
+\muc{Trước.} Bốn kênh của một nhóm được nhân lần lượt trong bốn lượt. Trọng số đã cắt vẫn chiếm một lượt để nhân với 0.
+\muc{Đổi.} Trang trọng số chỉ giữ N giá trị, kèm vị trí kênh. Bộ chọn ở hình~\ref{fig:mac} lấy đúng activation cho từng giá trị.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=17mm,y=9mm]
+\foreach \i/\t in {0/1,1/2,2/3,3/4,4/5,5/6,6/7,7/8} \node[lab] at (\i+.5,2.9) {lượt \t};
+\node[anchor=east] at (-.1,2) {trước};\node[anchor=east] at (-.1,.8) {sau, 2:4};
+\foreach \i/\v/\k in {0/{$8a_0$}/1,1/{$0a_1$}/0,2/{$0a_2$}/0,3/{$11a_3$}/1,4/{$0b_0$}/0,5/{$9b_1$}/1,6/{$-7b_2$}/1,7/{$0b_3$}/0}{\ifnum\k=1 \node[cell,minimum width=16.4mm,fill=new,draw=newe] at (\i+.5,2) {\v};\else \node[cell,minimum width=16.4mm,fill=cut,text=soft] at (\i+.5,2) {\v};\fi}
+\foreach \i/\v in {0/{$8a_0$},1/{$11a_3$},2/{$9b_1$},3/{$-7b_2$}} \node[cell,minimum width=16.4mm,fill=new,draw=newe] at (\i+.5,.8) {\v};
+\end{tikzpicture}
+\caption{Hai nhóm ở hình~\ref{fig:nm} trên một bộ nhân: tám lượt còn bốn.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[xbar,width=11.2cm,height=4.8cm,xmin=0,xmax=6600000,bar width=12pt,y dir=reverse,ytick={0,1,2},yticklabels={{gửi cả số 0, đủ bốn lượt},{gói nén, đủ bốn lượt},{gói nén, chỉ N lượt}},ymin=-.6,ymax=2.6,xtick={0,2000000,4000000,6000000},xticklabels={0,2 triệu,4 triệu,6 triệu},xlabel=cycle cho một ảnh,xmajorgrids,grid style={gray!25}]
+\addplot[fill=wt!40,draw=wt] coordinates {(5321531,0) (5054436,1) (4086806,2)};
+\node[anchor=west] at (axis cs:5321531,0) {5.321.531};\node[anchor=west] at (axis cs:5054436,1) {5.054.436};\node[anchor=west] at (axis cs:4086806,2) {4.086.806};
+\end{axis}\end{tikzpicture}
+\caption{Ba cách chạy cùng mạng MAC30. Đo trên một bản khác có cùng đường tính và cho cùng số cycle với lõi này ở cả ba mạng.}
+\end{figure}
+\muc{Được.} Bỏ lượt bớt 967.630 cycle, nén gói bớt 267.095 cycle, tổng cộng 23,20\%. Cách chạy đầu tiên cho thấy gán trọng số bằng 0 mà không đổi mạch thì không nhanh hơn chút nào.
+\muc{Mất.} Mỗi đường nhân thêm bộ chọn kênh. Mỗi lệnh thêm trường N.
+
+\section{Nén trọng số không mất dữ liệu}
+\muc{Trước.} Trọng số đi theo gói 16 filter × 4 kênh. Word đầu ghi vị trí, các word sau ghi giá trị: 7 word cho 3:4 và 5 word cho 2:4.
+\muc{Đổi.} Phần lớn trọng số đủ nhỏ để viết bằng 6 bit. Khi cả nhóm vừa 6 bit thì ghép chúng lại. Nhóm có số lớn hơn vẫn gửi dạng cũ.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=12mm,y=8mm]
+\foreach \y/\n/\k/\c in {4/{4:4}/8/0,3/{3:4, dạng cũ}/6/1,2/{3:4, dạng ngắn}/4/1,1/{2:4, dạng cũ}/4/1,0/{2:4, dạng ngắn}/3/1}{
+ \node[anchor=east] at (-.15,\y) {\n};
+ \ifnum\c=1 \node[cell,minimum width=11.4mm,fill=new,draw=newe] at (.5,\y) {vị trí};\fi
+ \foreach \i in {1,...,\k} \node[cell,minimum width=11.4mm,fill=softw] at (\i-.5+\c,\y) {giá trị};
+ \pgfmathtruncatemacro{\tot}{\k+\c}\node[lab,anchor=west] at (\tot+.1,\y) {\tot\ word};}
+\end{tikzpicture}
+\caption{Gói của 16 filter × 4 kênh. Mỗi ô là một word 64 bit. Gói 3:4 được xét riêng từng nửa 8 filter, nên cũng có thể dài 6 word.}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{3:4.} Mỗi filter chỉ cần 2 bit để ghi kênh bị bỏ, nên word vị trí còn chỗ trống. Chỗ trống đó chứa phần bit dư: $8\times3\times6=144$ bit chia thành 128 bit trong hai word và 16 bit trong word vị trí. Riêng một giá trị phải vừa 5 bit để nhường chỗ cho cờ báo dạng ngắn.
+\item \textbf{2:4.} Có đúng sáu cách chọn 2 trong 4, nên vị trí viết bằng số hệ 6. Ba vị trí vừa một byte vì $6^3=216<256$. Cả 16 filter cần 44 bit. Cộng $16\times2\times6=192$ bit giá trị, cả gói vừa 4 word.
+\end{itemize}
+\muc{Được.} Số word trọng số của 20 lớp là 1.458.688 khi chưa cắt và 1.012.457 với MAC30. Giá trị trọng số không đổi một bit nào.
+\muc{Mất.} Thêm mạch mở gói. Độ dài mỗi lớp phụ thuộc giá trị trọng số, nên lệnh phải ghi địa chỉ bắt đầu của lớp.
+
+\section{Hậu xử lý hai giá trị mỗi cycle}
+\muc{Trước.} Khi dàn nhân đã nhanh, hậu xử lý một giá trị mỗi cycle trở thành chỗ chậm.
+\muc{Đổi.} Dựng hai đường hậu xử lý (hình~\ref{fig:post}). Để đủ dữ liệu cho cả hai, cổng thứ hai của URAM tổng riêng, vốn rảnh trong lúc này, đọc thêm giá trị kế bên. Feature map cũng nhận hai giá trị mỗi lần ghi.
+\muc{Được.} 6.737.184 xuống 5.995.323 cycle.
+\muc{Mất.} 4 DSP cho đường thứ hai, cùng thanh ghi và FIFO.
+
+\section{Stem tính hai filter một lượt}
+\muc{Trước.} Stem quét cả ảnh một lần cho mỗi filter, tổng cộng 64 lần, mỗi lần $114\times114$ cycle. Trong lúc đó dàn nhân của các lớp sau ngồi không.
+\muc{Đổi.} Mượn dàn nhân đó để tính hai filter trên cùng cửa sổ ảnh. Còn 32 lần quét.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\node[act,minimum height=16mm] (i) at (0,0) {Cửa sổ\\7×7×3};\node[newb] (a) at (4,.8) {filter $2k$};\node[newb] (b) at (4,-.8) {filter $2k+1$};
+\node[cal] (pa) at (8,.8) {đổi thang, max-pool};\node[cal] (pb) at (8,-.8) {đổi thang, max-pool};\node[mem,minimum height=16mm] (m) at (12,0) {Feature\\map};
+\draw[flm] (i.east|-a)--(a);\draw[flm] (i.east|-b)--(b);\draw[flp] (a)--(pa);\draw[flp] (b)--(pb);\draw[flm] (pa)--(pa-|m.west);\draw[flm] (pb)--(pb-|m.west);
+\end{tikzpicture}
+\caption{Hai filter dùng chung một lần đọc ảnh.}
+\end{figure}
+\muc{Được.} 415.872 cycle, đúng bằng $32\times114\times114$.
+\muc{Mất.} Bộ chọn trước dàn nhân để nó phục vụ được hai nơi.
+
+\section{Xếp đầy word khi nạp ảnh}
+\muc{Trước.} Mỗi word 64 bit chỉ chở một byte. Ảnh tốn 150.528 word, trọng số stem tốn 9.408 word.
+\muc{Đổi.} Mỗi word chở bảy byte liền nhau, vừa đúng một hàng của kernel 7×7. Còn 21.504 và 1.344 word.
+\muc{Được.} 137.088 cycle, đúng bằng số word bớt đi.
+\muc{Mất.} Phần mềm phải xếp lại ảnh trước khi gửi. Thời gian này chưa tính vào cycle.
+
+\section{Đọc cặp activation chung một hàng}
+\muc{Trước.} Một hàng URAM rộng 72 bit nhưng chỉ dùng 64 bit, nên nhiều cặp activation liền nhau rơi vào hai hàng và phải đọc hai lần.
+\muc{Đổi.} Dùng byte thứ chín để nhiều cặp hơn nằm trọn trong một hàng.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=9mm,y=8.5mm]
+\node[anchor=east] at (-.2,1) {8 byte mỗi hàng};\node[anchor=east] at (-.2,-.4) {9 byte mỗi hàng};
+\foreach \i in {0,...,8}{\ifnum\i=7 \node[cell,minimum width=8.6mm,fill=new,draw=newe] at (\i+.5,1) {\i};\else\ifnum\i=8 \node[cell,minimum width=8.6mm,fill=cut,text=soft] at (\i+.5,1) {trống};\else \node[cell,minimum width=8.6mm,fill=softw] at (\i+.5,1) {\i};\fi\fi}
+\node[cell,minimum width=8.6mm,fill=new,draw=newe] at (10.5,1) {8};\node[lab,anchor=west] at (11.1,1) {hàng kế: đọc hai lần};
+\foreach \i in {0,...,8}{\ifnum\i>6 \node[cell,minimum width=8.6mm,fill=new,draw=newe] at (\i+.5,-.4) {\i};\else \node[cell,minimum width=8.6mm,fill=softw] at (\i+.5,-.4) {\i};\fi}
+\node[lab,anchor=west] at (11.1,-.4) {đọc một lần};
+\end{tikzpicture}
+\caption{Minh họa cặp activation 7 và 8. Cách xếp thật trong RTL xen kẽ theo ngăn nhớ.}
+\end{figure}
+\muc{Được.} 40.960 cycle.
+\muc{Mất.} Phép tính địa chỉ phức tạp hơn.
+
+\section{Lấy trung bình khi dữ liệu đi qua}
+\muc{Trước.} Mạch ghi xong bảng 7×7×512 rồi đọc lại để cộng, mất 80.384 cycle.
+\muc{Đổi.} Cộng dồn từng giá trị ngay khi nó ra khỏi hậu xử lý. Chỉ còn 512 cycle để ghi kết quả.
+\muc{Được.} 79.872 cycle.
+\muc{Mất.} Một bộ cộng dồn, một bộ chia tuần tự và bộ đệm 512 byte.
+
+\section{Cất chương trình và hệ số gọn hơn}
+\muc{Trước.} Bộ nhớ chương trình giữ đủ 2.454 lệnh, mỗi lệnh 1.024 bit. Hệ số giữ đủ 64 bit.
+\muc{Đổi.} Chỉ giữ 50 lệnh thật sự được đọc và các bit thật sự được dùng. Hệ số nhân giữ 31 bit, hệ số cộng giữ 38 bit. Testbench so mỗi lần đọc với bản đầy đủ.
+\muc{Được.} Toàn mạch từ 146 xuống 79 BRAM36.
+\muc{Mất.} Mạch gắn chặt với chương trình ResNet-18 này. Đổi mạng thì phải tạo lại bảng lệnh.
+
+\section{Cộng dồn các bước}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[xbar,width=10.6cm,height=7.6cm,xmin=0,xmax=8400000,bar width=12pt,y dir=reverse,ytick={0,...,7},yticklabels={{Lõi mới, 512 tích},{Ghi đôi ở lớp 1×1 của layer2},{Hậu xử lý hai giá trị},{Stem hai filter},{Xếp đầy word},{Đọc cặp activation},{Trung bình khi đi qua},{Cắt tỉa MAC30}},ymin=-.6,ymax=7.6,xtick={0,2000000,4000000,6000000},xticklabels={0,2 triệu,4 triệu,6 triệu},xlabel=cycle cho một ảnh,xmajorgrids,grid style={gray!25}]
+\addplot[fill=wt!40,draw=wt] coordinates {(6787360,0)(6737184,1)(5995323,2)(5579451,3)(5442363,4)(5401403,5)(5321531,6)(4086806,7)};
+\foreach \x/\y/\t in {6787360/0/6.787.360,6737184/1/6.737.184,5995323/2/5.995.323,5579451/3/5.579.451,5442363/4/5.442.363,5401403/5/5.401.403,5321531/6/5.321.531,4086806/7/4.086.806}{\edef\tmp{\noexpand\node[anchor=west] at (axis cs:\x,\y) {\t};}\tmp}
+\end{axis}\end{tikzpicture}
+\caption{Số cycle sau từng bước. Bảy dòng đầu là mạng chưa cắt, dòng cuối là MAC30.}
+\end{figure}
+Ba dòng \emph{Stem hai filter}, \emph{Xếp đầy word} và \emph{Đọc cặp activation} lấy phần bớt đã đo rồi trừ dần. Các dòng còn lại là số đo của cả mạng.

@@ -1,0 +1,91 @@
+% Biên dịch: latexmk -xelatex bao_cao.tex
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage{fontspec,amsmath,booktabs,tabularx,array,float,enumitem,tikz,pgfplots,geometry,microtype,pdflscape}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec,fancyhdr,caption}
+\setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,BoldItalicFont=lmroman10-bolditalic.otf]
+\setsansfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf]
+\setmonofont{lmmono10-regular.otf}[Scale=0.92]
+\geometry{top=25mm,bottom=25mm,left=30mm,right=20mm,headheight=14pt}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing,fit}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{soft}{HTML}{52606D}
+\definecolor{wt}{HTML}{1F6FB2}
+\definecolor{mp}{HTML}{2B8A3E}
+\definecolor{ps}{HTML}{8447B8}
+\definecolor{hs}{HTML}{B3541E}
+\definecolor{softw}{HTML}{E3EEF9}
+\definecolor{softm}{HTML}{E2F3E5}
+\definecolor{softp}{HTML}{F0E6F8}
+\definecolor{softh}{HTML}{FBE9DF}
+\definecolor{new}{HTML}{FFF1CC}
+\definecolor{newe}{HTML}{C98A00}
+\definecolor{cut}{HTML}{F3F4F6}
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={Lõi tăng tốc ResNet-18 INT8 trên FPGA với cắt tỉa N:4 theo từng lớp}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt plus 1pt}\emergencystretch=3em
+\renewcommand{\figurename}{Hình}\renewcommand{\tablename}{Bảng}\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình}\renewcommand{\listtablename}{Danh mục bảng}
+\renewcommand{\chaptername}{Chương}\renewcommand{\appendixname}{Phụ lục}\renewcommand{\bibname}{Tài liệu tham khảo}
+\setlist{itemsep=2pt,topsep=3pt,parsep=2pt}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\titleformat{\chapter}[display]{\color{wt}\sffamily\bfseries\Large}{\chaptertitlename\ \thechapter}{2mm}{\color{ink}\huge}
+\titlespacing*{\chapter}{0pt}{-8mm}{8mm}
+\titleformat{\section}{\color{wt}\sffamily\bfseries\Large}{\thesection}{3mm}{}
+\titleformat{\subsection}{\color{ink}\sffamily\bfseries\large}{\thesubsection}{3mm}{}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0.3pt}
+\fancyhead[L]{\small\sffamily\color{soft}\nouppercase{\leftmark}}\fancyfoot[C]{\small\thepage}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter. #1}{}}
+\newcommand{\code}[1]{{\ttfamily\small #1}}
+\newcommand{\muc}[1]{\par\smallskip{\sffamily\bfseries\color{wt}#1}\enspace}
+\newtcolorbox{vidu}[1][Ví dụ]{breakable,colback=softm!55,colframe=mp!70,boxrule=0.6pt,arc=1.5mm,fonttitle=\sffamily\bfseries,title={#1},left=3mm,right=3mm,top=2mm,bottom=2mm}
+\tikzset{
+  every picture/.append style={font=\sffamily\small},
+  box/.style={draw=soft,fill=white,rounded corners=1.5pt,align=center,minimum height=10mm,inner sep=4pt},
+  mem/.style={box,draw=wt!80,fill=softw},cal/.style={box,draw=ps!80,fill=softp},
+  act/.style={box,draw=mp!80,fill=softm},ctl/.style={box,draw=hs!80,fill=softh},
+  newb/.style={box,draw=newe,line width=1pt,fill=new},
+  gone/.style={box,draw=soft!60,dashed,fill=cut,text=soft},
+  cell/.style={draw=ink!55,minimum size=7mm,inner sep=0pt,align=center},
+  fl/.style={-{Latex[length=2.2mm]},line width=0.9pt,draw=soft},
+  flw/.style={fl,draw=wt},flm/.style={fl,draw=mp},flp/.style={fl,draw=ps},flh/.style={fl,draw=hs},
+  flc/.style={fl,dashed,draw=hs},
+  lab/.style={font=\sffamily\footnotesize,text=soft,align=center},
+  op/.style={draw=ps,circle,fill=softp,inner sep=2pt}}
+\pgfplotsset{every axis/.append style={tick label style={font=\sffamily\small},label style={font=\sffamily\small},axis lines*=left,scaled ticks=false}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\begin{titlepage}\centering
+{\large Trường: \makebox[90mm]{\dotfill}\par}\vspace{3mm}{\large Khoa: \makebox[90mm]{\dotfill}\par}
+\vspace{38mm}
+{\sffamily\color{wt}\bfseries\LARGE ĐỒ ÁN TỐT NGHIỆP\par}\vspace{12mm}
+{\sffamily\bfseries\fontsize{24}{31}\selectfont Lõi tăng tốc ResNet-18 INT8\\trên FPGA với cắt tỉa N:4\\theo từng lớp\par}
+\vfill
+{\large\renewcommand{\arraystretch}{1.7}\begin{tabular}{@{}l@{\quad}l@{}}
+Sinh viên thực hiện: & \makebox[70mm]{\dotfill}\\ Mã số sinh viên: & \makebox[70mm]{\dotfill}\\ Người hướng dẫn: & \makebox[70mm]{\dotfill}\end{tabular}\par}
+\vspace{28mm}{\large Tháng 12 năm 2026\par}
+\end{titlepage}
+\pagenumbering{roman}
+\chapter*{Tóm tắt}\addcontentsline{toc}{chapter}{Tóm tắt}\markboth{Tóm tắt}{}
+Đồ án thiết kế một lõi phần cứng chạy trọn mạng ResNet-18 trên FPGA: nhận một ảnh 224 × 224, trả về 1.000 điểm số. Trọng số và dữ liệu trung gian dùng số nguyên 8 bit. Trọng số được cắt theo mẫu N:4, tức mỗi nhóm bốn trọng số chỉ giữ N số, và mỗi lớp có thể có N riêng.
+
+Lõi có 256 bộ cộng dồn, làm tối đa 512 phép nhân mỗi cycle. Dàn nhân đứng ngay cạnh bộ nhớ, bỏ qua các trọng số đã cắt, và hậu xử lý hai giá trị mỗi cycle. Đồ án trình bày chín tối ưu đã áp dụng, mỗi tối ưu kèm phần được và phần mất.
+
+\textbf{Kết quả chính,} trên chip \code{xczu7ev-ffvc1156-2-e} ở 150 MHz:
+\begin{itemize}[leftmargin=*]
+\item Mạng chưa cắt cần 5.321.531 cycle cho một ảnh, tức 35,477 ms.
+\item Mạng đã cắt MAC30 cần 4.086.806 cycle, tức 27,245 ms, ít hơn 23,20\%. Top-1 trên 50.000 ảnh ImageNet là 69,254\%, so với 69,250\% khi chưa cắt.
+\item Sau đi dây, lõi dùng 26.393 LUT, 270 DSP, 79 BRAM36, 38 URAM và đạt timing với WNS $+0{,}091$ ns.
+\end{itemize}
+Số cycle lấy từ mô phỏng RTL. Tài nguyên và timing lấy sau đi dây cho lõi đứng riêng. Lõi chưa chạy trên bo mạch.
+\setcounter{tocdepth}{1}\tableofcontents\listoffigures\listoftables
+\clearpage\pagenumbering{arabic}
+\input{chuong/1_gioi_thieu}
+\input{chuong/2_ly_thuyet}
+\input{chuong/3_kien_truc}
+\input{chuong/4_toi_uu}
+\input{chuong/5_ket_qua}
+\input{chuong/6_ket_luan}
+\input{chuong/7_tham_khao}
+\end{document}

@@ -1,0 +1,69 @@
+{
+  "ghi_chu": "Đo bằng Verilator 5.052 ngày 2026-12-25. Tính từ lúc lớp bắt đầu nạp trọng số tới lúc tổng riêng cuối được ghi. Chưa gồm hậu xử lý. Mạng đã cắt không huấn luyện lại.",
+  "mang": {
+    "4444444444444": {
+      "tong": 5321531,
+      "cac_phan": {
+        "nap_chuong_trinh_va_he_so": 52224,
+        "nap_anh": 21503,
+        "stem": 415875,
+        "nap_trong_so_va_nhan_20_lop": 3928099,
+        "hau_xu_ly_va_dieu_khien": 903830
+      },
+      "tung_lop": {
+        "layer1.1.conv1": 231843,
+        "layer1.1.conv2": 231843,
+        "layer1.2.conv1": 231843,
+        "layer1.2.conv2": 231843,
+        "layer2.1.conv1": 122923,
+        "layer2.1.conv2": 235774,
+        "layer2.1.down": 51238,
+        "layer2.2.conv1": 235774,
+        "layer2.2.conv2": 235774,
+        "layer3.1.conv1": 132367,
+        "layer3.1.conv2": 240001,
+        "layer3.1.down": 54219,
+        "layer3.2.conv1": 240001,
+        "layer3.2.conv2": 240001,
+        "layer4.1.conv1": 160678,
+        "layer4.1.conv2": 306905,
+        "layer4.1.down": 65961,
+        "layer4.2.conv1": 306905,
+        "layer4.2.conv2": 306905,
+        "fc": 65301
+      }
+    },
+    "3223333223333": {
+      "tong": 4160130,
+      "cac_phan": {
+        "nap_chuong_trinh_va_he_so": 52224,
+        "nap_anh": 21503,
+        "stem": 415875,
+        "nap_trong_so_va_nhan_20_lop": 2766698,
+        "hau_xu_ly_va_dieu_khien": 903830
+      },
+      "tung_lop": {
+        "layer1.1.conv1": 174641,
+        "layer1.1.conv2": 119078,
+        "layer1.2.conv1": 119032,
+        "layer1.2.conv2": 175208,
+        "layer2.1.conv1": 122923,
+        "layer2.1.conv2": 176105,
+        "layer2.1.down": 51238,
+        "layer2.2.conv1": 176176,
+        "layer2.2.conv2": 176250,
+        "layer3.1.conv1": 132367,
+        "layer3.1.conv2": 120037,
+        "layer3.1.down": 54219,
+        "layer3.2.conv1": 120069,
+        "layer3.2.conv2": 171972,
+        "layer4.1.conv1": 160678,
+        "layer4.1.conv2": 192840,
+        "layer4.1.down": 65961,
+        "layer4.2.conv1": 199099,
+        "layer4.2.conv2": 193504,
+        "fc": 65301
+      }
+    }
+  }
+}

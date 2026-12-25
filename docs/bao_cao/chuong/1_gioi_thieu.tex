@@ -1,0 +1,28 @@
+\chapter{Giới thiệu}
+\section{Bài toán}
+Mạng nơ-ron tích chập (CNN) nhận ảnh rất tốt nhưng tốn nhiều phép tính. ResNet-18, một mạng cỡ nhỏ, vẫn cần 1,81 tỉ phép nhân cho một ảnh. FPGA cho phép dựng một mạch riêng cho đúng công việc này, với hàng trăm bộ nhân chạy cùng lúc.
+
+Có nhiều bộ nhân chưa đủ. Dữ liệu phải tới kịp từng bộ nhân, kết quả phải được cất kịp, và các phép tính thừa phải được bỏ thật sự chứ không chỉ gán bằng 0. Đồ án này xoay quanh ba việc đó.
+
+\section{Mục tiêu}
+\begin{itemize}[leftmargin=*]
+\item Thiết kế bằng SystemVerilog một lõi chạy trọn ResNet-18 INT8, từ ảnh tới điểm số cuối.
+\item Khai thác được cắt tỉa N:4: trọng số bị cắt không chiếm lượt tính, và mỗi lớp có thể có N riêng.
+\item Kiểm mọi giá trị trung gian với đáp án tính bằng phần mềm.
+\item Đi dây đạt 150 MHz trên chip \code{xczu7ev}, chip của bo ZCU104.
+\end{itemize}
+
+\section{Phạm vi}
+\begin{table}[H]\centering\small\caption{Phần đã làm và phần chưa làm.}
+\begin{tabularx}{\textwidth}{@{}YY@{}}\toprule
+Đã làm & Chưa làm\\ \midrule
+Lõi RTL chạy đủ mọi lớp & Bộ điều khiển DDR, DMA, phần mềm trên ARM\\
+Mô phỏng và so từng giá trị & Chạy trên bo mạch\\
+Tổng hợp, đặt khối, đi dây lõi đứng riêng & Tạo bitstream\\
+Ước tính công suất bằng Vivado & Đo công suất thật\\ \bottomrule
+\end{tabularx}\end{table}
+
+\section{Điểm xuất phát}
+Dự án bắt đầu từ OpenEye~\cite{openeye}, một bộ tăng tốc CNN mã nguồn mở. Lõi tính sau đó được viết lại. Trong các file RTL hiện nay, chỉ \code{af\_cluster.v} (khối ReLU) là của OpenEye, có sửa ba dòng. Nhiều file vẫn mang tiền tố \code{openeye\_} vì lý do lịch sử. Ý tưởng cho mỗi lớp một N riêng dựa trên DominoSearch~\cite{domino}.
+
+\textbf{Bố cục.} Chương 2 trình bày lý thuyết cần dùng. Chương 3 mô tả kiến trúc. Chương 4 đi qua từng tối ưu. Chương 5 nêu cách kiểm và kết quả. Chương 6 kết luận.

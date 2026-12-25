@@ -1,69 +1,69 @@
-# Lõi tăng tốc ResNet-18 INT8 với cắt tỉa N:4 hỗn hợp trên FPGA
+# ResNet-18 INT8 accelerator core with mixed N:4 pruning for FPGA
 
-Kho này chứa một bản thiết kế duy nhất: một lõi SystemVerilog chạy trọn mạng ResNet-18, từ ảnh 224 × 224 tới 1.000 điểm số ở đầu ra. Mỗi lần chạy một ảnh. Trọng số được cắt theo mẫu N:4, tức giữ N số trong mỗi nhóm 4 số, và N được phép khác nhau giữa các lớp.
+This repository holds a single design: a SystemVerilog core that runs the whole ResNet-18 network, from a 224 × 224 image to the 1,000 output scores, one image at a time. The weights are pruned with an N:4 pattern, which keeps N values in every group of 4, and N may differ from layer to layer.
 
-## Kết quả
+## Results
 
-Chip đích `xczu7ev-ffvc1156-2-e`, Vivado 2025.2, clock 150 MHz. Số gốc nằm trong [results/ket_qua.json](results/ket_qua.json).
+Target device `xczu7ev-ffvc1156-2-e`, Vivado 2025.2, 150 MHz clock. The source numbers are in [results/ket_qua.json](results/ket_qua.json).
 
-| Mạng | Cycle một ảnh | Thời gian ở 150 MHz | Top-1 INT8, 50.000 ảnh ImageNet |
+| Network | Cycles per image | Time at 150 MHz | INT8 Top-1, 50,000 ImageNet images |
 |---|---:|---:|---:|
-| Chưa cắt (4:4) | 5.321.531 | 35,477 ms | 69,250% |
-| MAC20, giảm 20,00% phép nhân | 4.432.884 | 29,553 ms | 69,496% |
-| MAC30, giảm 30,48% phép nhân | 4.086.806 | 27,245 ms | 69,254% |
+| Unpruned (4:4) | 5,321,531 | 35.477 ms | 69.250% |
+| MAC20, 20.00% fewer multiplications | 4,432,884 | 29.553 ms | 69.496% |
+| MAC30, 30.48% fewer multiplications | 4,086,806 | 27.245 ms | 69.254% |
 
-| LUT | FF | DSP | BRAM36 | URAM | WNS | WHS | Công suất ước tính |
+| LUT | FF | DSP | BRAM36 | URAM | WNS | WHS | Estimated power |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 26.393 | 19.223 | 270 | 79 | 38 | +0,091 ns | +0,009 ns | 1,178 W |
+| 26,393 | 19,223 | 270 | 79 | 38 | +0.091 ns | +0.009 ns | 1.178 W |
 
-- **Cycle** đo bằng mô phỏng RTL, từ word đầu tiên đi vào tới điểm số thứ 1.000 đi ra. Cổng vào 64 bit luôn có sẵn dữ liệu.
-- **Tài nguyên và timing** lấy sau khi đi dây, lõi tách rời, chưa gắn với bo mạch.
-- **Top-1** chấm bằng phần mềm số nguyên cho cùng phép tính, không phải chạy 50.000 ảnh trên RTL.
+- **Cycles** come from RTL simulation, counted from the first input word to the 1,000th output score. The 64-bit input port always has data ready.
+- **Resources and timing** are post-route figures for the core on its own (out-of-context), not connected to a board.
+- **Top-1** was scored by integer software that performs the same arithmetic. The 50,000 images were not run through the RTL.
 
-Mỗi tối ưu, lợi ích và cái giá của nó: [docs/TOI_UU.md](docs/TOI_UU.md).
+Each optimization, with its gain and its cost, is described in [docs/TOI_UU.md](docs/TOI_UU.md) (in Vietnamese).
 
-## Trong kho có gì
+## Repository layout
 
-| Thư mục | Nội dung |
+| Path | Contents |
 |---|---|
-| `rtl/` | 24 file nguồn và một file include. Khối trên cùng là `r18_dense_top` trong `r18_p256_link.sv` |
-| `sim/` | Testbench, so từng giá trị trung gian với đáp án |
-| `tools/r18.py` | Cắt và nén trọng số, tính đáp án, biên dịch, mô phỏng |
-| `tests/` | Kiểm bộ nén bằng một bộ giải nén viết riêng |
-| `vivado/` | Ràng buộc clock và script tổng hợp, đi dây |
-| `results/` | Số liệu đã đo |
+| `rtl/` | 24 source files and one include file. The top module is `r18_dense_top` in `r18_p256_link.sv` |
+| `sim/` | Testbench that compares every intermediate value with the reference |
+| `tools/r18.py` | Prunes and packs weights, computes the reference values, compiles and simulates |
+| `tests/` | Checks the weight packing with a separately written decoder |
+| `vivado/` | Clock constraint and the synthesis and routing script |
+| `results/` | Measured results |
 
-## Chạy lại
+## Running it
 
-Cần Python 3.10 trở lên với `numpy` và `pytest`, cùng Verilator 5.052.
+You need Python 3.10 or later with `numpy` and `pytest`, and Verilator 5.052.
 
 ```bash
 python -m pytest tests
 python tools/r18.py build build
-python tools/r18.py vectors data/dense 3223333223333 data/thu
-python tools/r18.py simulate build data/thu
+python tools/r18.py vectors data/dense 3223333223333 data/test
+python tools/r18.py simulate build data/test
 ```
 
-`data/dense` là mạng INT8 chưa cắt và một ảnh, gồm sáu file `program`, `weights`, `stem-weights`, `stem-coefficients`, `coefficients`, `initial-memory` có đuôi `.hex`. Trọng số không được đưa vào kho.
+`data/dense` holds the unpruned INT8 network and one image as six `.hex` files: `program`, `weights`, `stem-weights`, `stem-coefficients`, `coefficients` and `initial-memory`. The weights are not included in this repository.
 
-Lệnh cuối phải báo khớp mọi giá trị và 4.160.130 cycle. Thay mã bằng mười ba số 4 để chạy mạng chưa cắt, 5.321.531 cycle.
+The last command should report that every value matches (`khớp mọi giá trị`) and print 4.160.130 cycles. Use thirteen 4s as the code to run the unpruned network, which takes 5,321,531 cycles.
 
-Mỗi chữ số trong `3223333223333` là N của một lớp chập 3 × 3 stride 1, theo thứ tự trong mạng. Công cụ cắt theo độ lớn và không huấn luyện lại, nên bước này chỉ kiểm mạch và đếm cycle. Mạch chạy được 2:4 ở layer1 và layer3, chạy được 3:4 và 4:4 ở cả 13 lớp.
+Each digit of `3223333223333` is the N of one 3 × 3, stride-1 convolution, in network order. The tool prunes by magnitude without retraining, so this run only checks the circuit and counts cycles. The core supports 2:4 in layer1 and layer3, and both 3:4 and 4:4 in all 13 of these layers.
 
-Đi dây lại, từ một thư mục trống:
+To repeat synthesis and routing, start from an empty directory:
 
 ```bash
-vivado -mode batch -source <kho>/vivado/run.tcl
+vivado -mode batch -source <repo>/vivado/run.tcl
 ```
 
-## Giới hạn
+## Limitations
 
-- Chưa chạy trên bo mạch. Chưa có bộ điều khiển DDR, DMA hay phần mềm trên ARM, nên thời gian ở trên chưa gồm các phần đó.
-- Công suất do Vivado ước tính với hệ số chuyển mạch mặc định 12,5%, không phải số đo.
-- Chương trình trong mạch viết riêng cho ResNet-18 với ảnh 224 × 224.
-- Hai mạng MAC20 và MAC30 đã huấn luyện được đo ngày 18/12/2026. Công cụ trong kho không tạo lại đúng hai mạng này vì chúng còn cắt thêm vài lớp ngoài 13 lớp trên.
-- Lượt đi dây dùng danh sách 84 file nguồn. Kho này bỏ 60 file mà khối trên cùng không dùng tới và chưa đi dây lại sau khi bỏ.
+- The core has not run on a board. There is no DDR controller, DMA or ARM software yet, so the times above do not include them.
+- Power is a Vivado estimate with a default toggle rate of 12.5%, not a measurement.
+- The program stored in the core is specific to ResNet-18 with 224 × 224 images.
+- The trained MAC20 and MAC30 networks were measured on 18 December 2026. The tool here cannot recreate them exactly, because they also prune a few layers outside the 13 listed above.
+- The routed run used a list of 84 source files. This repository leaves out the 60 files that the top module does not use, and routing has not been repeated since.
 
-## Nguồn gốc và giấy phép
+## Origin and license
 
-Dự án phát triển từ [OpenEye](https://github.com/Learning-Chips-Lab/OpenEye), nhưng lõi tính đã được viết lại. File `rtl/af_cluster.v` là của OpenEye, đã sửa ba dòng (cú pháp chọn bit và phép thử dấu), theo giấy phép [SHL-2.1](licenses/OpenEye-SHL-2.1.txt). Cách chọn N khác nhau giữa các lớp dựa trên bài báo *DominoSearch: Find layer-wise fine-grained N:M sparse schemes from dense neural networks* (Sun và cộng sự, NeurIPS 2021).
+The project grew out of [OpenEye](https://github.com/Learning-Chips-Lab/OpenEye), but the compute core has been rewritten. `rtl/af_cluster.v` comes from OpenEye with three lines changed (bit-select syntax and the sign test) and is covered by the [SHL-2.1](licenses/OpenEye-SHL-2.1.txt) license. Choosing a different N for each layer follows *DominoSearch: Find layer-wise fine-grained N:M sparse schemes from dense neural networks* (Sun et al., NeurIPS 2021).

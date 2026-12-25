@@ -1,0 +1,11 @@
+# Dữ liệu, bản dựng và log không đưa vào kho
+*.hex
+*.npz
+*.log
+*.trace
+*.rpt
+*.dcp
+*.jou
+build/
+data/
+__pycache__/

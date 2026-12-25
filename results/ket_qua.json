@@ -1,0 +1,142 @@
+{
+  "pham_vi": "Một ảnh 224x224, INT8, cổng vào 64 bit luôn có dữ liệu. Chưa có bo mạch.",
+  "cycle": {
+    "cach_do": "Mô phỏng RTL bằng Verilator, từ word đầu tiên được nhận tới điểm số thứ 1.000",
+    "ngay": "2026-12-18",
+    "chua_cat": 5321531,
+    "mac20": 4432884,
+    "mac30": 4086806
+  },
+  "phep_nhan": {
+    "chua_cat": 1814073344,
+    "mac20": 1451200512,
+    "mac30": 1261133824
+  },
+  "word_trong_so_sau_stem": {
+    "chua_cat": 1458688,
+    "mac20": 1052843,
+    "mac30": 1012457
+  },
+  "do_chinh_xac": {
+    "cach_do": "Phần mềm số nguyên, 50.000 ảnh ImageNet validation",
+    "top1_dung": {
+      "chua_cat": 34625,
+      "mac20": 34748,
+      "mac30": 34627
+    },
+    "top5_dung": {
+      "chua_cat": 44375,
+      "mac20": 44470,
+      "mac30": 44460
+    }
+  },
+  "sau_di_day": {
+    "cong_cu": "Vivado 2025.2, out-of-context",
+    "chip": "xczu7ev-ffvc1156-2-e",
+    "chu_ky_ns": 6.667,
+    "ngay": "2026-12-18",
+    "lut": 26393,
+    "ff": 19223,
+    "dsp": 270,
+    "bram36": 79,
+    "uram": 38,
+    "wns_ns": 0.091,
+    "whs_ns": 0.009,
+    "net_da_noi": 68485,
+    "net_can_noi": 68485,
+    "loi_noi": 0,
+    "cong_suat_uoc_tinh_w": {
+      "tong": 1.178,
+      "dong": 0.579,
+      "tinh": 0.599,
+      "cach": "Vivado, không có vector, hệ số chuyển mạch 12,5%"
+    },
+    "danh_sach_nguon_sha256": "f8eec30457a4a1b42ce261da92b6146be9fadc1b8c357062c5fdbd64810c5ecc",
+    "ghi_chu": "Lượt này dùng 84 file nguồn. rtl/ giữ 24 file được dùng, phần tổng hợp thành mạch giống hệt, chỉ sửa chú thích và đoạn dành cho mô phỏng."
+  },
+  "so_voi_openeye": {
+    "dieu_kien": "Mạng chưa cắt, 100 MHz, cùng chip và cùng khối trên cùng",
+    "ngay": "2026-12-13",
+    "openeye": {
+      "tich_moi_cycle": 96,
+      "cycle": 131346480,
+      "lut": 89217,
+      "ff": 43470,
+      "dsp": 20,
+      "bram36": 290.5,
+      "uram": 92
+    },
+    "loi_moi_96": {
+      "tich_moi_cycle": 96,
+      "cycle": 23066656,
+      "lut": 45473,
+      "ff": 41440,
+      "dsp": 9,
+      "bram36": 146,
+      "uram": 38
+    },
+    "loi_moi_512": {
+      "tich_moi_cycle": 512,
+      "cycle": 6787360,
+      "lut": 19607,
+      "ff": 13758,
+      "dsp": 265,
+      "bram36": 146,
+      "uram": 38
+    }
+  },
+  "bo_luot_mac30": {
+    "ghi_chu": "Đo trên một bản khác cùng đường tính, cùng số cycle ở cả ba mạng",
+    "gui_ca_so_0": 5321531,
+    "goi_nen_du_bon_luot": 5054436,
+    "goi_nen_n_luot": 4086806
+  },
+  "tung_buoc_chua_cat": [
+    {
+      "buoc": "Lõi mới, 512 tích",
+      "cycle": 6787360,
+      "loai": "đo"
+    },
+    {
+      "buoc": "Ghi hai giá trị ở lớp 1x1 của layer2",
+      "cycle": 6737184,
+      "loai": "đo"
+    },
+    {
+      "buoc": "Hậu xử lý hai giá trị",
+      "cycle": 5995323,
+      "loai": "đo"
+    },
+    {
+      "buoc": "Stem hai filter",
+      "cycle": 5579451,
+      "loai": "trừ dần phần bớt đã đo"
+    },
+    {
+      "buoc": "Xếp đầy word",
+      "cycle": 5442363,
+      "loai": "trừ dần phần bớt đã đo"
+    },
+    {
+      "buoc": "Đọc cặp activation",
+      "cycle": 5401403,
+      "loai": "trừ dần phần bớt đã đo"
+    },
+    {
+      "buoc": "Trung bình khi đi qua",
+      "cycle": 5321531,
+      "loai": "đo"
+    }
+  ],
+  "chay_lai_bang_tools_r18": {
+    "ngay": "2026-12-25",
+    "cong_cu": "Verilator 5.052, 24 file trong rtl/",
+    "trong_so": "Mạng chưa cắt, cắt theo độ lớn, không huấn luyện lại",
+    "ket_qua": "Khớp mọi giá trị với đáp án",
+    "cycle": {
+      "4444444444444": 5321531,
+      "4333333333333": 4433330,
+      "3223333223333": 4160130
+    }
+  }
+}

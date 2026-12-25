@@ -12,15 +12,34 @@ Target device `xczu7ev-ffvc1156-2-e`, Vivado 2025.2, 150 MHz clock. The source n
 | MAC20, 20.00% fewer multiplications | 4,432,884 | 29.553 ms | 69.496% |
 | MAC30, 30.48% fewer multiplications | 4,086,806 | 27.245 ms | 69.254% |
 
-| LUT | FF | DSP | BRAM36 | URAM | WNS | WHS | Estimated power |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 26,393 | 19,223 | 270 | 79 | 38 | +0.091 ns | +0.009 ns | 1.178 W |
+<table>
+  <tr>
+    <th width="150" align="right">LUT</th>
+    <th width="150" align="right">FF</th>
+    <th width="150" align="right">DSP</th>
+    <th width="150" align="right">BRAM36</th>
+    <th width="150" align="right">URAM</th>
+    <th width="150" align="right">WNS</th>
+    <th width="150" align="right">WHS</th>
+    <th width="150" align="right">Estimated power</th>
+  </tr>
+  <tr>
+    <td align="right">26,393</td>
+    <td align="right">19,223</td>
+    <td align="right">270</td>
+    <td align="right">79</td>
+    <td align="right">38</td>
+    <td align="right">+0.091 ns</td>
+    <td align="right">+0.009 ns</td>
+    <td align="right">1.178 W</td>
+  </tr>
+</table>
 
 - **Cycles** come from RTL simulation, counted from the first input word to the 1,000th output score. The 64-bit input port always has data ready.
 - **Resources and timing** are post-route figures for the core on its own (out-of-context), not connected to a board.
 - **Top-1** was scored by integer software that performs the same arithmetic. The 50,000 images were not run through the RTL.
 
-Each optimization, with its gain and its cost, is described in [docs/TOI_UU.md](docs/TOI_UU.md) (in Vietnamese).
+Each optimization, with its gain and its cost, is described in [docs/TOI_UU.md](docs/TOI_UU.md). The full thesis report, with theory, block diagrams and results, is [docs/bao_cao.pdf](docs/bao_cao.pdf). Both are in Vietnamese.
 
 ## Repository layout
 
@@ -32,6 +51,7 @@ Each optimization, with its gain and its cost, is described in [docs/TOI_UU.md](
 | `tests/` | Checks the weight packing with a separately written decoder |
 | `vivado/` | Clock constraint and the synthesis and routing script |
 | `results/` | Measured results |
+| `docs/` | Optimization notes, the thesis report and its LaTeX source |
 
 ## Running it
 

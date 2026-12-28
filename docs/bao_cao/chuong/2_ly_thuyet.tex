@@ -1,4 +1,4 @@
-\chapter{Cơ sở lý thuyết}
+\chapter{Cơ sở lý thuyết}\label{ch:lythuyet}
 \section{Phép chập}
 Ảnh màu là ba bảng số chồng lên nhau, mỗi bảng là một \textbf{kênh}. \textbf{Phép chập} đặt một bảng nhỏ gọi là \textbf{kernel} lên ảnh, nhân từng cặp ô trùng nhau rồi cộng lại thành một số. Sau đó kernel trượt sang vị trí kế tiếp. Các số trong kernel là \textbf{trọng số}.
 
@@ -32,7 +32,7 @@ ResNet-18~\cite{resnet} mở đầu bằng \textbf{stem} gồm chập 7×7 và m
 \resizebox{\textwidth}{!}{\begin{tikzpicture}
 \foreach \x/\n/\s/\c/\h in {0/ảnh/224×224/3/3.3,2.5/stem/56×56/64/2.5,5/layer1/56×56/64/2.5,7.5/layer2/28×28/128/1.9,10/layer3/14×14/256/1.35,12.5/layer4/7×7/512/.9}{
  \node[draw=mp,fill=softm,minimum width=15mm,minimum height=\h cm,inner sep=0pt] at (\x,0) {};
- \node[font=\sffamily\small\bfseries] at (\x,2.05) {\n};\node[lab] at (\x,-2.2) {\s\\\c\ kênh};}
+ \node[font=\sffamily\chuhinh\bfseries] at (\x,2.05) {\n};\node[lab] at (\x,-2.2) {\s\\\c\ kênh};}
 \foreach \x/\y in {0/2.5,2.5/5,5/7.5,7.5/10,10/12.5} \draw[flm] (\x+.8,0)--(\y-.8,0);
 \node[act,minimum width=13mm] (g) at (14.9,0) {trung\\bình};\node[act,minimum width=11mm] (fc) at (16.9,0) {FC\\1.000};\draw[flm] (13.3,0)--(g);\draw[flm] (g)--(fc);
 \end{tikzpicture}}
@@ -63,12 +63,55 @@ FC & 512.000 & 0,03\% & 512.000 & 4,38\%\\ \midrule
 Tổng & 1.814.073.344 & & 11.678.912 &\\ \bottomrule
 \end{tabular}\end{table}
 
+\begin{vidu}[Tính tay hai lớp]
+Lớp 3×3 đầu tiên của layer1 có 64 kênh vào, 64 filter, đầu ra 56×56. Số phép nhân là $56\times56\times3\times3\times64\times64=115.605.504$. Số trọng số là $3\times3\times64\times64=36.864$. Mỗi trọng số được dùng $56\times56=3.136$ lần.
+
+Lớp 3×3 cuối của layer4 có 512 kênh vào, 512 filter, đầu ra 7×7. Số phép nhân cũng là 115.605.504, nhưng số trọng số là 2.359.296, gấp 64 lần. Mỗi trọng số chỉ được dùng 49 lần.
+\end{vidu}
+Hai lớp tốn thời gian nhân như nhau, nhưng lớp sau cần nạp nhiều trọng số hơn hẳn. Sự khác nhau này ảnh hưởng tới cả cách cắt tỉa lẫn cách thiết kế mạch.
+
+\section{Các phép tính khác trong mạng}
+\muc{Chuẩn hóa theo batch (BN)~\cite{bn}.} Sau mỗi lớp chập, từng kênh được trừ trung bình $\mu$, chia cho độ lệch $\sigma$, rồi nhân $\gamma$ và cộng $\beta$:
+\[ y' = \gamma\,\frac{y-\mu}{\sigma}+\beta \]
+Bốn số này được học khi huấn luyện. Khi chạy mạng chúng không đổi, nên BN chỉ còn là một phép nhân và một phép cộng cho mỗi kênh.
+\muc{ReLU.} Số âm thành 0, số dương giữ nguyên. Nhờ ReLU, mạng học được những quan hệ mà phép nhân và phép cộng không biểu diễn được.
+\muc{Max-pool và lấy trung bình.} Max-pool giữ số lớn nhất trong mỗi ô cửa sổ, làm bảng số nhỏ lại. Ở cuối mạng, mỗi kênh 7×7 được lấy trung bình thành một số.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=8mm,y=8mm]
+\foreach \x/\y/\v in {0/3/{$-3$},1/3/5,2/3/2,3/3/{$-1$},0/2/4,1/2/{$-2$},2/2/0,3/2/7,0/1/1,1/1/{$-6$},2/1/3,3/1/2,0/0/{$-4$},1/0/2,2/0/{$-5$},3/0/1} \node[cell,minimum size=8mm] at (\x,\y) {\v};
+\foreach \x/\y/\v in {0/3/0,1/3/5,2/3/2,3/3/0,0/2/4,1/2/0,2/2/0,3/2/7,0/1/1,1/1/0,2/1/3,3/1/2,0/0/0,1/0/2,2/0/0,3/0/1} \node[cell,minimum size=8mm,fill=softm] at (\x+6,\y) {\v};
+\foreach \x/\y/\v in {0/1/5,1/1/7,0/0/2,1/0/3} \node[cell,minimum size=8mm,fill=new,draw=newe] at (\x+12,\y+1) {\v};
+\draw[wt,line width=1.2pt] (5.5,1.5) rectangle (7.5,3.5);
+\draw[flm] (3.8,1.5)--node[above,lab]{ReLU}(5.2,1.5);\draw[flm] (9.8,1.5)--node[above,lab]{max-pool}(11.2,1.5);
+\end{tikzpicture}
+\caption{ReLU rồi max-pool 2×2. Khung xanh gồm 0, 5, 4, 0 nên kết quả là 5. Hình dùng cửa sổ 2×2 cho gọn, ResNet-18 dùng cửa sổ 3×3 trượt hai ô.}
+\end{figure}
+\muc{Lớp cuối (FC).} Mỗi điểm số là tổng của 512 kênh nhân với 512 trọng số. ImageNet có 1.000 loại vật nên có 1.000 điểm số.
+\muc{Top-1 và Top-5.} Top-1 là tỉ lệ ảnh mà điểm cao nhất rơi đúng nhãn. Top-5 là tỉ lệ ảnh có nhãn nằm trong năm điểm cao nhất. Trên 50.000 ảnh, chênh nhau 0,1 điểm phần trăm là 50 ảnh.
+
 \section{Lượng tử hóa INT8}
 Mạng được huấn luyện bằng số thực 32 bit. Để mạch nhỏ, mỗi số được đổi sang số nguyên 8 bit theo một thang $S$~\cite{jacob,krish,nagel}: $q=\mathrm{round}(r/S)$, chặn trong khoảng $[-127,127]$.
 
+\begin{vidu}[Đổi một số thực sang INT8]
+Với $S=0{,}02$, số $0{,}37$ thành $0{,}37/0{,}02=18{,}5$, làm tròn về số chẵn là 18. Đổi ngược lại được $18\times0{,}02=0{,}36$, sai $0{,}01$. Sai số do làm tròn không vượt quá $S/2$. Số nằm ngoài $\pm127\times0{,}02=\pm2{,}54$ bị chặn lại ở mép.
+
+Vì vậy chọn $S$ là chọn giữa hai thứ: $S$ nhỏ thì làm tròn ít sai nhưng nhiều số bị chặn, $S$ lớn thì ngược lại.
+\end{vidu}
+
 Tích của hai số 8 bit dài tối đa 16 bit, và tổng của nhiều tích còn dài hơn. Mạch cất tổng riêng ở 24 bit. Sau mỗi lớp, tổng được đưa về lại 8 bit:
 \[ q_{ra}=\mathrm{clip}\!\left(\mathrm{round}\!\left(\frac{M\cdot a+B}{2^{24}}\right)\right) \]
-Ở đây $a$ là tổng, $M$ và $B$ là hệ số nguyên riêng của từng kênh. $M$ và $B$ đã gộp cả chuẩn hóa theo batch (BN)~\cite{bn} lẫn phép đổi thang. Phép chia cho $2^{24}$ chỉ là dịch bit, còn làm tròn chọn số chẵn khi ở đúng giữa. Các bước này toàn dùng số nguyên, nên phần mềm và mạch cho kết quả giống nhau từng bit.
+Ở đây $a$ là tổng, $M$ và $B$ là hệ số nguyên riêng của từng kênh. $M$ và $B$ đã gộp cả BN lẫn phép đổi thang. Phép chia cho $2^{24}$ chỉ là dịch bit, còn làm tròn chọn số chẵn khi ở đúng giữa. Các bước này toàn dùng số nguyên, nên phần mềm và mạch cho kết quả giống nhau từng bit.
+
+\muc{$M$ và $B$ từ đâu ra.} Gọi $S_w$, $S_x$, $S_{ra}$ là thang của trọng số, đầu vào và đầu ra. Tổng $a$ ứng với số thực $S_wS_x\,a$. Đưa số này qua BN rồi chia cho $S_{ra}$:
+\[ \frac{1}{S_{ra}}\left(\gamma\,\frac{S_wS_x\,a-\mu}{\sigma}+\beta\right)
+ = \underbrace{\frac{\gamma\,S_wS_x}{\sigma\,S_{ra}}}_{m}\,a+\underbrace{\frac{\beta-\gamma\mu/\sigma}{S_{ra}}}_{b} \]
+Nhân $m$ và $b$ với $2^{24}$ rồi làm tròn thì được hai số nguyên $M$ và $B$.
+\begin{vidu}[Đổi một tổng về INT8]
+Giả sử $m=0{,}01$ và $b=3$. Khi đó $M=167.772$ và $B=50.331.648$. Với tổng $a=5.200$:
+\[ \frac{167.772\times5.200+50.331.648}{2^{24}}=54{,}99995 \]
+Kết quả là 55, đúng bằng $0{,}01\times5.200+3$. Mạch chỉ cần một phép nhân, một phép cộng và một phép dịch bit.
+\end{vidu}
 
 \section{Cắt tỉa N:M}
 \textbf{Cắt tỉa} bỏ những trọng số gần 0, rồi huấn luyện tiếp để mạng lấy lại độ chính xác~\cite{han}. Bỏ tự do ở bất kỳ đâu làm mỗi filter còn một số lượng trọng số khác nhau, nên bộ nhân này phải chờ bộ nhân kia. Mẫu N:M~\cite{nm} tránh điều đó: chia trọng số thành nhóm M số liền nhau theo chiều kênh vào, mỗi nhóm giữ đúng N số.
@@ -89,12 +132,12 @@ Tích của hai số 8 bit dài tối đa 16 bit, và tổng của nhiều tích
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}[x=8.2mm,y=6.4mm]
-\node[font=\sffamily\bfseries\small,anchor=west] at (0,4.5) {Cắt tự do};
+\node[font=\sffamily\bfseries\chuhinh,anchor=west] at (0,4.5) {Cắt tự do};
 \foreach \r/\n in {3/4,2/1,1/3,0/2}{\node[lab,anchor=east] at (-.1,\r+.45) {bộ nhân \the\numexpr4-\r};
  \foreach \i in {1,...,4}{\ifnum\i>\n \draw[pattern=north east lines,pattern color=hs!50,draw=hs!40] (\i-1,\r) rectangle +(1,.85);\else \draw[fill=mp!35,draw=mp] (\i-1,\r) rectangle +(1,.85);\fi}}
 \node[lab] at (2,-.6) {ô gạch chéo: đứng chờ};
 \begin{scope}[shift={(10,0)}]
-\node[font=\sffamily\bfseries\small,anchor=west] at (0,4.5) {Cắt 2:4};
+\node[font=\sffamily\bfseries\chuhinh,anchor=west] at (0,4.5) {Cắt 2:4};
 \foreach \r in {3,2,1,0}{\node[lab,anchor=east] at (-.1,\r+.45) {bộ nhân \the\numexpr4-\r};\foreach \i in {0,1} \draw[fill=mp!35,draw=mp] (\i,\r) rectangle +(1,.85);}
 \node[lab] at (2,-.6) {cả bốn xong sau hai lượt};
 \end{scope}
@@ -102,13 +145,18 @@ Tích của hai số 8 bit dài tối đa 16 bit, và tổng của nhiều tích
 \caption{Với N:M, mọi bộ nhân xong cùng lúc. Chiều ngang là thời gian.}
 \end{figure}
 
-Đồ án dùng $M=4$. N có thể khác nhau giữa các lớp: lớp nhạy giữ nhiều, lớp dư dả cắt mạnh hơn. Hai mạng đã cắt trong đồ án tên là MAC20 và MAC30, bỏ khoảng 20\% và 30\% số phép nhân.
+Đồ án dùng $M=4$. N có thể khác nhau giữa các lớp: lớp nhạy giữ nhiều, lớp dư dả cắt mạnh hơn. Chương~\ref{ch:cattia} trình bày cách chọn N cho từng lớp.
 
-\begin{table}[H]\centering\small\caption{N của từng lớp trong MAC30. Lớp FC giữ 4:4.}\label{tab:mac30}
-\begin{tabular}{@{}lccccc@{}}\toprule
-& khối 1, lớp 1 & khối 1, lớp 2 & lớp 1×1 & khối 2, lớp 1 & khối 2, lớp 2\\ \midrule
-layer1 & 3 & 2 & không có & 2 & 3\\ layer2 & 3 & 3 & 4 & 3 & 3\\ layer3 & 3 & 2 & 3 & 2 & 3\\ layer4 & 4 & 3 & 3 & 3 & 3\\ \bottomrule
+\muc{Vị trí cũng tốn chỗ.} Khi chỉ gửi các trọng số được giữ, phải gửi kèm vị trí của chúng. Một nhóm bốn trọng số có $\binom{4}{N}$ cách chọn, nên cần ít nhất $\log_2\binom{4}{N}$ bit để ghi vị trí.
+\begin{table}[H]\centering\small\caption{Số bit tối thiểu của một nhóm bốn trọng số INT8, chưa nén giá trị.}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Mẫu & Cách chọn & Bit vị trí & Bit giá trị & Tổng & So với 4:4\\ \midrule
+4:4 & 1 & 0 & 32 & 32 & 100\%\\
+3:4 & 4 & 2 & 24 & 26 & 81,3\%\\
+2:4 & 6 & 2,58 & 16 & 18,58 & 58,1\%\\
+1:4 & 4 & 2 & 8 & 10 & 31,3\%\\ \bottomrule
 \end{tabular}\end{table}
+Vì vậy bớt một nửa trọng số không có nghĩa là bớt một nửa dữ liệu. Gói thật trong mạch còn phải xếp vừa các word 64 bit, xem mục~\ref{sec:nen}.
 
 \section{FPGA}
 FPGA là chip gồm nhiều khối nhỏ mà người thiết kế tự nối thành mạch. Mạch được mô tả bằng Verilog hoặc SystemVerilog, gọi là \textbf{RTL}. Phần mềm Vivado biến RTL thành cách nối dây thật.
@@ -125,9 +173,50 @@ URAM & 96 & Bộ nhớ 288 kbit, 4.096 hàng × 72 bit\\ \bottomrule
 
 \textbf{Đường ống (pipeline).} Việc dài được chia thành nhiều chặng ngắn. Mỗi món vẫn đi qua đủ các chặng, nhưng mỗi cycle có thêm một món hoàn thành. Với $n$ món và $k$ chặng, thời gian là $k+n-1$ cycle thay vì $kn$.
 
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=13mm,y=7.4mm]
+\foreach \c in {1,...,7} \node[lab] at (\c+.5,1.1) {cycle \c};
+\foreach \r in {0,...,3}{\node[anchor=east] at (.9,-\r+.1) {món \the\numexpr\r+1};
+ \foreach \s/\n/\f in {0/đọc/softm,1/nhân/softw,2/cộng/softp,3/ghi/new} \node[cell,minimum width=12.4mm,minimum height=6.4mm,fill=\f] at (\r+\s+1.5,-\r+.1) {\n};}
+\end{tikzpicture}
+\caption{Đường ống bốn chặng. Bốn món xong sau 7 cycle, thay vì 16 cycle nếu làm lần lượt.}
+\end{figure}
+
 \textbf{Timing.} Tín hiệu phải đi từ thanh ghi này tới thanh ghi kế tiếp trong một cycle. \textbf{WNS} là phần thời gian còn dư của đường chậm nhất, \textbf{WHS} là phần dư của điều kiện giữ. Cả hai không âm thì mạch đạt timing.
 
-\textbf{Cổng của bộ nhớ.} Một khối BRAM hay URAM chỉ có hai cổng~\cite{ug573}. Muốn đọc nhiều số cùng lúc thì phải xếp nhiều số vào một hàng, hoặc chia dữ liệu ra nhiều khối. Nhiều tối ưu ở chương 4 dựa vào hai cách này.
+\textbf{Bắt tay valid và ready.} Hai khối nối nhau bằng hai dây một bit. Bên gửi bật \emph{valid} khi có dữ liệu, bên nhận bật \emph{ready} khi nhận được. Dữ liệu chỉ qua ở cycle mà cả hai dây cùng bật. Nhờ vậy khối nào chậm cũng không làm mất dữ liệu.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=15mm,y=8mm]
+\foreach \c in {0,...,6} \draw[gray!35] (\c,-3.4)--(\c,1.1);
+\foreach \c in {1,...,6} \node[lab] at (\c-.5,1.4) {\c};
+\node[lab,anchor=east] at (-.1,1.4) {cycle};
+\node[anchor=east] at (-.1,.4) {valid};\draw[wt,line width=1.1pt] (0,0)--(1,0)--(1,.8)--(4,.8)--(4,0)--(5,0)--(5,.8)--(6,.8);
+\node[anchor=east] at (-.1,-.9) {ready};\draw[hs,line width=1.1pt] (0,-.5)--(2,-.5)--(2,-1.3)--(3,-1.3)--(3,-.5)--(6,-.5);
+\node[anchor=east] at (-.1,-2.2) {dữ liệu};
+\foreach \a/\b/\t in {1/2/A,2/4/B,5/6/C} \node[cell,minimum height=6mm,minimum width=\the\numexpr(\b-\a)*15\relax mm,fill=softw] at (\a/2+\b/2,-2.2) {\t};
+\foreach \c/\t in {2/A,4/B,6/C} \node[lab,text=mp] at (\c-.5,-3.1) {nhận \t};
+\end{tikzpicture}
+\caption{Ở cycle 3 bên nhận bận, nên bên gửi giữ nguyên B cho tới cycle 4.}
+\end{figure}
+
+\textbf{Từ RTL tới mạch.} Vivado làm ba bước. \emph{Tổng hợp} đổi RTL thành LUT, FF, DSP và khối nhớ. \emph{Đặt khối} chọn vị trí cho từng phần tử trên chip. \emph{Đi dây} nối chúng lại. Độ dài dây chỉ biết chắc sau bước cuối, nên mọi số timing trong đồ án đều lấy sau đi dây.
+
+\textbf{Cổng của bộ nhớ.} Một khối BRAM hay URAM chỉ có hai cổng~\cite{ug573}. Muốn đọc nhiều số cùng lúc thì phải xếp nhiều số vào một hàng, hoặc chia dữ liệu ra nhiều khối. Nhiều tối ưu ở chương~\ref{ch:toiuu} dựa vào hai cách này.
+
+\section{Chạy song song phép chập}\label{sec:songsong}
+Phép chập gồm nhiều vòng lặp lồng nhau. Mỗi vòng có thể được trải ra cho nhiều bộ nhân cùng làm.
+
+\begin{table}[H]\centering\small\caption{Bốn cách chia việc cho các bộ nhân.}
+\begin{tabularx}{\textwidth}{@{}l Y Y@{}}\toprule
+Chia theo & Dùng chung được gì & Cần thêm gì\\ \midrule
+Kênh vào & Cùng một tổng, nên ít phải cất tổng riêng & Đọc nhiều kênh cùng lúc\\
+Filter & Cùng một activation & Mỗi filter có trọng số riêng\\
+Điểm ảnh & Cùng một trọng số & Đọc nhiều điểm ảnh cùng lúc\\
+Vị trí trong kernel & Cùng một tổng & Bộ đệm hàng, và kém hợp với lớp 1×1\\ \bottomrule
+\end{tabularx}\end{table}
+
+Lõi của đồ án dùng ba cách đầu. Mỗi tổng nhận hai tích từ hai nhóm kênh, và 256 tổng được chia cho nhiều filter và nhiều điểm ảnh. Tỉ lệ giữa filter và điểm ảnh đổi theo lớp, vì lớp đầu có ít filter mà bảng lớn, còn lớp cuối thì ngược lại. Các vị trí trong kernel được tính lần lượt, nên lớp 3×3 và lớp 1×1 dùng chung một dàn nhân.
 
 \section{Các công trình liên quan}
 \textbf{Bộ tăng tốc CNN.} Eyeriss~\cite{eyeriss} dùng một lưới ô tính và sắp xếp phép tính sao cho ít phải chép dữ liệu, vì chép dữ liệu tốn nhiều năng lượng. Eyeriss v2~\cite{eyeriss2} thêm mạng nối linh hoạt để chạy được các mạng nhỏ gọn và mạng đã cắt tỉa. Trên FPGA, Zhang và cộng sự~\cite{zhang} chọn cấu hình mạch bằng cách cân bằng tốc độ tính với băng thông bộ nhớ. Qiu và cộng sự~\cite{qiu} giảm số bit của dữ liệu để chạy mạng lớn trên FPGA nhúng. Bài tổng quan~\cite{guo} liệt kê nhiều thiết kế khác cùng các kỹ thuật thường dùng.

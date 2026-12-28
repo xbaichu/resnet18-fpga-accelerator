@@ -1,4 +1,4 @@
-\chapter{Các tối ưu đã áp dụng}
+\chapter{Các tối ưu đã áp dụng}\label{ch:toiuu}
 Trừ khi ghi khác, số cycle trong chương này là của một ảnh với mạng \textbf{chưa cắt}, đo trên RTL.
 
 \begin{table}[H]\centering\small\caption{Tóm tắt chín tối ưu.}
@@ -66,7 +66,7 @@ Lõi mới, đủ 512 tích & 512 & 6.787.360 & 19.607 & 265 & 146 & 38\\ \botto
 \muc{Được.} Bỏ lượt bớt 967.630 cycle, nén gói bớt 267.095 cycle, tổng cộng 23,20\%. Cách chạy đầu tiên cho thấy gán trọng số bằng 0 mà không đổi mạch thì không nhanh hơn chút nào.
 \muc{Mất.} Mỗi đường nhân thêm bộ chọn kênh. Mỗi lệnh thêm trường N.
 
-\section{Nén trọng số không mất dữ liệu}
+\section{Nén trọng số không mất dữ liệu}\label{sec:nen}
 \muc{Trước.} Trọng số đi theo gói 16 filter × 4 kênh. Word đầu ghi vị trí, các word sau ghi giá trị: 7 word cho 3:4 và 5 word cho 2:4.
 \muc{Đổi.} Phần lớn trọng số đủ nhỏ để viết bằng 6 bit. Khi cả nhóm vừa 6 bit thì ghép chúng lại. Nhóm có số lớn hơn vẫn gửi dạng cũ.
 
@@ -119,7 +119,7 @@ Lõi mới, đủ 512 tích & 512 & 6.787.360 & 19.607 & 265 & 146 & 38\\ \botto
 \muc{Trước.} Một hàng URAM rộng 72 bit nhưng chỉ dùng 64 bit, nên nhiều cặp activation liền nhau rơi vào hai hàng và phải đọc hai lần.
 \muc{Đổi.} Dùng byte thứ chín để nhiều cặp hơn nằm trọn trong một hàng.
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=9mm,y=8.5mm]
+\begin{tikzpicture}[x=8.8mm,y=8.5mm]
 \node[anchor=east] at (-.2,1) {8 byte mỗi hàng};\node[anchor=east] at (-.2,-.4) {9 byte mỗi hàng};
 \foreach \i in {0,...,8}{\ifnum\i=7 \node[cell,minimum width=8.6mm,fill=new,draw=newe] at (\i+.5,1) {\i};\else\ifnum\i=8 \node[cell,minimum width=8.6mm,fill=cut,text=soft] at (\i+.5,1) {trống};\else \node[cell,minimum width=8.6mm,fill=softw] at (\i+.5,1) {\i};\fi\fi}
 \node[cell,minimum width=8.6mm,fill=new,draw=newe] at (10.5,1) {8};\node[lab,anchor=west] at (11.1,1) {hàng kế: đọc hai lần};
@@ -153,3 +153,23 @@ Lõi mới, đủ 512 tích & 512 & 6.787.360 & 19.607 & 265 & 146 & 38\\ \botto
 \caption{Số cycle sau từng bước. Bảy dòng đầu là mạng chưa cắt, dòng cuối là MAC30.}
 \end{figure}
 Ba dòng \emph{Stem hai filter}, \emph{Xếp đầy word} và \emph{Đọc cặp activation} lấy phần bớt đã đo rồi trừ dần. Các dòng còn lại là số đo của cả mạng.
+
+\begin{table}[H]\centering\small\caption{Phần bớt của từng bước. Tỉ lệ tính so với bước ngay trước.}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Bước & Cycle & Bớt & Tỉ lệ\\ \midrule
+Lõi mới, 512 tích & 6.787.360 & &\\
+Ghi đôi ở lớp 1×1 của layer2 & 6.737.184 & 50.176 & 0,74\%\\
+Hậu xử lý hai giá trị & 5.995.323 & 741.861 & 11,01\%\\
+Stem hai filter & 5.579.451 & 415.872 & 6,94\%\\
+Xếp đầy word & 5.442.363 & 137.088 & 2,46\%\\
+Đọc cặp activation & 5.401.403 & 40.960 & 0,75\%\\
+Trung bình khi đi qua & 5.321.531 & 79.872 & 1,48\%\\ \midrule
+Cắt tỉa MAC30 & 4.086.806 & 1.234.725 & 23,20\%\\ \bottomrule
+\end{tabular}\end{table}
+
+Từ bảng này rút ra ba nhận xét:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Sửa chỗ chậm nhất trước.} Sau khi dàn nhân đủ nhanh, phần chậm chuyển sang hậu xử lý và stem. Hai chỗ này cho phần bớt lớn nhất trong các bước không cắt tỉa.
+\item \textbf{Dùng lại phần đang rảnh.} Hậu xử lý hai đường dùng cổng thứ hai của URAM, stem mượn dàn nhân của lớp sau. Cả hai cần rất ít tài nguyên mới.
+\item \textbf{Cắt tỉa cần mạch hỗ trợ.} Bước này bớt 23,20\%, nhiều hơn sáu bước trước cộng lại (21,60\%), nhưng chỉ khi mạch thật sự bỏ lượt.
+\end{itemize}

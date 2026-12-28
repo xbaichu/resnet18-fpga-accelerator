@@ -1,11 +1,16 @@
 % Biên dịch: latexmk -xelatex bao_cao.tex
-\documentclass[11pt,a4paper,oneside]{report}
-\usepackage{fontspec,amsmath,booktabs,tabularx,array,float,enumitem,tikz,pgfplots,geometry,microtype,pdflscape}
+% Quy định trình bày: A4, Times New Roman 13, giãn dòng 1,15, giãn đoạn 6pt, phần chính 40 tới 120 trang.
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage{amsmath,fontspec,unicode-math,fontsize,booktabs,tabularx,array,float,enumitem,tikz,pgfplots,geometry,microtype,pdflscape}
 \usepackage[most]{tcolorbox}
-\usepackage{titlesec,fancyhdr,caption}
-\setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,BoldItalicFont=lmroman10-bolditalic.otf]
-\setsansfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf]
+\usepackage{titlesec,fancyhdr,caption,needspace,etoolbox}
+\IfFontExistsTF{Times New Roman}{\newcommand{\fontbaocao}{Times New Roman}}{\newcommand{\fontbaocao}{TeX Gyre Termes}}
+\setmainfont{\fontbaocao}\setsansfont{\fontbaocao}
+\setmathfont{texgyretermes-math.otf}\setmathfont[range=up/num]{\fontbaocao}
 \setmonofont{lmmono10-regular.otf}[Scale=0.92]
+% Dòng đơn của Times New Roman trong Word cao 1,15 lần cỡ chữ: 13 x 1,15 x 1,15 = 17,2pt
+\changefontsize[17.2pt]{13pt}
+\newcommand{\chuhinh}{\fontsize{11}{13}\selectfont}\newcommand{\chunho}{\fontsize{10}{12}\selectfont}
 \geometry{top=25mm,bottom=25mm,left=30mm,right=20mm,headheight=14pt}
 \usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing,fit}
 \pgfplotsset{compat=1.18}
@@ -24,16 +29,17 @@
 \definecolor{cut}{HTML}{F3F4F6}
 \usepackage[hidelinks,unicode]{hyperref}
 \hypersetup{pdftitle={Lõi tăng tốc ResNet-18 INT8 trên FPGA với cắt tỉa N:4 theo từng lớp}}
-\setlength{\parindent}{0pt}\setlength{\parskip}{6pt plus 1pt}\emergencystretch=3em
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\emergencystretch=3em
 \renewcommand{\figurename}{Hình}\renewcommand{\tablename}{Bảng}\renewcommand{\contentsname}{Mục lục}
 \renewcommand{\listfigurename}{Danh mục hình}\renewcommand{\listtablename}{Danh mục bảng}
 \renewcommand{\chaptername}{Chương}\renewcommand{\appendixname}{Phụ lục}\renewcommand{\bibname}{Tài liệu tham khảo}
 \setlist{itemsep=2pt,topsep=3pt,parsep=2pt}
 \captionsetup{font=small,labelfont=bf,skip=6pt}
-\titleformat{\chapter}[display]{\color{wt}\sffamily\bfseries\Large}{\chaptertitlename\ \thechapter}{2mm}{\color{ink}\huge}
+\titleformat{\chapter}[display]{\color{wt}\sffamily\bfseries\Large}{\chaptertitlename\ \thechapter}{2mm}{\color{ink}\fontsize{20}{25}\selectfont}
 \titlespacing*{\chapter}{0pt}{-8mm}{8mm}
 \titleformat{\section}{\color{wt}\sffamily\bfseries\Large}{\thesection}{3mm}{}
 \titleformat{\subsection}{\color{ink}\sffamily\bfseries\large}{\thesubsection}{3mm}{}
+\pretocmd{\section}{\Needspace{6\baselineskip}}{}{}\pretocmd{\subsection}{\Needspace{5\baselineskip}}{}{}
 \pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0.3pt}
 \fancyhead[L]{\small\sffamily\color{soft}\nouppercase{\leftmark}}\fancyfoot[C]{\small\thepage}
 \renewcommand{\chaptermark}[1]{\markboth{\thechapter. #1}{}}
@@ -41,7 +47,7 @@
 \newcommand{\muc}[1]{\par\smallskip{\sffamily\bfseries\color{wt}#1}\enspace}
 \newtcolorbox{vidu}[1][Ví dụ]{breakable,colback=softm!55,colframe=mp!70,boxrule=0.6pt,arc=1.5mm,fonttitle=\sffamily\bfseries,title={#1},left=3mm,right=3mm,top=2mm,bottom=2mm}
 \tikzset{
-  every picture/.append style={font=\sffamily\small},
+  every picture/.append style={font=\sffamily\chuhinh},
   box/.style={draw=soft,fill=white,rounded corners=1.5pt,align=center,minimum height=10mm,inner sep=4pt},
   mem/.style={box,draw=wt!80,fill=softw},cal/.style={box,draw=ps!80,fill=softp},
   act/.style={box,draw=mp!80,fill=softm},ctl/.style={box,draw=hs!80,fill=softh},
@@ -51,9 +57,9 @@
   fl/.style={-{Latex[length=2.2mm]},line width=0.9pt,draw=soft},
   flw/.style={fl,draw=wt},flm/.style={fl,draw=mp},flp/.style={fl,draw=ps},flh/.style={fl,draw=hs},
   flc/.style={fl,dashed,draw=hs},
-  lab/.style={font=\sffamily\footnotesize,text=soft,align=center},
+  lab/.style={font=\sffamily\chunho,text=soft,align=center},
   op/.style={draw=ps,circle,fill=softp,inner sep=2pt}}
-\pgfplotsset{every axis/.append style={tick label style={font=\sffamily\small},label style={font=\sffamily\small},axis lines*=left,scaled ticks=false}}
+\pgfplotsset{every axis/.append style={tick label style={font=\sffamily\chuhinh},label style={font=\sffamily\chuhinh},axis lines*=left,scaled ticks=false}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \begin{document}
 \begin{titlepage}\centering
@@ -71,6 +77,8 @@ Sinh viên thực hiện: & \makebox[70mm]{\dotfill}\\ Mã số sinh viên: & \m
 \chapter*{Tóm tắt}\addcontentsline{toc}{chapter}{Tóm tắt}\markboth{Tóm tắt}{}
 Đồ án thiết kế một lõi phần cứng chạy trọn mạng ResNet-18 trên FPGA: nhận một ảnh 224 × 224, trả về 1.000 điểm số. Trọng số và dữ liệu trung gian dùng số nguyên 8 bit. Trọng số được cắt theo mẫu N:4, tức mỗi nhóm bốn trọng số chỉ giữ N số, và mỗi lớp có thể có N riêng.
 
+N của từng lớp được chọn theo một cách dựa trên DominoSearch: cắt thử từng lớp để đo độ nhạy, rồi cắt dần từng bước và huấn luyện thêm sau mỗi bước. Với số thực 32 bit, bớt 20,00\% phép nhân làm Top-1 giảm 0,094 điểm, bớt 30,48\% làm giảm 0,334 điểm.
+
 Lõi có 256 bộ cộng dồn, làm tối đa 512 phép nhân mỗi cycle. Dàn nhân đứng ngay cạnh bộ nhớ, bỏ qua các trọng số đã cắt, và hậu xử lý hai giá trị mỗi cycle. Đồ án trình bày chín tối ưu đã áp dụng, mỗi tối ưu kèm phần được và phần mất.
 
 \textbf{Kết quả chính,} trên chip \code{xczu7ev-ffvc1156-2-e} ở 150 MHz:
@@ -86,6 +94,7 @@ Số cycle lấy từ mô phỏng RTL. Tài nguyên và timing lấy sau đi dâ
 \clearpage\pagenumbering{arabic}
 \input{chuong/1_gioi_thieu}
 \input{chuong/2_ly_thuyet}
+\input{chuong/2b_cat_tia}
 \input{chuong/3_kien_truc}
 \input{chuong/4_toi_uu}
 \input{chuong/5_ket_qua}

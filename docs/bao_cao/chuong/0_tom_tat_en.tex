@@ -1,6 +1,8 @@
 \chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}\markboth{Abstract}{}
 This thesis designs a hardware core that runs the complete ResNet-18 network on an FPGA. It takes one 224 × 224 image and returns 1,000 class scores. Weights and intermediate data are 8-bit integers. The weights are pruned with an N:4 pattern: every group of four weights keeps only N of them, and each layer can have its own N.
 
+The N of each layer is chosen with an approach based on DominoSearch. The sensitivity of every layer is measured by pruning it alone, and the network is then pruned in small steps with further training after each step. In 32-bit floating point, removing 20.00\% of the multiplications lowers Top-1 by 0.094 points, and removing 30.48\% lowers it by 0.334 points.
+
 The core has 256 accumulators and performs up to 512 multiplications per cycle. The multiplier array sits next to the feature-map memory and skips pruned weights, and the post-processing unit handles two values per cycle. The thesis describes nine optimizations, each with what it gains and what it costs.
 
 \textbf{Main results} on the \code{xczu7ev-ffvc1156-2-e} device at 150 MHz:

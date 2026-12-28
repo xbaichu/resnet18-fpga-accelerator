@@ -22,7 +22,7 @@ Tổng hợp, đặt khối, đi dây lõi đứng riêng & Tạo bitstream\\
 Ước tính công suất bằng Vivado & Đo công suất thật\\ \bottomrule
 \end{tabularx}\end{table}
 
-\section{Điểm xuất phát}
+\section{Điểm xuất phát}\label{sec:xuatphat}
 Dự án bắt đầu từ OpenEye~\cite{openeye}, một bộ tăng tốc CNN mã nguồn mở. Lõi tính sau đó được viết lại. Trong các file RTL hiện nay, chỉ \code{af\_cluster.v} (khối ReLU) là của OpenEye, có sửa ba dòng. Nhiều file vẫn mang tiền tố \code{openeye\_} vì lý do lịch sử. Ý tưởng cho mỗi lớp một N riêng dựa trên DominoSearch~\cite{domino}.
 
 \textbf{Bố cục.} Chương 2 trình bày lý thuyết cần dùng. Chương 3 mô tả kiến trúc. Chương 4 đi qua từng tối ưu. Chương 5 nêu cách kiểm và kết quả. Chương 6 kết luận.

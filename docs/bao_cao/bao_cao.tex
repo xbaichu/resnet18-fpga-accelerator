@@ -67,6 +67,7 @@ Sinh viên thực hiện: & \makebox[70mm]{\dotfill}\\ Mã số sinh viên: & \m
 \vspace{28mm}{\large Tháng 12 năm 2026\par}
 \end{titlepage}
 \pagenumbering{roman}
+\input{chuong/0_trang_dau}
 \chapter*{Tóm tắt}\addcontentsline{toc}{chapter}{Tóm tắt}\markboth{Tóm tắt}{}
 Đồ án thiết kế một lõi phần cứng chạy trọn mạng ResNet-18 trên FPGA: nhận một ảnh 224 × 224, trả về 1.000 điểm số. Trọng số và dữ liệu trung gian dùng số nguyên 8 bit. Trọng số được cắt theo mẫu N:4, tức mỗi nhóm bốn trọng số chỉ giữ N số, và mỗi lớp có thể có N riêng.
 
@@ -79,7 +80,9 @@ Lõi có 256 bộ cộng dồn, làm tối đa 512 phép nhân mỗi cycle. Dàn
 \item Sau đi dây, lõi dùng 26.393 LUT, 270 DSP, 79 BRAM36, 38 URAM và đạt timing với WNS $+0{,}091$ ns.
 \end{itemize}
 Số cycle lấy từ mô phỏng RTL. Tài nguyên và timing lấy sau đi dây cho lõi đứng riêng. Lõi chưa chạy trên bo mạch.
+\input{chuong/0_tom_tat_en}
 \setcounter{tocdepth}{1}\tableofcontents\listoffigures\listoftables
+\input{chuong/0_viet_tat}
 \clearpage\pagenumbering{arabic}
 \input{chuong/1_gioi_thieu}
 \input{chuong/2_ly_thuyet}

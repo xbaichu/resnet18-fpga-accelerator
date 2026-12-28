@@ -1,5 +1,6 @@
 \chapter{Kiểm chứng và kết quả}
 \section{Cách kiểm}
+RTL được mô phỏng bằng Verilator~\cite{verilator}. Mỗi giá trị mạch tính ra được so với đáp án của phần mềm.
 \begin{figure}[H]\centering
 \resizebox{\textwidth}{!}{\begin{tikzpicture}
 \node[act,minimum width=26mm] (n) at (0,0) {Mạng INT8\\và một ảnh};\node[box,minimum width=30mm] (t) at (4.3,0) {\code{tools/r18.py}\\cắt và nén};
@@ -94,7 +95,7 @@ Chu kỳ clock & \multicolumn{3}{r}{6,667 ns (150 MHz)}\\ WNS, WHS & \multicolum
 
 Trong 270 DSP, 256 nằm ở dàn nhân. 14 DSP còn lại dùng cho hậu xử lý, đổi thang ở stem và điểm số cuối.
 
-\muc{Công suất.} Số lần đổi mức của từng đường dây được ghi lại khi RTL chạy trọn một ảnh, đổi về clock 150 MHz, rồi đưa vào Vivado cùng bản mạch đã đi dây. Vivado gán được số ghi cho 40.287 trên 78.024 đường dây, phần còn lại do Vivado suy ra.
+\muc{Công suất.} Số lần đổi mức của từng đường dây được ghi lại khi RTL chạy trọn một ảnh, đổi về clock 150 MHz, rồi đưa vào Vivado~\cite{ug907} cùng bản mạch đã đi dây. Vivado gán được số ghi cho 40.287 trên 78.024 đường dây, phần còn lại do Vivado suy ra.
 \begin{table}[H]\centering\small\caption{Công suất ước tính của riêng lõi, theo hoạt động ghi được khi chạy một ảnh.}\label{tab:congsuat}
 \begin{tabular}{@{}lrr@{}}\toprule
 & Chưa cắt & MAC30\\ \midrule
@@ -146,4 +147,4 @@ Nơi chạy & Kiểu số & Một ảnh\\ \midrule
 CPU Intel Xeon E5-2680 v4, 1 luồng & FP32 & 61,2 ms\\ CPU Intel Xeon E5-2680 v4, 14 luồng & FP32 & 9,57 ms\\
 GPU NVIDIA Tesla T4 & FP32 & 2,48 ms\\ \bottomrule
 \end{tabular}\end{table}
-CPU và GPU chạy bằng PyTorch 2.16.0 và 2.14.1. Lõi nhanh hơn một luồng CPU 2,2 lần với MAC30, nhưng chậm hơn 14 luồng CPU 2,8 lần và chậm hơn GPU 11 lần. Bù lại, công suất ước tính của lõi là 1,3 W, còn GPU đo được 49,1 W khi chạy liên tục từng ảnh ở FP16. Hai số công suất này khác phạm vi: số của GPU là cả card, số của lõi chưa gồm bộ nhớ ngoài và phần ARM. Vì vậy đồ án không tính tỉ lệ năng lượng giữa hai bên.
+CPU và GPU chạy bằng PyTorch~\cite{pytorch} 2.16.0 và 2.14.1. Lõi nhanh hơn một luồng CPU 2,2 lần với MAC30, nhưng chậm hơn 14 luồng CPU 2,8 lần và chậm hơn GPU 11 lần. Bù lại, công suất ước tính của lõi là 1,3 W, còn GPU đo được 49,1 W khi chạy liên tục từng ảnh ở FP16. Hai số công suất này khác phạm vi: số của GPU là cả card, số của lõi chưa gồm bộ nhớ ngoài và phần ARM. Vì vậy đồ án không tính tỉ lệ năng lượng giữa hai bên.

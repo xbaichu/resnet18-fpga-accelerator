@@ -1,6 +1,6 @@
 \chapter{Giới thiệu}
 \section{Bài toán}
-Mạng nơ-ron tích chập (CNN) nhận ảnh rất tốt nhưng tốn nhiều phép tính. ResNet-18, một mạng cỡ nhỏ, vẫn cần 1,81 tỉ phép nhân cho một ảnh. FPGA cho phép dựng một mạch riêng cho đúng công việc này, với hàng trăm bộ nhân chạy cùng lúc.
+Mạng nơ-ron tích chập (CNN)~\cite{lecun} nhận ảnh rất tốt nhưng tốn nhiều phép tính~\cite{sze}. ResNet-18, một mạng cỡ nhỏ, vẫn cần 1,81 tỉ phép nhân cho một ảnh. FPGA cho phép dựng một mạch riêng cho đúng công việc này, với hàng trăm bộ nhân chạy cùng lúc.
 
 Có nhiều bộ nhân chưa đủ. Dữ liệu phải tới kịp từng bộ nhân, kết quả phải được cất kịp, và các phép tính thừa phải được bỏ thật sự chứ không chỉ gán bằng 0. Đồ án này xoay quanh ba việc đó.
 
@@ -9,7 +9,7 @@ Có nhiều bộ nhân chưa đủ. Dữ liệu phải tới kịp từng bộ n
 \item Thiết kế bằng SystemVerilog một lõi chạy trọn ResNet-18 INT8, từ ảnh tới điểm số cuối.
 \item Khai thác được cắt tỉa N:4: trọng số bị cắt không chiếm lượt tính, và mỗi lớp có thể có N riêng.
 \item Kiểm mọi giá trị trung gian với đáp án tính bằng phần mềm.
-\item Đi dây đạt 150 MHz trên chip \code{xczu7ev}, chip của bo ZCU104.
+\item Đi dây đạt 150 MHz trên chip \code{xczu7ev}, chip của bo ZCU104~\cite{ug1267}.
 \end{itemize}
 
 \section{Phạm vi}

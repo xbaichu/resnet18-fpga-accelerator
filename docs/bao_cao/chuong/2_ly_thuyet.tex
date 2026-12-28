@@ -64,14 +64,14 @@ Tổng & 1.814.073.344 & & 11.678.912 &\\ \bottomrule
 \end{tabular}\end{table}
 
 \section{Lượng tử hóa INT8}
-Mạng được huấn luyện bằng số thực 32 bit. Để mạch nhỏ, mỗi số được đổi sang số nguyên 8 bit theo một thang $S$~\cite{jacob}: $q=\mathrm{round}(r/S)$, chặn trong khoảng $[-127,127]$.
+Mạng được huấn luyện bằng số thực 32 bit. Để mạch nhỏ, mỗi số được đổi sang số nguyên 8 bit theo một thang $S$~\cite{jacob,krish,nagel}: $q=\mathrm{round}(r/S)$, chặn trong khoảng $[-127,127]$.
 
 Tích của hai số 8 bit dài tối đa 16 bit, và tổng của nhiều tích còn dài hơn. Mạch cất tổng riêng ở 24 bit. Sau mỗi lớp, tổng được đưa về lại 8 bit:
 \[ q_{ra}=\mathrm{clip}\!\left(\mathrm{round}\!\left(\frac{M\cdot a+B}{2^{24}}\right)\right) \]
-Ở đây $a$ là tổng, $M$ và $B$ là hệ số nguyên riêng của từng kênh. $M$ và $B$ đã gộp cả chuẩn hóa theo batch (BN) lẫn phép đổi thang. Phép chia cho $2^{24}$ chỉ là dịch bit, còn làm tròn chọn số chẵn khi ở đúng giữa. Các bước này toàn dùng số nguyên, nên phần mềm và mạch cho kết quả giống nhau từng bit.
+Ở đây $a$ là tổng, $M$ và $B$ là hệ số nguyên riêng của từng kênh. $M$ và $B$ đã gộp cả chuẩn hóa theo batch (BN)~\cite{bn} lẫn phép đổi thang. Phép chia cho $2^{24}$ chỉ là dịch bit, còn làm tròn chọn số chẵn khi ở đúng giữa. Các bước này toàn dùng số nguyên, nên phần mềm và mạch cho kết quả giống nhau từng bit.
 
 \section{Cắt tỉa N:M}
-\textbf{Cắt tỉa} bỏ những trọng số gần 0. Bỏ tự do ở bất kỳ đâu làm mỗi filter còn một số lượng trọng số khác nhau, nên bộ nhân này phải chờ bộ nhân kia. Mẫu N:M~\cite{nm} tránh điều đó: chia trọng số thành nhóm M số liền nhau theo chiều kênh vào, mỗi nhóm giữ đúng N số.
+\textbf{Cắt tỉa} bỏ những trọng số gần 0, rồi huấn luyện tiếp để mạng lấy lại độ chính xác~\cite{han}. Bỏ tự do ở bất kỳ đâu làm mỗi filter còn một số lượng trọng số khác nhau, nên bộ nhân này phải chờ bộ nhân kia. Mẫu N:M~\cite{nm} tránh điều đó: chia trọng số thành nhóm M số liền nhau theo chiều kênh vào, mỗi nhóm giữ đúng N số.
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}[x=11mm,y=8.6mm]
@@ -127,4 +127,13 @@ URAM & 96 & Bộ nhớ 288 kbit, 4.096 hàng × 72 bit\\ \bottomrule
 
 \textbf{Timing.} Tín hiệu phải đi từ thanh ghi này tới thanh ghi kế tiếp trong một cycle. \textbf{WNS} là phần thời gian còn dư của đường chậm nhất, \textbf{WHS} là phần dư của điều kiện giữ. Cả hai không âm thì mạch đạt timing.
 
-\textbf{Cổng của bộ nhớ.} Một khối BRAM hay URAM chỉ có hai cổng. Muốn đọc nhiều số cùng lúc thì phải xếp nhiều số vào một hàng, hoặc chia dữ liệu ra nhiều khối. Nhiều tối ưu ở chương 4 dựa vào hai cách này.
+\textbf{Cổng của bộ nhớ.} Một khối BRAM hay URAM chỉ có hai cổng~\cite{ug573}. Muốn đọc nhiều số cùng lúc thì phải xếp nhiều số vào một hàng, hoặc chia dữ liệu ra nhiều khối. Nhiều tối ưu ở chương 4 dựa vào hai cách này.
+
+\section{Các công trình liên quan}
+\textbf{Bộ tăng tốc CNN.} Eyeriss~\cite{eyeriss} dùng một lưới ô tính và sắp xếp phép tính sao cho ít phải chép dữ liệu, vì chép dữ liệu tốn nhiều năng lượng. Eyeriss v2~\cite{eyeriss2} thêm mạng nối linh hoạt để chạy được các mạng nhỏ gọn và mạng đã cắt tỉa. Trên FPGA, Zhang và cộng sự~\cite{zhang} chọn cấu hình mạch bằng cách cân bằng tốc độ tính với băng thông bộ nhớ. Qiu và cộng sự~\cite{qiu} giảm số bit của dữ liệu để chạy mạng lớn trên FPGA nhúng. Bài tổng quan~\cite{guo} liệt kê nhiều thiết kế khác cùng các kỹ thuật thường dùng.
+
+\textbf{Bỏ qua số 0.} Deep Compression~\cite{deepcomp} ghép cắt tỉa, lượng tử hóa và mã Huffman để thu nhỏ mạng. EIE~\cite{eie} tính thẳng trên trọng số đã nén. SCNN~\cite{scnn} bỏ qua cả trọng số bằng 0 lẫn activation bằng 0. Zhu và cộng sự~\cite{zhu} làm một lõi FPGA bỏ các lượt nhân có trọng số bằng 0.
+
+\textbf{Mẫu N:M trên phần cứng.} GPU NVIDIA kiến trúc Ampere hỗ trợ sẵn mẫu 2:4 và nhờ đó đạt gấp đôi số phép nhân mỗi giây~\cite{mishra}. Fang và cộng sự~\cite{fang} làm bộ tăng tốc cho mạng Transformer với N:M tổng quát.
+
+Đồ án đi theo hướng N:M vì mọi bộ nhân xong cùng lúc, nên không cần mạch chia lại việc khi mỗi filter còn một số lượng trọng số khác nhau. Trong phạm vi đồ án, $M$ cố định bằng 4 và mỗi lớp có thể có N riêng.

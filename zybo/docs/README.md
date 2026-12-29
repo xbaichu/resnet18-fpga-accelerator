@@ -3,11 +3,31 @@
 Chọn **P = 32, DEPTH = 2.304** để chạy dense, MAC20 và MAC30 bằng cùng
 một lõi trên xc7z010clg400-1. Bản 1.728 hàng tiết kiệm 9 BRAM36 khi chỉ
 cần hai mạng cắt tỉa. P = 16 để dành thêm tài nguyên nếu tích hợp hệ thống
-cần nhiều chỗ hơn. Đã kiểm bằng Verilator và Vivado OOC, chưa chạy trên bo.
+cần nhiều chỗ hơn. Đã kiểm bằng Verilator và route cả hệ thống PS7 trong
+Vivado. Chưa chạy trên bo.
+
+* [Chép thẻ SD và mở cổng nối tiếp](CHAY_TREN_BO.md)
+* [Nguồn cấu hình PS7 và cách dựng bộ thẻ](HE_THONG.md)
+* [Kết quả toàn hệ thống và SHA-256](KET_QUA_BO.json)
 
 * [Thiết kế, chứng minh độ rộng và thanh ghi](THIET_KE.md)
 * [Cách dựng, chạy lại và tích hợp PS7](CHAY_LAI.md)
 * [Kết quả, lệnh và SHA-256](KET_QUA.json)
+
+## Toàn hệ thống trên xc7z010
+
+Vivado 2025.2 đã route PS7 và lõi ở 100 MHz với 7.312 LUT, 10.719 FF,
+68 DSP và 55 BRAM36. WNS +0,703 ns, WHS +0,020 ns. Cả 18.003 net cần
+đi dây đã route, không có lỗi định tuyến, DRC nghiêm trọng hay điểm cuối
+nội bộ thiếu ràng buộc. Năm cảnh báo DRC liên quan tới pipeline của DSP.
+Khi kiểm sơ đồ khối còn bốn cảnh báo DQS của preset DDR, xem [nguồn và giới hạn](HE_THONG.md).
+
+Chương trình C nối với RTL qua Verilator khớp từng byte của 21 lớp, GAP và
+1.000 điểm FC ở mỗi lượt. Ảnh 0 có top-1 là 91, ảnh 3 là 218 cho cả ba mạng.
+Chín ca lỗi và ba lượt thay ảnh đầu vào đều đạt. Bộ đếm bận trong lớp bọc
+đo được 21.883.447, 18.815.534 và 17.456.826 nhịp lần lượt cho dense,
+MAC20 và MAC30 ở mỗi ảnh trong sáu ca tự kiểm PC. Thứ tự truy cập thanh ghi
+của C làm thay đổi vị trí trong chuỗi trễ ngẫu nhiên so với testbench cũ.
 
 ## Độ đúng
 

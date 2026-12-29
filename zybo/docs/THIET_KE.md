@@ -94,7 +94,9 @@ nhỏ nhất khi bằng điểm.
 ## Thanh ghi AXI4-Lite
 
 Độ rộng 32 bit, địa chỉ tính từ base của IP, địa chỉ ghi phải chia hết cho 4.
-AW và W được nhận độc lập, có WSTRB. Chỉ hai thanh ghi 0x00 và 0x3c đọc được.
+AW và W được nhận độc lập, có WSTRB. Trong lõi chỉ đọc được 0x00 và 0x3c.
+Khi tích hợp PS7, [lớp bọc](HE_THONG.md) thêm thanh ghi chỉ đọc 0x40
+đếm chu kỳ bận. Địa chỉ gốc trên GP0 là 0x43C00000.
 Ghi khi đang chạy, địa chỉ lệch hoặc không hợp lệ trả SLVERR.
 
 | Offset | Trường | Ý nghĩa |

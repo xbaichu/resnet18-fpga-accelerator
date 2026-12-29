@@ -144,16 +144,6 @@ dữ liệu. Giá trị băm của log biên dịch, checkpoint và báo cáo c�
 
 ## Đưa lên ZYBO rev. B
 
-1. Trong thiết kế PS7 của board, cấu hình DDR3 512 MiB, bus 32 bit, 525 MHz,
-   hai MT41J128M16JT-125 theo phần cứng đã xác định. Bật HP0 64 bit, GP0,
-   FCLK0 100 MHz, reset đồng bộ và ngắt PL → PS.
-2. Đặt `zybo_core` vào thiết kế, đặt P và DEPTH khớp bộ dữ liệu. Nối HP0
-   trực tiếp và ánh xạ AXI4-Lite qua đường điều khiển. Đặt địa chỉ thanh ghi,
-   kiểm DRC, thời gian sau route của cả hệ thống, tạo bitstream và xuất XSA.
-3. Trên ARM, dành miền DDR liên tục, nạp `ddr.bin`, làm sạch cache trước
-   khi PL đọc và vô hiệu hóa cache trước khi CPU đọc vùng PL vừa ghi.
-   Ghi từng bộ mô tả, phát start, chờ done/ngắt có timeout, kiểm tra error.
-   Làm GAP trước FC, ghi lại đầu vào FC và làm sạch cache. Đọc 1.000 tổng
-   FC, dùng int64 với `fc_coeff.bin` để tính điểm và chọn lớp.
-4. So từng lớp với các tệp đáp án rồi mới đo chu kỳ, độ trễ HP, thời gian
-   ARM và hiệu năng toàn ảnh trên board. Các phép đo OOC chưa bao gồm bước này.
+Giai đoạn 2 dùng `bash zybo/board/sd.sh` trên PC. Xem [cách dựng toàn hệ thống](HE_THONG.md)
+và [cách chạy bằng thẻ](CHAY_TREN_BO.md). Các phép đo trong tài liệu giai đoạn 1
+vẫn là kết quả mô phỏng và OOC.

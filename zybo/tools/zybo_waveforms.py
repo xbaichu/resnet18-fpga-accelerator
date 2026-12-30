@@ -71,14 +71,34 @@ def wave(name, ticks, rows, highlights):
     assert 30 <= len(ticks) <= 80 and len(rows) <= 9
     dx = 130 / len(ticks)
     tex = [r'\begin{tikzpicture}[x=1mm,y=1mm,font=\fontsize{9}{10}\selectfont,inner sep=0pt]',
-           r'\node[anchor=east] at (-5,0) {Nhịp};']
+           r'\node[anchor=east] at (-2,0) {Nhịp};']
+    # Thước nhịp. Số và vạch dài nằm ở đầu nhịp, dải vàng có số riêng phía trên.
+    foot = -7*len(rows)-3
+    width = len(ticks)*dx
+    marked = sorted(ticks.index(i) for i in highlights)
+    while marked:
+        j = k = marked.pop(0)
+        while marked and marked[0]==k+1:
+            k = marked.pop(0)
+        x, z = j*dx, (k+1)*dx
+        tex.append(fr'\fill[new] ({x},-2) rectangle ({z},{foot});')
+        text = str(ticks[j]) if j==k else f'{ticks[j]}–{ticks[k]}'
+        tex.append(fr'\node[fill=new,draw=newe,rounded corners=.5mm,inner sep=.5mm,font=\fontsize{{8}}{{8}}\selectfont\bfseries] (h{j}) at ({(x+z)/2},4.6) {{{text}}};')
+        tex.append(fr'\draw[newe,line width=.5pt] (h{j}.south)--({(x+z)/2},-2);')
     for j,i in enumerate(ticks):
         x = j*dx
-        if i in highlights:
-            tex.append(fr'\fill[new] ({x},-2) rectangle ++({dx},{-7*len(rows)-1});')
-        if i%5==0 and (name!='pair' or abs(j-30)>2):
-            tex.append(fr'\node at ({x+dx/2},0) {{{i}}};')
-        tex.append(fr'\draw[soft!22,thin] ({x},-2)--({x},{-7*len(rows)-3});')
+        if i%5==0:
+            # Bỏ số quá gần nhãn vàng. Hình dày nhịp chỉ ghi số tròn chục.
+            near = any(abs(x-(ticks.index(h)+.5)*dx)<3 for h in highlights)
+            if not near and (dx>3 or i%10==0):
+                tex.append(fr'\node at ({x},.3) {{{i}}};')
+            tex.append(fr'\draw[soft!45,line width=.4pt] ({x},-2)--({x},{foot});')
+            tex.append(fr'\draw[soft,line width=.7pt] ({x},-2)--++(0,1);')
+        else:
+            if dx>3:
+                tex.append(fr'\draw[soft!16,line width=.3pt] ({x},-2)--({x},{foot});')
+            tex.append(fr'\draw[soft,line width=.4pt] ({x},-2)--++(0,.5);')
+    tex.append(fr'\draw[soft,line width=.7pt] (0,-2)--({width},-2);')
     annotations = []
     for r,row in enumerate(rows,1):
         label, signal, *bus = row
@@ -101,21 +121,21 @@ def wave(name, ticks, rows, highlights):
                 if values[j] is None:
                     tex.append(fr'\draw[soft!60] ({x},{y})--({z},{y});')
                 else:
-                    tex.append(fr'\draw[mp,fill=softm] ({x},{y})--({x+.4},{y+2.4})--({z-.4},{y+2.4})--({z},{y})--({z-.4},{y-2.4})--({x+.4},{y-2.4})--cycle;')
-                    if name=='pair' and label.startswith('INT8'):
-                        anchor, xpos = ('east',x-.3) if k>len(values)-4 else ('west',z+.3)
-                        annotations.append(fr'\node[anchor={anchor},fill=softm,draw=mp,inner sep=.35mm] at ({xpos},{y}) {{{values[j]}}};')
+                    if name=='pair':
+                        # Một nhịp quá hẹp để ghi số, nên vẽ ô đặc và ghép nhãn sát cạnh.
+                        tex.append(fr'\fill[mp] ({x},{y-2.4}) rectangle ({z},{y+2.4});')
+                        anchor, xpos = ('east',x) if k>len(values)-4 else ('west',z)
+                        text = values[j] if values[j]!='' else f'$x$: {pair[0]}, $y$: {pair[1]}'
+                        annotations.append(fr'\node[anchor={anchor},fill=softm,draw=mp,line width=.5pt,minimum height=4.8mm,inner xsep=1mm] at ({xpos},{y}) {{{text}}};')
                         j = k
                         continue
+                    tex.append(fr'\draw[mp,fill=softm] ({x},{y})--({x+.4},{y+2.4})--({z-.4},{y+2.4})--({z},{y})--({z-.4},{y-2.4})--({x+.4},{y-2.4})--cycle;')
                     tex.append(fr'\node[font=\fontsize{{8.4}}{{9}}\selectfont] at ({(x+z)/2},{y}) {{{values[j]}}};')
                 j=k
     tex.extend(annotations)
-    if name=='pair':
-        x = (ticks.index(e)+.5)*dx
-        tex.append(fr'\draw[mp] ({x},-35)--++(4,0) node[right,fill=softm,draw=mp,inner sep=.5mm] {{X = {pair[0]}, Y = {pair[1]}}};')
     for j in range(1,len(ticks)):
         if ticks[j]!=ticks[j-1]+1:
-            tex.append(fr'\node[fill=white] at ({j*dx},0) {{//}};')
+            tex.append(fr'\node[fill=white] at ({j*dx},-2) {{//}};')
             for r in range(1,len(rows)+1):
                 tex.append(fr'\node[fill=white] at ({j*dx},{-7*r}) {{//}};')
     if name=='axi':

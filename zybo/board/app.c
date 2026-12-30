@@ -80,18 +80,19 @@ static int valid(const Layer *op, unsigned i, uint32_t size) {
     if (!c || c > 512 || !f || f > 1000 || !w || w > 224 ||
         (s != 1 && s != 2) || !n || n > 4) return 0;
     if (!i) {
-        if (c != 3 || f != 64 || w != 224 || k != 7 || s != 2 ||
+        if (c != 3 || f != 64 || n != 3 || w != 224 || k != 7 || s != 2 ||
             r[FLAGS] != 5 || r[SRC] != DDR_BASE + 128) return 0;
     } else if (i == LAYERS-1) {
         if (c != 512 || f != CLASSES || w != 1 || s != 1 || k != 1 ||
             r[FLAGS] != 8 || r[COEFF] != 0 || ops[i-1].bytes != 512*49) return 0;
     } else if (c % 32 || f % 32 || f > 512 || w > 56 ||
                (k != 1 && k != 3) || r[FLAGS] > 2) return 0;
-    uint32_t rows = k*k*((c+7)/8)*n, side = (w+s-1)/s;
+    uint32_t rows = k*(i ? k : (k+1)/2)*((c+7)/8)*n, side = (w+s-1)/s;
     if (r[FLAGS] & 4) side /= 2;
     uint32_t bytes = (r[FLAGS] & 8) ? f*4 : f*side*side;
+    uint32_t input_bytes = i ? ((c+31)/32)*32*w*w : IMAGE_BYTES;
     return op->bytes == bytes && rows <= 2304 &&
-           span(r[SRC], ((c+31)/32)*32*w*w, size) &&
+           span(r[SRC], input_bytes, size) &&
            span(r[WEIGHTS], ((f+31)/32)*rows*(n == 4 ? 64 : 80), size) &&
            ((r[FLAGS] & 8) || span(r[COEFF], f*8, size)) &&
            ((r[FLAGS] & 2) ? span(r[SKIP], bytes, size) : r[SKIP] == 0) &&

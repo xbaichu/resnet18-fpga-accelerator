@@ -58,7 +58,8 @@ cd ~/fpga-runs/zybo-board-20261229
 ~/fpga-runs/thesis-20261225/env/bin/python -B zybo/board/picture.py anh.jpg INPUT.BIN
 ```
 
-Tắt SW4, tháo thẻ rồi chép `INPUT.BIN` (1.605.632 byte) vào gốc thẻ. Giữ nguyên các tệp khác.
+Tắt SW4, tháo thẻ rồi chép `INPUT.BIN` vào gốc thẻ. Dùng 200.704 byte
+với bản ghép cột. Thẻ gốc dùng 1.605.632 byte và cần `picture.py` bản gốc. Giữ nguyên các tệp khác.
 Tháo thẻ an toàn, cắm lại, bật bo. Mỗi mạng in `INFERENCE OK`, cuối cùng là `ALL OK runs=3`.
 Ảnh mới không có đáp án mẫu. Muốn tự kiểm lại, tắt nguồn và lấy `INPUT.BIN` ra khỏi thẻ.
 Không tháo thẻ khi bo còn điện.

@@ -1,7 +1,8 @@
 // Một lớp mỗi lần ghi START. Địa chỉ byte, little-endian, HP 64 bit.
 module zybo_core #(
     parameter integer P = 32,
-    parameter integer DEPTH = 1728
+    parameter integer DEPTH = 1728,
+    parameter integer RDEPTH = 4
 ) (
     input wire clk, rst,
     output wire irq,
@@ -69,7 +70,7 @@ module zybo_core #(
     wire [15:0] rd_words;
     wire [63:0] rd_data, wr_data;
     wire [24*P-1:0] sum_x, sum_y;
-    wire start, busy, invalid, finish, failed, abort_run;
+    wire stem_pair, start, busy, invalid, finish, failed, abort_run;
     wire rd_go, rd_beat, rd_done, wr_push, flush, room, idle, fault, drained;
     wire group_start, row_start, start_row, row_finished, put_weight, put_coeff, put_line, put_skip;
     wire ready_pair, single_pixel, last_pair, issued, acc_valid, pre_valid;
@@ -78,7 +79,7 @@ module zybo_core #(
     wire clear = rst || start || abort_run;
 
     zybo_regs #(.P(P), .DEPTH(DEPTH)) regs (.*);
-    zybo_dma dma (.init(start), .*);
+    zybo_dma #(.RDEPTH(RDEPTH)) dma (.init(start), .*);
     zybo_control #(.P(P), .DEPTH(DEPTH)) control (.*);
     zybo_compute #(.P(P), .DEPTH(DEPTH)) compute (.rst(clear), .data(rd_data), .*);
     zybo_stream #(.P(P)) stream (.rst(clear), .data(rd_data), .width(out_width), .*);

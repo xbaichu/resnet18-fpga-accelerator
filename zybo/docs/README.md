@@ -13,9 +13,30 @@ Vivado. Chưa chạy trên bo.
 * [Thiết kế, chứng minh độ rộng và thanh ghi](THIET_KE.md)
 * [Cách dựng, chạy lại và tích hợp PS7](CHAY_LAI.md)
 * [Kết quả, lệnh và SHA-256](KET_QUA.json)
-* [Kế hoạch giảm độ trễ, chưa làm](KE_HOACH_TOI_UU.md)
+* [Kế hoạch giảm độ trễ](KE_HOACH_TOI_UU.md)
 
-## Toàn hệ thống trên xc7z010
+## Phiên bản
+
+Mã hiện tại có A và B. DMA đọc gối tối đa bốn burst, stem ghép hai cột.
+Cần tạo lại dữ liệu và ứng dụng cùng RTL. Các bảng từ mục toàn hệ thống và hai JSON
+giữ số **bản gốc** trước A và B, gồm cả kết quả đi dây hệ thống.
+
+Ở P=32, DEPTH=2.304, ảnh 0, DDR sâu 4, seed 5061, số nhịp
+`random` của gốc và A+B lần lượt như sau.
+
+| Mạng | Gốc | A+B |
+|---|---:|---:|
+| dense | 21.878.259 | 18.858.676 |
+| MAC20 | 18.821.107 | 15.839.052 |
+| MAC30 | 17.460.066 | 14.511.000 |
+
+Cả ba mạng khớp từng byte ở `fast`, `fixed` và `random`. Khi hàng
+đợi DDR sâu 1, bản gốc khớp số lịch sử. Độ sâu 4 làm thay đổi thứ tự
+lấy số ngẫu nhiên cho ARREADY. Tổng hợp riêng lõi A+B ở 100 MHz trên
+xc7z010clg400-1 dùng 7.177 LUT, 10.161 FF, 68 DSP và 55 BRAM36,
+WNS ước tính +2,265 ns. Chưa đi dây hệ thống A+B hoặc đo trên bo.
+
+## Toàn hệ thống trên xc7z010 (bản gốc)
 
 Vivado 2025.2 đã route PS7 và lõi ở 100 MHz với 7.312 LUT, 10.719 FF,
 68 DSP và 55 BRAM36. WNS +0,703 ns, WHS +0,020 ns. Cả 18.003 net cần
@@ -30,7 +51,7 @@ Chín ca lỗi và ba lượt thay ảnh đầu vào đều đạt. Bộ đếm 
 MAC20 và MAC30 ở mỗi ảnh trong sáu ca tự kiểm PC. Thứ tự truy cập thanh ghi
 của C làm thay đổi vị trí trong chuỗi trễ ngẫu nhiên so với testbench cũ.
 
-## Độ đúng
+## Độ đúng (bản gốc)
 
 Giải nén lại khớp cả 11.678.912 trọng số mỗi mạng và mỗi P. Ba mạng
 là đúng ba mạng đã chấm Top-1, đáp án trùng cả năm tệp của ca mẫu. MAC20 và
@@ -45,7 +66,7 @@ ngẫu nhiên, cách chạy trong CHAY_LAI.md, không nằm trong JSON). Đây l
 thử mạch, không phải phép đo độ chính xác. Chín lần làm hỏng
 dữ liệu đều bị phát hiện ở đầu ra DDR, gồm ba kiểu lỗi trên ba cấu hình.
 
-## Chu kỳ đo bằng Verilator
+## Chu kỳ đo bằng Verilator (bản gốc)
 
 Tổng cố định bằng năm cột đứng trước nó cộng lại. Thân và FC chỉ tính
 nhịp nhân. Tải trọng số tính một nhịp cho mỗi beat 64 bit, kể cả stem.
@@ -68,7 +89,7 @@ thấp hơn 62.720 nhịp. Chênh lệch vừa bằng phần hậu xử lý dài
 ở các lớp chiếu 1×1. Dự báo stem khớp. Lượng tải của thân và FC, làm tròn đến
 0,01 triệu word, là 1,46 và 1,33 triệu như dự báo.
 
-## Sau route OOC, FCLK0 100 MHz
+## Sau route OOC, FCLK0 100 MHz (bản gốc)
 
 Bảng tính cả thanh ghi ở biên đo GP0 và đồng bộ reset. Cả hai cổng AXI
 và lõi cùng dùng FCLK0 qua BUFG, master AXI3 nối trực tiếp HP0 của PS7.

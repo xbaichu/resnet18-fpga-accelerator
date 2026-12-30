@@ -33,11 +33,19 @@ tên lớp, 14 word thanh ghi theo thứ tự tăng địa chỉ và số byte �
 Chỉ `ddr.bin`, hệ số FC và bộ mô tả là dữ liệu chạy. Các tệp đáp án tách riêng.
 
 * Feature map INT8 xếp theo `[nhóm P][hàng][cột][P]`, đệm phần còn thiếu
-  trong nhóm bằng 0. Stem đọc ba kênh thật và năm số 0 trong word thứ nhất.
-  Các word còn lại của điểm ảnh đệm được đọc theo đoạn DDR rồi bỏ qua.
-* Bộ đệm vòng có 2.048 word 64 bit, hai cổng đọc. Mỗi hàng dùng
+  trong nhóm bằng 0. Riêng đầu vào stem (C=3, K=7, W=224, bước 2, N=3)
+  dùng word 64 bit gồm RGB0 của cột chẵn rồi RGB0 của cột lẻ, mỗi hàng
+  112 word. Ảnh dài 200.704 byte thay cho 1.605.632 byte ở P=32.
+* Với tâm x chẵn, bốn word bắt đầu ở x−4, x−2, x, x+2. Cặp trọng số
+  tương ứng là (0,w−3), (w−2,w−1), (w0,w1), (w2,w3). Do đó mỗi cột
+  của cửa sổ đóng góp đúng một lần. Tâm 0 dùng các word −2, −1, 0, 1,
+  tâm 222 dùng 109, 110, 111, 112. Word ngoài 0..111 và hàng ngoài
+  0..223 đều trả 0 cho cả hai nửa. Điểm kế tiếp dịch một word.
+  Gói trọng số xếp hết từng nhóm P filter, trong nhóm lần lượt theo
+  hàng kernel, cặp cột và kênh RGB. Hai nửa dùng cùng chỉ số kênh.
+* Bộ đệm vòng có 2.048 word 64 bit, hai cổng đọc. Ngoài stem, mỗi hàng dùng
   `W × ceil(C/8)` word. Đầu mỗi nhóm filter, đọc lại các hàng cần thiết.
-  Trong mỗi hàng, nạp lần lượt `ceil(C/P)` đoạn dài `W × P` byte.
+  Ngoài stem, nạp lần lượt `ceil(C/P)` đoạn dài `W × P` byte.
   Địa chỉ trong vòng là `slot + cột × ceil(C/8) + nhóm_8`. Bộ điều khiển
   thay hàng cũ sau khi cặp cuối đã xả. Lớp 1×1 stride 2 bỏ qua hàng không dùng.
   Hàng và cột ngoài ảnh có giá trị 0.
@@ -46,7 +54,7 @@ Chỉ `ddr.bin`, hệ số FC và bộ mô tả là dữ liệu chạy. Các t�
   hai DSP cho hai nhóm bốn kênh. Các bộ cộng LUT giữ hai tổng trên thanh ghi
   cho đến lượt cuối. Một thanh ghi dịch giữ cặp đã hoàn tất trong khi tính
   cặp tiếp theo. Không có bộ nhớ tổng riêng.
-* Mỗi nhóm chứa `K² × ceil(C/8) × N` hàng trọng số. Trong hàng, byte
+* Ngoài stem, mỗi nhóm chứa `K² × ceil(C/8) × N` hàng trọng số. Trong hàng, byte
   `2f+g` là trọng số của filter f và nhóm g. Với N < 4, sau 2P byte giá trị
   có P/2 byte chỉ số, bắt đầu từ bit thấp, mỗi chỉ số 2 bit cùng thứ tự.
   Với N = 4, chỉ số bằng r, không gửi qua DDR. Trong chip lưu một hàng
@@ -119,11 +127,18 @@ Ghi khi đang chạy, địa chỉ lệch hoặc không hợp lệ trả SLVERR.
 
 Một cổng AXI3 master 64 bit kết nối HP0, không chuyển đổi giao thức trên đường
 dữ liệu. ID 6 bit bằng 0, INCR, tối đa 16 beat, không vượt 4 KiB, mọi địa chỉ
-DDR chia hết cho 8. Chỉ có một burst đang chờ trên mỗi chiều. FIFO ghi 64
+DDR chia hết cho 8. Chiều ghi mở một burst. Chiều đọc dùng RDEPTH
+bằng 1, 2 hoặc 4 (mặc định 4), FIFO giữ độ dài theo thứ tự AR. Khi AR và
+RLAST bắt tay cùng nhịp, số burst đang chờ giữ nguyên. [UG585](https://docs.amd.com/r/en-US/ug585-zynq-7000-SoC-TRM/Register-AFI_RDCHAN_ISSUINGCAP-Details)
+cho phép đặt giới hạn phát lệnh đọc từ HP tới liên kết PS từ 1 đến 8.
+[XAPP792, tr. 6](https://docs.amd.com/api/khub/documents/ASiLExM7IeFBcSm9PQJ9bw/content#page=6)
+nêu khả năng nhận 8 yêu cầu đọc trên mỗi HP. Luôn đợi ARREADY. FIFO ghi 64
 word có ngưỡng dừng để nhận nốt dữ liệu trong đường ống. Slave có thể nhận
 W trước AW. Khi gặp lỗi RRESP, BRESP, sai ID hoặc RLAST, dừng cấp yêu cầu mới,
-chờ hoàn tất giao dịch đang mở rồi báo lỗi. Nếu slave không trả kết thúc
-burst hoặc không phản hồi thì cần timeout ở phần mềm. Đầu ra của lớp bị lỗi
+giữ AR đã phát tới khi nhận và xả đến một RLAST cho từng AR, không
+chuyển dữ liệu lỗi hoặc dữ liệu xả cho lõi tính. Chỉ kiểm R khi bắt tay.
+Nếu mất RLAST hoặc mất phản hồi, phần mềm dừng khi quá hạn. Phải đặt
+lại hệ thống trước khi dùng lại DMA nếu mất ranh giới burst. Đầu ra của lớp bị lỗi
 không được sử dụng. IRQ mức cao giữ tới khi ARM xác nhận hoặc khởi động lớp mới.
 
 ## Chu kỳ
@@ -132,7 +147,7 @@ Gọi O là cạnh ra sau chập, D là độ sâu theo số hàng trọng số.
 phát đúng D lượt. Số nhịp nhân một lớp là
 
 ```
-D = K × K × ceil(C/8) × N
+D = K × K × ceil(C/8) × N  (ngoài stem)
 MAC = ceil(F/P) × O × ceil(O/2) × D
 ```
 
@@ -145,11 +160,11 @@ này vào nhịp nhân sau stem cho đúng hai dự báo 13.763.584 và 9.588.22
 Trên P = 16, mọi lớp trong ba mạng có D đủ lớn. Cặp cuối hàng được xả trước
 khi thay hàng. Thời gian xả và chờ DMA còn phải tính riêng.
 
-Stem có C = 3, hai nhóm bốn kênh sau khi đệm và N = 3, D = 147. Hai nhóm
-filter ở P = 32 cho 2 × 112 × 56 × 147 = 1.843.968 nhịp. Nhóm filter cuối
+Stem có D = 7 × 4 × 3 = 84 thay cho 147. Hai nhóm filter ở P = 32
+cho 2 × 112 × 56 × 84 = 1.053.696 nhịp thay cho 1.843.968. Nhóm cuối
 FC được đệm tới 1.024 filter ở P = 32 hoặc 1.008 ở P = 16, nên nạp thêm
 1.536 hoặc 512 word so với lưu tròn 1.000 filter. Số word tính trong tổng
-bao gồm 2.940 word của stem. Mỗi word tải thành công là một nhịp truyền
+bao gồm 1.680 word của stem thay cho 2.940. Mỗi word tải thành công là một nhịp truyền
 trên HP 64 bit, thời gian chờ word được đếm riêng.
 
 `timing()` trong `zybo.py` đếm cả số lần chia burst, số hàng cần nạp,
@@ -158,6 +173,10 @@ trạng thái. Hàm này áp dụng cho hình dạng của 21 lớp thực tế.
 so với bộ đếm RTL ở hai chế độ `fast` và `fixed`. Chế độ ngẫu nhiên dùng
 số đo Verilator. Khoảng đo từ busy đến khi hạ busy, gồm cả đợi B cuối.
 Không tính thời gian ARM lập trình thanh ghi, xử lý ngắt, GAP và điểm số.
+
+Mô hình nhận tối đa `DDR_DEPTH` burst (1, 2, 4 hoặc 8, mặc định 4).
+AR bắt tay ở t, trễ d nhịp trống thì R sớm nhất ở t+1+d. Từng burst
+tính trễ độc lập, chỉ đầu hàng được trả, tối đa một beat mỗi nhịp.
 
 * `fast` nhận địa chỉ và dữ liệu ngay khi hợp lệ, không chèn nhịp chờ.
   Vẫn có nhịp bắt tay, giới hạn burst, điều khiển và truyền dữ liệu.

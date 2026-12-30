@@ -11,6 +11,8 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <deque>
+#include <cstdlib>
 
 using Bytes = std::vector<uint8_t>;
 constexpr uint32_t BASE=0x10000000;
@@ -39,11 +41,13 @@ template <class T> inline T get(const Bytes &data, size_t pos) {
 
 inline unsigned ceildiv(unsigned x,unsigned y) { return (x+y-1)/y; }
 
+inline const bool legacy = std::getenv("ZYBO_LEGACY") != nullptr;
 struct Op {
     std::string name;
     uint32_t src,w,mb,skip,dst,c,f,width,k,stride,n,flags,a,b,bytes;
     unsigned side() const {return ceildiv(width,stride);}
-    unsigned rows() const {return k*k*ceildiv(c,8)*n;}
+    bool paired() const {return !legacy && c==3 && k==7 && stride==2 && width==224 && n==3;}
+    unsigned rows() const {return k*(paired() ? ceildiv(k,2) : k)*ceildiv(c,8)*n;}
     unsigned weight_words() const {return rows()*(n==4 ? P/4 : 5*P/16);}
     unsigned groups() const {return ceildiv(f,P);}
     unsigned clocks() const {return groups()*side()*ceildiv(side(),2)*rows();}
@@ -69,11 +73,13 @@ struct Stats {
 };
 
 struct Span {uint32_t addr, words;};
+struct ReadBurst {uint32_t addr, words; U64 ready_at;};
 
 class Axi {
     std::mt19937 rng;
     bool random, stress, fast;
-    uint32_t raddr=0, beats=0, delay_r=0, delay_b=0;
+    uint32_t delay_b=0;
+    std::deque<ReadBurst> pending_reads;
     uint32_t awaddr=0, awlen=0, wn=0;
     bool aw=false, last=false, response=false;
     std::array<U64,16> wbuf{};
@@ -96,12 +102,16 @@ class Axi {
 public:
     Bytes mem;
     bool injected=false;
+    unsigned depth=4, peak=0;
+    U64 simultaneous=0;
     Axi(const std::string &dir, const std::string &mode, uint32_t seed)
         : rng(seed), random(mode=="random" || mode=="stress"), stress(mode=="stress"),
           fast(mode=="fast"), mem(load(dir+"/ddr.bin")) {
+        if (auto value=std::getenv("DDR_DEPTH")) depth=std::stoul(value);
+        check(depth==1 || depth==2 || depth==4 || depth==8,"Sai độ sâu DDR");
         check(random || fast || mode=="fixed","Chế độ bộ nhớ không hợp lệ");
     }
-    bool quiet() const {return !beats && !aw && !wn && !response && !held_ar && !held_aw && !held_w;}
+    bool quiet() const {return pending_reads.empty() && !aw && !wn && !response && !held_ar && !held_aw && !held_w;}
     void plan(const Op &o,const std::string &fault="") {
         check(quiet(),"DMA chưa xong");
         reads.clear(); ri=0;
@@ -109,7 +119,10 @@ public:
         injected=false;
         next_write=o.dst;
         end_write=o.dst+o.bytes;
-        uint32_t w=o.w, mb=o.mb, sk=o.skip, row=o.width*P, screen=o.width*row;
+        bool stem_pair=o.paired();
+        uint32_t w=o.w, mb=o.mb, sk=o.skip;
+        uint32_t row=stem_pair ? ((o.width+1)/2)*8 : o.width*P;
+        uint32_t screen=o.width*row;
         for (unsigned group=0;group<o.groups();group++) {
             reads.push_back({w,o.weight_words()});
             w+=o.weight_words()*8;
@@ -137,13 +150,13 @@ public:
     }
     void drive(Vzybo_core &d) {
         t++;
-        d.m_arready=!beats && allow();
+        d.m_arready=pending_reads.size() < depth && allow();
         d.m_awready=!aw && !response && allow();
         d.m_wready=!last && !response && allow() && (!stress || (t%3200>=2700));
-        if (!d.m_rvalid && beats && !delay_r && allow()) {
+        if (!d.m_rvalid && !pending_reads.empty() && t >= pending_reads.front().ready_at && allow()) {
             d.m_rvalid=1;
-            d.m_rdata=get<U64>(mem,raddr-BASE);
-            d.m_rlast=beats==1;
+            d.m_rdata=get<U64>(mem,pending_reads.front().addr-BASE);
+            d.m_rlast=pending_reads.front().words==1;
             d.m_rresp=(!injected && error=="rresp") ? 2 : 0;
             d.m_rid=(!injected && error=="rid") ? 1 : 0;
         }
@@ -165,26 +178,31 @@ public:
         held_ar=d.m_arvalid && !d.m_arready; old_ar=arkey;
         held_w=d.m_wvalid && !d.m_wready; old_data=d.m_wdata; old_last=d.m_wlast;
         if (held_w || held_aw) st.pressure++;
-        if (delay_r) delay_r--;
         if (delay_b) delay_b--;
         if (d.m_arvalid && d.m_arready) {
             unsigned count=d.m_arlen+1;
             validate(d.m_araddr,count,d.m_arsize,d.m_arburst,d.m_arid);
             check(ri<reads.size() && d.m_araddr==reads[ri].addr && count<=reads[ri].words,
-                  "AR sai, thấy "+std::to_string(d.m_araddr)+" cần "+
-                  std::to_string(ri<reads.size()?reads[ri].addr:0));
+                  "AR sai, ri="+std::to_string(ri)+" thấy "+std::to_string(d.m_araddr)+" cần "+
+                  std::to_string(ri<reads.size()?reads[ri].addr:0)+" words="+
+                  std::to_string(ri<reads.size()?reads[ri].words:0));
             reads[ri].addr+=count*8;
             reads[ri].words-=count;
             if (!reads[ri].words) ri++;
             if ((d.m_araddr&4095)+count*8==4096) st.boundaries++;
-            raddr=d.m_araddr; beats=count;
-            delay_r=fast ? 0 : random ? rng()%16 : 8;
+            uint32_t delay = fast ? 0u : random ? uint32_t(rng()%16) : 8u;
+            pending_reads.push_back({d.m_araddr,count,t + 1 + delay});
+            peak=std::max(peak,unsigned(pending_reads.size()));
+            simultaneous+=d.m_rvalid && d.m_rready && d.m_rlast;
             st.rburst++;
         }
         if (d.m_rvalid && d.m_rready) {
-            if (!beats) throw std::runtime_error("R không có AR");
+            if (pending_reads.empty()) throw std::runtime_error("R không có AR");
             if (d.m_rresp || d.m_rid) injected=true;
-            raddr+=8; beats--; st.reads++;
+            pending_reads.front().addr += 8;
+            pending_reads.front().words--;
+            if (!pending_reads.front().words) pending_reads.pop_front();
+            st.reads++;
         }
         if (d.m_awvalid && d.m_awready) {
             awaddr=d.m_awaddr; awlen=d.m_awlen+1;

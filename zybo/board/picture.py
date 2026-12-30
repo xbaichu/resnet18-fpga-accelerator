@@ -4,14 +4,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from zybo import groups, r18
+from zybo import r18, pack_image
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("jpg", type=Path)
 parser.add_argument("out", type=Path, nargs="?", default=Path("INPUT.BIN"))
 args = parser.parse_args()
-data = groups(r18.load_image(args.jpg), 32)
-if data.shape != (1, 224, 224, 32) or data.dtype.name != "int8":
-    raise ValueError("Sai định dạng ảnh")
-args.out.write_bytes(data.tobytes())
-print(args.out, data.nbytes)
+pair = pack_image(r18.load_image(args.jpg))
+args.out.write_bytes(pair.tobytes())
+print(args.out, pair.nbytes)

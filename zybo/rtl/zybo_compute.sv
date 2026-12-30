@@ -3,7 +3,7 @@ module zybo_compute #(
     parameter integer P = 32,
     parameter integer DEPTH = 1728
 ) (
-    input wire clk, rst, group_start, start_row, room,
+    input wire clk, rst, group_start, start_row, room, stem_pair,
     input wire [7:0] width, out_width,
     input wire [6:0] c8,
     input wire [2:0] kernel, n,
@@ -25,17 +25,20 @@ module zybo_compute #(
     reg [6:0] pause_count;
     reg [10:0] line, pixel, column;
     reg signed [9:0] iy, ix, x_start;
-    wire signed [9:0] pad = {8'd0,kernel[2:1]};
-    wire signed [9:0] step = {8'd0,stride};
-    wire [10:0] jump = stride == 2 ? {3'd0,c8,1'b0} : {4'd0,c8};
-    wire [10:0] left = kernel == 7 ? {3'd0,c8,1'b0} + {4'd0,c8} :
+    // Riêng stem đếm ngang theo word hai điểm, chiều dọc vẫn đếm theo hàng.
+    wire [2:0] kx_last = stem_pair ? kernel >> 1 : kernel - 1'b1;
+    wire signed [9:0] pad = stem_pair ? 10'sd2 : {8'd0,kernel[2:1]};
+    wire signed [9:0] step = stem_pair ? 10'sd1 : {8'd0,stride};
+    wire [10:0] jump = stride == 2 && !stem_pair ? {3'd0,c8,1'b0} : {4'd0,c8};
+    wire [10:0] left = stem_pair ? 11'd2 : kernel == 7 ? {3'd0,c8,1'b0} + {4'd0,c8} :
                        kernel == 3 ? {4'd0,c8} : 11'd0;
     wire [10:0] x_addr = line + column + {4'd0,c};
     wire [10:0] y_addr = x_addr + jump;
     wire signed [9:0] limit = {2'd0,width};
     wire in_line = iy >= 0 && iy < limit;
-    wire ok_x = in_line && ix >= 0 && ix < limit;
-    wire ok_y = in_line && ix+step >= 0 && ix+step < limit;
+    wire signed [9:0] x_limit = stem_pair ? {3'd0,width[7:1]} : limit;
+    wire ok_x = in_line && ix >= 0 && ix < x_limit;
+    wire ok_y = in_line && ix+step >= 0 && ix+step < x_limit;
     (* ram_style = "block" *) reg [63:0] buffer [0:2047];
     reg [63:0] x_read, y_read;
     always @(posedge clk) begin
@@ -85,7 +88,7 @@ module zybo_compute #(
                     column <= column + {4'd0,c8};
                     ix <= ix + 1'b1;
                     kx <= kx + 1'b1;
-                    if (kx == kernel-1'b1) begin
+                    if (kx == kx_last) begin
                         kx <= 0;
                         column <= pixel;
                         ix <= x_start;
@@ -120,7 +123,7 @@ module zybo_compute #(
 `ifdef VERILATOR
     always @(posedge clk) if (!rst && issued) begin
         assert (!put_line && row < 12'(DEPTH));
-        assert (final_row == (turn == n-1 && c == c8-1 && kx == kernel-1 && ky == kernel-1));
+        assert (final_row == (turn == n-1 && c == c8-1 && kx == kx_last && ky == kernel-1));
     end
 `endif
 endmodule

@@ -1,5 +1,7 @@
-// Một giao dịch đang chờ trên mỗi chiều. Không đi qua biên 4 KiB.
-module zybo_dma (
+// Các burst đọc cùng ID trả về theo thứ tự. Chiều ghi chỉ mở một burst.
+module zybo_dma #(
+    parameter integer RDEPTH = 4  // 1, 2 hoặc 4
+) (
     input wire clk, rst, init, abort_run,
     input wire [31:0] dst,
     input wire rd_go,
@@ -35,50 +37,68 @@ module zybo_dma (
         end
     endfunction
 
-    reg [15:0] left;
-    reg [4:0] rcount;
-    reg rplan;
-    wire bad_read = m_rresp != 0 || m_rid != 0 || m_rlast != (rcount == 1);
-    wire bad_write = m_bresp != 0 || m_bid != 0;
-    wire stop = fault || abort_run;
-    wire reading = m_arvalid || m_rready || rplan;
-    assign rd_beat = m_rready && m_rvalid;
+    localparam integer PTR = RDEPTH == 4 ? 2 : 1;
+    reg [15:0] rd_left;
+    reg [4:0] rcount, arcount;
+    reg [4:0] rlen [0:(1<<PTR)-1];
+    reg [PTR-1:0] rhead, rtail;
+    reg [2:0] rout;
+    reg cancelled;
+    wire ar_fire = m_arvalid && m_arready;
+    wire r_fire = m_rready && m_rvalid;
+    wire retire = r_fire && m_rlast;
+    wire bad_read = r_fire && (m_rresp != 0 || m_rid != 0 || m_rlast != (rcount == 1));
+    wire bad_write = m_bready && m_bvalid && (m_bresp != 0 || m_bid != 0);
+    wire stop = fault || abort_run || cancelled || bad_read || bad_write;
+    wire reading = m_arvalid || rout != 0 || rd_left != 0;
+    assign rd_beat = r_fire && !stop;
     assign rd_data = m_rdata;
-    assign m_arlen = rcount[3:0] - 1'b1;
+    assign m_arlen = arcount[3:0] - 1'b1;
 
     always @(posedge clk) begin
         rd_done <= 0;
         if (rst || init) begin
             m_arvalid <= 0;
             m_rready <= 0;
-            rplan <= 0;
+            rd_left <= 0;
+            rout <= 0;
+            rhead <= 0;
+            rtail <= 0;
+            cancelled <= 0;
+            rcount <= 0;
         end else begin
-            if (rd_go && !stop) begin
+            if (abort_run) cancelled <= 1;
+            if (stop) rd_left <= 0;
+            else if (rd_go) begin
                 m_araddr <= rd_addr;
-                left <= rd_words;
-                rplan <= 1;
+                rd_left <= rd_words;
+            end else if (ar_fire) begin
+                m_araddr <= m_araddr + {24'd0,arcount,3'd0};
+                rd_left <= rd_left - {11'd0,arcount};
             end
-            if (rplan) begin
-                rplan <= 0;
-                rcount <= burst(m_araddr,left);
-                m_arvalid <= !stop;
-            end
-            if (m_arvalid && m_arready) begin
+
+            // Kể cả khi dừng, giữ nguyên AR đã phát tới lúc bắt tay.
+            if (ar_fire) begin
                 m_arvalid <= 0;
+                rlen[rtail] <= arcount;
+                rtail <= rtail + 1'b1;
+            end else if (!stop && !m_arvalid && rd_left != 0 && rout < 3'(RDEPTH)) begin
+                arcount <= burst(m_araddr,rd_left);
+                m_arvalid <= 1;
+            end
+
+            rout <= rout + 3'(ar_fire) - 3'(retire);
+            // Khi xả chỉ RLAST đã bắt tay mới kết thúc một burst.
+            if (retire) begin
+                rhead <= rhead + 1'b1;
+                m_rready <= rout > 1 || ar_fire;
+                if (rout > 1) rcount <= rlen[PTR'(rhead + 1'b1)];
+                else rcount <= ar_fire ? arcount : 5'd0;
+                if (!stop && rout == 1 && rd_left == 0 && !m_arvalid) rd_done <= 1;
+            end else if (ar_fire && rout == 0) begin
                 m_rready <= 1;
-            end
-            if (rd_beat) begin
-                left <= left - 1'b1;
-                m_araddr <= m_araddr + 8;
-                rcount <= rcount - 1'b1;
-                if (m_rlast) begin
-                    m_rready <= 0;
-                    if (!stop && !bad_read) begin
-                        if (left == 1) rd_done <= 1;
-                        else rplan <= 1;
-                    end
-                end
-            end
+                rcount <= arcount;
+            end else if (r_fire && rcount != 0) rcount <= rcount - 1'b1;
         end
     end
 
@@ -131,12 +151,12 @@ module zybo_dma (
                 m_bready <= 0;
                 m_awaddr <= m_awaddr + {24'd0,length,3'd0};
             end
-            if ((rd_beat && bad_read) || (m_bready && m_bvalid && bad_write))
-                fault <= 1;
+            if (bad_read || bad_write) fault <= 1;
         end
     end
 `ifdef VERILATOR
     always @(posedge clk) if (!rst && !init) begin
+        assert (rout <= 3'(RDEPTH) && m_rready == (rout != 0));
         assert (used <= 64 && !(wr_push && used == 64 && !pop));
         assert (!rd_go || (!reading && rd_words != 0));
     end

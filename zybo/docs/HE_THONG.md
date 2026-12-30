@@ -3,6 +3,8 @@
 [Hướng dẫn sử dụng](CHAY_TREN_BO.md) dành cho người đã có bộ thẻ.
 [Kết quả giai đoạn 2](KET_QUA_BO.json) tách riêng khỏi số OOC giai đoạn 1.
 
+Các số đi dây và bộ thẻ trong JSON thuộc bản gốc trước A và B.
+
 ## Nguồn cấu hình
 
 - [Tài liệu ZYBO rev. B của Digilent](https://digilent.com/reference/_media/zybo/zybo_rm.pdf) mô tả chip, sơ đồ chân MIO ở bảng 3, bộ nhớ ở mục 4, UART, microSD và nguồn xung PS. [board.xml](https://github.com/Digilent/vivado-boards/blob/d8d43ed9f3f7e367ee3de82782ed601d88305677/new/board_files/zybo/B.4/board.xml) chọn xc7z010clg400-1 và PS7 FIXED_IO. B.4 là thư mục định nghĩa bo ZYBO, phiên bản board_part 2.0.
@@ -17,7 +19,7 @@
 
 PC có Clang và LLD, thiếu Vitis, arm-none-eabi-gcc và newlib. [arm.py](../board/arm.py) dùng Clang cho Cortex-A9, mã startup, trình điều khiển, xilffs và [FSBL chính thức AMD xilinx_v2025.2](https://github.com/Xilinx/embeddedsw/tree/xilinx_v2025.2/lib/sw_apps/zynq_fsbl). Chuyển cú pháp GNU as trong bản sao tại build/arm, đặt SIM_MODE=0 và đánh dấu section vector có mã thực thi. Các hàm C và chia số nguyên cần cho bản freestanding nằm trong [bsp](../board/bsp). Bootgen ghép FSBL, bitstream và ứng dụng theo thứ tự đó.
 
-[app.c](../board/app.c) kiểm độ dài, hình dạng và giới hạn địa chỉ trước khi ghi thanh ghi. CPU flush ảnh DDR trước khi giao cho PL, invalidate đầu ra từng lớp sau done và flush GAP trước FC. Với ảnh mới, thay đầu vào stem bằng dữ liệu [picture.py](../board/picture.py) gọi trực tiếp load_image và groups. Dừng khi có lỗi hoặc quá hạn để không ghi đè vùng DMA đang bận. Dữ liệu mẫu có 21 đầu ra, gồm cả 1.000 tổng FC thô. GAP làm tròn bằng (tổng + 24) chia nguyên cho 49. Tính M × tổng + B bằng int64, xếp điểm giảm dần, ưu tiên chỉ số nhỏ khi bằng điểm.
+[app.c](../board/app.c) kiểm độ dài, hình dạng và giới hạn địa chỉ trước khi ghi thanh ghi. CPU flush ảnh DDR trước khi giao cho PL, invalidate đầu ra từng lớp sau done và flush GAP trước FC. Với ảnh mới, thay đầu vào stem bằng dữ liệu [picture.py](../board/picture.py) gọi trực tiếp load_image và pack_image. Dừng khi có lỗi hoặc quá hạn để không ghi đè vùng DMA đang bận. Dữ liệu mẫu có 21 đầu ra, gồm cả 1.000 tổng FC thô. GAP làm tròn bằng (tổng + 24) chia nguyên cho 49. Tính M × tổng + B bằng int64, xếp điểm giảm dần, ưu tiên chỉ số nhỏ khi bằng điểm.
 
 [Thanh ghi 0x40](../board/zybo_board_core.v) đếm nhịp FCLK từ BVALID đầu tiên của START thành công tới khi IRQ lên. Verilator so với từng chu kỳ busy của lõi. Global Timer chạy ở CPU/2, 325 tick/µs. Mỗi lớp đo từ trước kiểm busy đến sau invalidate. arm_us trừ khoảng từ ghi START đến khi đọc được done, gồm cả việc loại thời gian polling. total_us của ảnh cộng các khoảng đo lớp, chuẩn bị bộ nhớ, GAP và FC. sd_us chỉ đo tải tệp mạng. Không cộng in UART hay so đáp án. Mọi số µs do host in ra chỉ phục vụ mô phỏng.
 

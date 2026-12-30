@@ -65,7 +65,7 @@ def simulation(spec, data):
     check(rejected == [x["name"] for x in layers if x["rows"] > depth], "Sai kiểm tra độ sâu")
     rows = {}
     for line in lines[2:-1]:
-        if line.startswith(("DEPTH_REJECT ", "ERROR_CAUGHT ")):
+        if line.startswith(("DEPTH_REJECT ", "ERROR_CAUGHT ", "DDR ")):
             continue
         name, *values = line.split()
         rows[name] = dict(zip(fields, map(int, values), strict=True))
@@ -75,7 +75,7 @@ def simulation(spec, data):
         row = rows[x["name"]]
         check(x["mac_cycles"] == row["mac"] and x["weight_words"] == row["weights"], str(log))
         check(x["output_bytes"] == row["writes"] * 8 and row["wburst"] == row["bresp"], str(log))
-        check(row["rwait"] == row["arwait"] + row["rdatawait"], str(log))
+        check(max(row["arwait"], row["rdatawait"]) <= row["rwait"] <= row["arwait"] + row["rdatawait"], str(log))
         if net != "small":
             m = x["model"]
             check(row["reads"] == m["read_words"] and row["rburst"] == m["read_bursts"], str(log))

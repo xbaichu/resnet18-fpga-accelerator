@@ -171,10 +171,11 @@ class Bench {
             mask=127;
         } else if ((fault=="index" || fault=="weight") && o.n<4) {
             // Vị trí tâm để tránh nhân với phần đệm.
-            unsigned row=((o.k*o.k)/2)*ceildiv(o.c,8)*o.n;
+            unsigned row=o.paired() ? (o.k/2*ceildiv(o.k,2)+2)*o.n :
+                                     (o.k*o.k/2)*ceildiv(o.c,8)*o.n;
             unsigned offset=o.w+row*5*P/2;
             if (fault=="weight") {addr=offset; mask=0x7f;}
-            else {addr=offset+2*P; mask=1;}
+            else {addr=offset+2*P; mask=o.paired() ? 3 : 1;}
         } else return;
         auto &byte=bus.mem.at(addr-BASE);
         std::cout<<"MUTATE "<<fault<<" layer="<<o.name<<" addr="<<addr
@@ -257,6 +258,7 @@ public:
         check(fault=="none" || fault=="errors","Kiểm âm không bị bắt");
         check(ia*4==acc.size() && ip==pre.size() && ig==gold.size(),"Chưa so hết tensor");
         check(fc*8==logits.size() && fc*16==mb.size(),"Chưa so hết FC");
+        std::cout<<"DDR depth="<<bus.depth<<" peak="<<bus.peak<<" simultaneous="<<bus.simultaneous<<std::endl;
         std::cout<<"PASS layers="<<layers<<" output_bytes="<<ig-omitted_bytes
                  <<" acc="<<ia-omitted_acc<<" pre="<<ip-omitted_pre
                  <<" fc="<<fc<<" top1="<<top<<std::endl;

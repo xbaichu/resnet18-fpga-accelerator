@@ -72,16 +72,19 @@ def timing(d, p):
             read(r["coeff"] + group * p * 8, p)
         for y in real:
             for plane in range(planes):
-                read(r["input"] + (plane * w + y) * w * p, w * p // 8)
+                if d["name"] == "stem" and r["C"] == 3 and r["K"] == 7:
+                    read(r["input"] + y * ((w + 1) // 2) * 8, (w + 1) // 2)
+                else:
+                    read(r["input"] + (plane * w + y) * w * p, w * p // 8)
         if add:
             for y in range(side):
                 read(r["skip"] + (group * side + y) * side * p, side * p // 8)
 
-    # Hai nhịp lập và phát AR. Mỗi lệnh còn có rd_go và rd_done.
+    # Bốn burst gối nhau, chỉ trả chi phí lập AR và trễ đầu cho mỗi lệnh.
     loads = k + (side-1) * (1 if k == 1 else s)
     segments = len(real) * planes
     cmds = 1 + int(not raw) + segments + int(add) * side
-    dma = beats + 2*bursts + 2*cmds*g
+    dma = beats + 4*cmds*g
     # Cặp cuối mỗi hàng phải xả đủ một hoặc hai điểm.
     pairs = ceildiv(side, 2)
     compute = (pairs-1)*max(2*p, d["rows"]) + d["rows"]
@@ -93,7 +96,7 @@ def timing(d, p):
     check((raw and tail == 4) or (not raw and tail == 0), "Đuôi ngoài mô hình ResNet")
     drain = tail + 4 if raw else 16 + 2*int(pool)
     fast = core + dma + drain
-    return dict(read_words=beats, read_bursts=bursts, fast=fast, fixed=fast + 8*bursts + 4)
+    return dict(read_words=beats, read_bursts=bursts, fast=fast, fixed=fast + 8*cmds*g + 4)
 
 
 def groups(x, p):
@@ -106,6 +109,12 @@ def split(w, p):
     f, c, k, _ = w.shape
     v = np.pad(w, ((0, -f % p), (0, -c % 8), (0, 0), (0, 0)))
     return v.reshape(-1, p, ceildiv(c, 8), 2, 4, k, k).transpose(0, 5, 6, 2, 1, 3, 4)
+
+
+def pack_image(image):
+    check(image.shape == (3, 224, 224) and image.dtype == np.int8, "Sai ảnh RGB")
+    pixels = image.transpose(1, 2, 0)
+    return np.pad(pixels, ((0, 0), (0, 0), (0, 1))).reshape(224, 112, 8)
 
 
 def pack(w, p, n):
@@ -122,6 +131,18 @@ def pack(w, p, n):
     ix = ix.reshape(-1, p // 2, 4)
     fields = ix[..., 0] | ix[..., 1] << 2 | ix[..., 2] << 4 | ix[..., 3] << 6
     return np.concatenate((val.view("u1"), fields), axis=1).tobytes()
+
+
+def pack_stem(w, p):
+    """Stem riêng. Mỗi hàng là một hàng kernel, một cặp cột và một kênh."""
+    f, c, k, _ = w.shape
+    check(c == 3 and k == 7 and f % p == 0, "Sai hình stem")
+    # Thêm cột 0 ở trái rồi ghép hai cột vào hai nhóm bốn kênh.
+    pairs = np.pad(w, ((0, 0), (0, 0), (0, 0), (1, 0)))
+    values = pairs.reshape(-1, p, c, k, (k+1)//2, 2).transpose(0, 3, 4, 2, 1, 5)
+    values = values.reshape(-1, 2*p).view("u1")
+    indices = (np.arange(len(values)) % c * 0x55).astype("u1")
+    return np.column_stack((values, np.repeat(indices[:, None], p//2, axis=1))).tobytes()
 
 
 def unpack(data, shape, p, n):
@@ -141,6 +162,26 @@ def unpack(data, shape, p, n):
     w = dense.transpose(0, 5, 3, 6, 4, 1, 2).reshape(-1, ceildiv(c, 8)*8, k, k)
     check(not w[f:].any() and not w[:, c:].any(), "Sai đệm trọng số")
     return w[:f, :c]
+
+
+def unpack_stem(data, shape, p):
+    """Giải mã từng hàng DDR theo địa chỉ và chỉ số mà tile dùng."""
+    f, c, k, _ = shape
+    rows = np.frombuffer(data, "u1").reshape(-1, 5*p//2)
+    out = np.zeros(shape, "i1")
+    for pos, row in enumerate(rows):
+        tap, turn = divmod(pos, c)
+        gy, pair = divmod(tap, ceildiv(k, 2))
+        group, y = divmod(gy, k)
+        for lane, val in enumerate(row[:2*p].view("i1")):
+            ch = (int(row[2*p + lane//4]) >> (2*(lane%4))) & 3
+            check(ch == turn, "Sai chỉ số stem")
+            x = 2*pair + lane%2 - 1
+            if x < 0:
+                check(val == 0, "Sai đệm trái")
+            else:
+                out[group*p + lane//2, ch, y, x] = val
+    return out
 
 
 def load(nets, case, name, mac20_coeff):
@@ -290,7 +331,7 @@ class DDR:
 
     def feature(self, name, value, initial=True):
         check(value.min() >= -127 and value.max() <= 127, f"Ngoài miền activation {name}")
-        data = groups(value.astype("i1"), self.p).tobytes()
+        data = (pack_image(value) if name == "image" else groups(value.astype("i1"), self.p)).tobytes()
         self.map[name] = self.alloc(data if initial else bytes([0xA5])*len(data))
         return data
 
@@ -300,10 +341,14 @@ class DDR:
         side = tensors[x.source].shape[1]
         raw = bool(x.flags & RAW)
         n = x.n or max(1, int(np.count_nonzero(split(x.kernel, p), -1).max()))
-        w = pack(x.kernel, p, n)
+        stem_pair = x.source == "image"
+        if stem_pair:
+            check((c, k, x.stride, side, n) == (3, 7, 2, 224, 3), "Sai lớp đầu")
+        w = pack_stem(x.kernel, p) if stem_pair else pack(x.kernel, p, n)
         waddr = self.alloc(w)
         readback = self.image[waddr-BASE:waddr-BASE + len(w)]
-        check(np.array_equal(unpack(readback, x.kernel.shape, p, n), x.kernel), x.name)
+        decoded = unpack_stem(readback, x.kernel.shape, p) if stem_pair else unpack(readback, x.kernel.shape, p, n)
+        check(np.array_equal(decoded, x.kernel), x.name)
         # Chặn cả tổng trung gian, cho mọi x trong [-127,127].
         bound = 127 * int(np.abs(x.kernel.astype("i8")).reshape(f, -1).sum(1).max())
         check(bound < 2**23 and np.abs(x.acc).max() <= bound, f"Tràn 24 bit {x.name}")
@@ -326,7 +371,7 @@ class DDR:
         self.acc += groups(x.acc.astype("<i4"), p).tobytes()
         regs = [self.map[x.source], waddr, coeff, self.map.get(x.skip, 0), self.map[x.name],
                 c, f, side, k, x.stride, n, x.flags, x.a, x.b]
-        rows = k*k*ceildiv(c, 8)*n
+        rows = k*(ceildiv(k, 2) if stem_pair else k)*ceildiv(c, 8)*n
         out = ceildiv(side, x.stride)
         pairs = ceildiv(f, p)*out*ceildiv(out, 2)
         clocks = pairs*rows

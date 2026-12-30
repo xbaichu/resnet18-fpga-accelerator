@@ -1,5 +1,31 @@
 # Chạy lại phép đo
 
+## So sánh A và B
+
+Dùng thư mục mới riêng cho từng cấu hình. Giữ cùng `axi.hpp`, `core.cpp`,
+seed 5061, ảnh 0, P=32 và DEPTH=2304. Mặc định DDR_DEPTH=4.
+Với RTL gốc và A, dùng dữ liệu gốc và đặt `ZYBO_LEGACY=1` để kiểm đúng
+bố trí stem cũ. A thay DMA và truyền tham số RDEPTH qua zybo_core,
+lần lượt đặt 1, 2 và 4 khi biên dịch. Đối chứng RTL gốc thêm DDR_DEPTH=1.
+B dùng dữ liệu mới, bỏ biến ZYBO_LEGACY. Dùng thư mục build riêng khi đổi RTL.
+
+```sh
+bash zybo/sim/build.sh core 32 2304
+for net in dense mac20 mac30
+do
+    for mode in fast fixed random
+    do
+        DDR_DEPTH=4 build/core-p32-d2304/test build/$net-0-p32 "$mode" 5061 none \
+            +verilator+rand+reset+2 +verilator+seed+5061
+    done
+done
+bash zybo/vivado/run.sh zybo_core xc7z010clg400-1 32 2304 10.000 synth
+```
+
+Chỉ cộng cột cycles của 21 lớp khi dòng cuối là PASS. Dòng DDR cho biết
+số burst mở tối đa và số lần AR trùng RLAST. Cột rwait đếm hợp hai
+khoảng chờ AR và R vì chúng có thể trùng nhau.
+
 ## Chuẩn bị
 
 Chạy các lệnh trong thư mục làm việc trên PC. Cây mã cần có
@@ -53,7 +79,9 @@ K bằng 1, 3 và 7, hai stride, cạnh lẻ, ba kênh thật, F thiếu nhóm, 
 pool và FC thô. Mô hình kiểm riêng địa chỉ và độ dài từng đoạn đọc, tính
 liên tục của đầu ra, WLAST, số BRESP, dữ liệu giữ nguyên khi bị chặn, ngắt,
 trạng thái lỗi, WSTRB và thứ tự AW/W. Test DMA quét đủ 512 vị trí word
-trong trang 4 KiB với 13 độ dài, hai thứ tự nhận kênh ghi và hai lỗi RLAST.
+trong trang 4 KiB với 13 độ dài, hai thứ tự nhận kênh ghi và 19 ca xả.
+Thử RLAST sớm và muộn khi đang mở 1–3 burst, có và không có AR bị giữ,
+lỗi RRESP, RID và dừng tại burst thứ hai, thứ ba cùng dừng khi AR bị giữ.
 
 Toàn mạng chạy ba chế độ bộ nhớ, một ảnh mỗi mạng, với P = 16 và 32.
 Bản 1.728 hàng chỉ chạy hai mạng cắt tỉa. Testbench đối chiếu tổng từng

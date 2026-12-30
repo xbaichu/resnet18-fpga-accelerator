@@ -12,7 +12,7 @@ module zybo_control #(
     input wire [1:0] stride,
     input wire [3:0] flags,
     input wire rd_beat, rd_done, row_finished,
-    output wire finish, failed, flush, abort_run,
+    output wire stem_pair, finish, failed, flush, abort_run,
     output wire group_start, row_start, start_row,
     output wire put_weight, put_coeff, put_line, put_skip,
     output reg rd_go,
@@ -47,8 +47,10 @@ module zybo_control #(
     reg [6:0] first_channel;
     reg [L-4:0] beat;
     wire skip_one = kernel == 1 && stride == 2;
+    assign stem_pair = channels == 3 && kernel == 7 && width == 224 && stride == 2 && n == 3;
+    wire [6:0] pairs = width[7:1];
     wire signed [9:0] pad = {8'd0,kernel[2:1]};
-    wire [31:0] row_bytes = 32'(width) << L;
+    wire [31:0] row_bytes = stem_pair ? (32'(pairs) << 3) : (32'(width) << L);
     wire [31:0] plane_bytes = 32'(plane) << L;
     wire [31:0] skip_bytes = 32'(out_width) << L;
     wire real_row = load_y >= 0 && load_y < $signed({2'd0,width});
@@ -62,7 +64,8 @@ module zybo_control #(
     assign start_row = state == RUN;
     assign put_weight = state == WEIGHT && rd_beat;
     assign put_coeff = state == COEFF && rd_beat;
-    assign put_line = state == LINE && rd_beat && first_channel + 7'(beat) < c8;
+    assign put_line = state == LINE && rd_beat &&
+                      (stem_pair || first_channel + 7'(beat) < c8);
     assign put_skip = state == SKIP && rd_beat;
     assign abort_run = state == ABORT || state == ERROR;
     assign finish = state == DONE || state == ERROR;
@@ -79,7 +82,7 @@ module zybo_control #(
             SHAPE: begin
                 c8 <= 7'(({1'b0,channels} + 11'd7) >> 3);
                 out_width <= stride == 2 ? (width >> 1) + {7'd0,width[0]} : width;
-                taps <= kernel == 7 ? 6'd49 : kernel == 3 ? 6'd9 : 6'd1;
+                taps <= stem_pair ? 6'd28 : kernel == 7 ? 6'd49 : kernel == 3 ? 6'd9 : 6'd1;
                 plane <= width * width;
                 remaining <= filters;
                 weight_addr <= weights;
@@ -88,7 +91,7 @@ module zybo_control #(
                 state <= SIZES;
             end
             SIZES: begin
-                line_size <= width * c8;
+                line_size <= stem_pair ? 14'(pairs) : width * c8;
                 turns <= c8 * n;
                 state <= LIMITS;
             end
@@ -139,7 +142,7 @@ module zybo_control #(
             SEGMENT: begin
                 rd_go <= 1;
                 rd_addr <= segment_addr;
-                rd_words <= 16'(width) << (L-3);
+                rd_words <= stem_pair ? 16'(pairs) : 16'(width) << (L-3);
                 write_pos <= oldest + 11'(first_channel);
                 beat <= 0;
                 state <= LINE;
@@ -147,7 +150,8 @@ module zybo_control #(
             LINE: begin
                 if (rd_beat) begin
                     beat <= beat + 1'b1;
-                    if (&beat) write_pos <= write_pos + 11'(c8) - 11'(B-1);
+                    if (stem_pair) write_pos <= write_pos + 1'b1;
+                    else if (&beat) write_pos <= write_pos + 11'(c8) - 11'(B-1);
                     else write_pos <= write_pos + 1'b1;
                 end
                 if (rd_done) begin

@@ -1,14 +1,13 @@
-\chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}\markboth{Abstract}{}
-This thesis designs a hardware core that runs the complete ResNet-18 network on an FPGA. It takes one 224 × 224 image and returns 1,000 class scores. Weights and intermediate data are 8-bit integers. The weights are pruned with an N:4 pattern: every group of four weights keeps only N of them, and each layer can have its own N.
+\chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}
+This project adapts DominoSearch to ResNet-18 on the original ZYBO board. A sensitivity test guides the choice of how many weights to keep in each group of four input channels. The network is pruned in stages and fine-tuned after each stage. The accelerator uses the resulting per-layer count to schedule its inner loop. A separate input layout handles the three colour channels of the first layer.
 
-The N of each layer is chosen with an approach based on DominoSearch. The sensitivity of every layer is measured by pruning it alone, and the network is then pruned in small steps with further training after each step. In 32-bit floating point, removing 20.00\% of the multiplications lowers Top-1 by 0.094 points, and removing 30.48\% lowers it by 0.334 points.
+The programmable logic processes two spatial positions across 32 filters. Each DSP multiplies two values by a shared weight. Two high-performance ports fetch weights from external memory. A circular buffer lets the core load future rows while the current row is being processed, provided that both sets of rows fit. The ARM processor schedules layers, performs global average pooling (GAP) and computes the final scores.
 
-The core has 256 accumulators and performs up to 512 multiplications per cycle. The multiplier array sits next to the feature-map memory and skips pruned weights, and the post-processing unit handles two values per cycle. The thesis describes nine optimizations, each with what it gains and what it costs.
-
-\textbf{Main results} on the \code{xczu7ev-ffvc1156-2-e} device at 150 MHz:
+\textbf{Main results}
 \begin{itemize}[leftmargin=*]
-\item The unpruned network needs 5,321,531 cycles per image, or 35.477 ms.
-\item The pruned network MAC30 needs 4,086,806 cycles, or 27.245 ms, which is 23.20\% fewer. Its Top-1 accuracy on the 50,000 ImageNet validation images is 69.254\%, against 69.250\% without pruning.
-\item After routing, the core uses 26,393 LUTs, 270 DSPs, 79 BRAM36s and 38 URAMs, and meets timing with a WNS of $+0.091$ ns.
+\item In 32-bit floating point, MAC20 and MAC30 reduce multiplication counts by 20.00\% and 30.48\%, with Top-1 losses of 0.094 and 0.334 percentage points, respectively.
+\item Integer software on 50,000 ImageNet images gives INT8 Top-1 scores of 69.250\% for Dense, 69.496\% for MAC20 and 69.254\% for MAC30. All 30 RTL runs on ten images match the reference.
+\item For MAC30 on image 0 with \code{random} DDR, five hardware changes cut busy cycles by 27.35\% and raise the clock from 100 to 125 MHz. Core time falls from 174.601 to 101.477 ms. Dense takes 135.447 ms on the final design.
+\item The routed system uses 8,221 LUTs, 12,535 flip-flops, 68 DSPs and 55 BRAM36 blocks. Worst setup and hold slack are +0.115 ns and +0.015 ns.
 \end{itemize}
-Cycle counts come from RTL simulation. Resources and timing are post-route results of the core on its own. The core has not yet been run on a board.
+Times are derived from RTL busy cycles with a simulated DDR interface. They exclude ARM execution, GAP, final scoring, SD access and UART output. The boot files are ready, but the system has yet to run on a physical board.

@@ -1,192 +1,414 @@
-\chapter{Kiểm chứng và kết quả}\label{ch:ketqua}
+\chapter{Kiểm chứng và kết quả}\label{ch:kq}
+Chương này dùng ảnh 0 ở chế độ \code{random} làm mốc chính. Thời gian ZYBO được quy từ nhịp bận trong mô phỏng RTL với DDR giả định, chưa gồm ARM, GAP, điểm cuối, SD và UART. Các phép đo trên thiết bị khác được ghi riêng theo nguồn.
+
 \section{Cách kiểm}
-RTL được mô phỏng bằng Verilator~\cite{verilator}. Mỗi giá trị mạch tính ra được so với đáp án của phần mềm.
+Bản kiểm có mã \code{6cd0d06d}, $P=32$ và độ sâu 2.304 hàng. Kết quả của Verilator 5.054 và báo cáo đi dây của Vivado 2025.2 được lưu trong \code{zybo/docs/KET\_QUA.json}. Các tệp RTL có mã kiểm SHA-256 để xác định đúng bản thiết kế.
+
 \begin{figure}[H]\centering
-\resizebox{\textwidth}{!}{\begin{tikzpicture}
-\node[act,minimum width=26mm] (n) at (0,0) {Mạng INT8\\và một ảnh};\node[box,minimum width=30mm] (t) at (4.3,0) {\code{tools/r18.py}\\cắt và nén};
-\node[mem,minimum width=28mm] (w) at (8.9,1.2) {Luồng vào\\64 bit};\node[mem,minimum width=28mm] (e) at (8.9,-1.2) {Đáp án tính\\bằng số nguyên};
-\node[cal,minimum width=28mm] (r) at (13.2,1.2) {RTL trong\\Verilator};\node[newb,minimum width=28mm] (c) at (13.2,-1.2) {So từng\\giá trị};\node[ctl] (x) at (17,-1.2) {Sai một giá trị\\thì dừng};
-\draw[fl] (n)--(t);\draw[fl] (t.east)--++(.5,0)|-(w);\draw[fl] (t.east)--++(.5,0)|-(e);\draw[flw] (w)--(r);\draw[flp] (r)--(c);\draw[fl] (e)--(c);\draw[fl] (c)--(x);
-\end{tikzpicture}}
-\caption{Quy trình kiểm. Đáp án tính riêng bằng phần mềm, không dùng lại kết quả của mạch.}
+\begin{tikzpicture}
+\node[mem] (src) at (0,0) {Ảnh, trọng số\\và hệ số};
+\node[act] (ref) at (4.7,1) {Phần mềm số nguyên};
+\node[cal] (rtl) at (4.7,-1) {DDR giả lập và RTL};
+\node[ctl] (eq) at (10,0) {So địa chỉ\\và giá trị};
+\draw[flm] (src)--(ref);\draw[flp] (src)--(rtl);
+\draw[flm] (ref)--(eq);\draw[flp] (rtl)--(eq);
+\end{tikzpicture}
+\caption{Đáp án được tính riêng. Lõi chỉ nhận dữ liệu chạy và mô tả lớp.}
 \end{figure}
 
-\begin{table}[H]\centering\small\caption{Số giá trị được so trong mỗi lượt chạy.}
-\begin{tabular}{@{}lr@{}}\toprule
-Tổng của stem trước max-pool & 802.816\\ Đầu ra stem sau max-pool & 200.704\\ Tổng riêng của 20 lớp & 3.219.264\\ Giá trị ghi vào feature map và điểm số & 2.435.048\\ Điểm số cuối & 1.000\\ \bottomrule
-\end{tabular}\end{table}
+\muc{Đầu vào.} Ba mạng dùng cùng mười ảnh đầu của phần kiểm tra ImageNet đã chọn. Chương trình nén rồi giải nén trọng số, kiểm cả chỉ số và phần đệm. Với MAC20, hệ số của luồng lệnh mẫu có chỗ khác tệp tham số. Phép kiểm dùng hệ số của luồng đã tạo đáp án. Đã thử riêng bộ hệ số còn lại để phát hiện khác biệt.
 
-Bộ nén trọng số được kiểm riêng bằng một bộ giải nén viết độc lập trong \code{tests/}. Để biết testbench có bắt được lỗi hay không, một trọng số trong luồng vào đã được sửa sai có chủ ý. Testbench báo lỗi ngay ở tổng riêng của lớp đầu.
+\muc{Điểm kiểm.} Mỗi lượt so 2.484.736 tổng, 2.483.712 byte trung gian, 1.885.600 byte đầu ra, 512 byte GAP và 1.000 điểm. Trong đó có cả tổng stem và kết quả sau gộp. Sau khi xếp hạng, năm chỉ số đứng đầu cũng được đối chiếu. Các byte được so theo thứ tự ghi để phát hiện cả trường hợp tính đúng nhưng đặt sai địa chỉ.
 
-\begin{table}[H]\centering\small\caption{Ba lượt chạy lại ngày 25/12/2026 bằng Verilator 5.052. Mọi giá trị đều khớp. Mã gồm N của 13 lớp 3×3 stride 1. Mạng được cắt theo độ lớn và không huấn luyện lại.}
-\begin{tabular}{@{}lr@{}}\toprule
-Mã & Cycle\\ \midrule
-\code{4444444444444} (chưa cắt) & 5.321.531\\ \code{4333333333333} & 4.433.330\\ \code{3223333223333} & 4.160.130\\ \bottomrule
-\end{tabular}\end{table}
+\muc{Kết quả.} Cả 30 lượt đều khớp đáp án số nguyên. Phần GAP và tính điểm cuối trong phép kiểm do phần mềm thực hiện như cách phân chia công việc trên ZYBO. Thử nghiệm này xác nhận đường tính trên tập mẫu, chưa kiểm được bộ nhớ DDR vật lý.
 
-\section{Mười ảnh thật qua mạch}
-Để chắc mạch không chỉ đúng với một ảnh, mười ảnh đầu tiên của tập kiểm tra ImageNet (theo thứ tự trong file dữ liệu, không chọn lọc) được chạy qua RTL với cả ba mạng, tổng cộng 30 lượt. Hai mạng MAC20 và MAC30 ở đây là bản đã huấn luyện ở chương~\ref{ch:cattia}.
-\begin{itemize}[leftmargin=*]
-\item Cả 30 lượt khớp với đáp án phần mềm ở mọi giá trị trung gian và ở 1.000 điểm số cuối.
-\item Số cycle không phụ thuộc nội dung ảnh: mọi ảnh đều cần 5.321.531 cycle với mạng chưa cắt, 4.432.884 với MAC20 và 4.086.806 với MAC30.
-\item Một lượt cố ý ghép ảnh với đáp án của ảnh khác. Testbench báo lỗi và dừng ngay ở stem.
-\end{itemize}
-\begin{table}[H]\centering\small\caption{Vật có điểm cao nhất do mạch tính ra. Chữ đậm là trùng với nhãn.}\label{tab:muoi}
-\begin{tabularx}{\textwidth}{@{}rYYYY@{}}\toprule
-& Nhãn & Chưa cắt & MAC20 & MAC30\\ \midrule
-1 & chim coucal & \textbf{chim coucal} & \textbf{chim coucal} & \textbf{chim coucal}\\
-2 & chó Italian greyhound & chó Doberman & chó Doberman & chó Doberman\\
-3 & núi lửa & thung lũng & \textbf{núi lửa} & thung lũng\\
-4 & chó Welsh springer spaniel & \textbf{chó Welsh springer spaniel} & \textbf{chó Welsh springer spaniel} & \textbf{chó Welsh springer spaniel}\\
-5 & chim chickadee & \textbf{chim chickadee} & \textbf{chim chickadee} & \textbf{chim chickadee}\\
-6 & găng tay hở ngón & tất Giáng sinh & tất Giáng sinh & tất Giáng sinh\\
-7 & phong bì & tranh ghép hình & tranh ghép hình & tranh ghép hình\\
-8 & mũ sombrero & \textbf{mũ sombrero} & \textbf{mũ sombrero} & \textbf{mũ sombrero}\\
-9 & bọ hung & bóng đá & bóng tennis & bóng tennis\\
-10 & cầu thăng bằng & \textbf{cầu thăng bằng} & \textbf{cầu thăng bằng} & \textbf{cầu thăng bằng}\\
+\section{Độ đúng của mạch và độ chính xác của mạng}
+\begin{table}[H]\centering\small\caption{Chỉ số lớp đứng đầu trên mười ảnh. Các cột mạng là dự đoán.}
+\begin{tabular}{@{}rrrrr@{}}\toprule
+Ảnh & Nhãn thật & Dense & MAC20 & MAC30\\ \midrule
+0 & 91 & 91 & 91 & 91\\
+1 & 171 & 236 & 236 & 236\\
+2 & 980 & 979 & 980 & 979\\
+3 & 218 & 218 & 218 & 218\\
+4 & 19 & 19 & 19 & 19\\
+5 & 658 & 496 & 496 & 496\\
+6 & 549 & 611 & 611 & 611\\
+7 & 808 & 808 & 808 & 808\\
+8 & 305 & 805 & 852 & 852\\
+9 & 416 & 416 & 416 & 416\\
 \bottomrule
-\end{tabularx}\end{table}
-Mạch đoán sai ở đúng những ảnh mà mạng INT8 đoán sai. Đó là giới hạn của mạng, không phải lỗi của mạch. Mười ảnh quá ít để so độ chính xác giữa ba mạng, việc đó dựa vào 50.000 ảnh ở bảng~\ref{tab:kq}.
-
-\section{Tốc độ và độ chính xác}
-\begin{table}[H]\centering\small\caption{Ba mạng INT8 ở 150 MHz, đo ngày 18/12/2026.}\label{tab:kq}
-\begin{tabular}{@{}lrrr@{}}\toprule
-& Chưa cắt & MAC20 & MAC30\\ \midrule
-Cycle một ảnh & 5.321.531 & 4.432.884 & 4.086.806\\ Thời gian một ảnh & 35,477 ms & 29,553 ms & 27,245 ms\\
-Bớt so với chưa cắt & & 16,70\% & 23,20\%\\ \midrule
-Phép nhân còn lại & 1.814.073.344 & 1.451.200.512 & 1.261.133.824\\ Word trọng số của 20 lớp & 1.458.688 & 1.052.843 & 1.012.457\\ \midrule
-Top-1 & 69,250\% & 69,496\% & 69,254\%\\ Top-5 & 88,750\% & 88,940\% & 88,920\%\\ \bottomrule
 \end{tabular}\end{table}
-\begin{itemize}[leftmargin=*]
-\item \textbf{Độ chính xác} được chấm trên 50.000 ảnh kiểm tra của ImageNet~\cite{imagenet} bằng phần mềm số nguyên làm đúng các phép tính của mạch. Không chạy 50.000 ảnh qua RTL.
-\item \textbf{Mạng chạy trên mạch đúng là mạng đã chấm.} Trọng số và hệ số lấy từ chính luồng dữ liệu của mạch được chấm lại trên 3.572 ảnh của file dữ liệu đầu tiên. Số ảnh đúng ở lần đoán đầu là 2.526, 2.541 và 2.537 cho ba mạng, trùng với số đã ghi khi chấm 50.000 ảnh.
-\item \textbf{Số phép nhân còn lại} tính cả phần cắt ở stem. Mạch luôn nhân đủ ở stem. Nếu chỉ tính 20 lớp sau stem, MAC30 bớt 28,86\% phép nhân của cả mạng thay vì 30,48\%.
-\item \textbf{Cycle giảm ít hơn phép nhân} vì stem, nạp chương trình, nạp ảnh và hậu xử lý không đổi khi cắt trọng số.
-\end{itemize}
 
-\section{Thời gian đi vào đâu}
-\begin{table}[H]\centering\small\caption{Cycle theo từng phần, đo trên RTL. Mạng bên phải không huấn luyện lại.}
+Ở ảnh 1, cả ba mạng đều chọn lớp 236 trong khi nhãn là 171. Đây là lỗi phân loại. Mạch vẫn đạt phép so vì phần mềm cho cùng điểm trên từng lớp. Ở ảnh 2, MAC20 chọn đúng nhãn 980, còn hai mạng kia chọn 979. Mười ảnh không đủ để xếp hạng độ chính xác giữa các mạng.
+
+\begin{table}[H]\centering\small\caption{Chấm độc lập bằng phần mềm số nguyên trên 50.000 ảnh ImageNet.}
 \begin{tabular}{@{}lrrr@{}}\toprule
-& Chưa cắt & Tỉ lệ & \code{3223333223333}\\ \midrule
-Nạp chương trình và hệ số & 52.224 & 0,98\% & 52.224\\ Nạp ảnh & 21.503 & 0,40\% & 21.503\\ Stem & 415.875 & 7,81\% & 415.875\\
-20 lớp: nạp trọng số và nhân & 3.928.099 & 73,82\% & 2.766.698\\ Hậu xử lý và điều khiển & 903.830 & 16,98\% & 903.830\\ \midrule
-Tổng & 5.321.531 & & 4.160.130\\ \bottomrule
+Mạng & Số phép nhân theo mô hình & Ảnh đúng & Top-1\\ \midrule
+Dense & 1.814.073.344 & 34.625 & 69,250\%\\
+MAC20 & 1.451.200.512 & 34.748 & 69,496\%\\
+MAC30 & 1.261.133.824 & 34.627 & 69,254\%\\
+\bottomrule
+\end{tabular}\end{table}
+
+MAC20 có Top-1 cao nhất trong ba bộ tham số INT8 đã chấm. MAC30 đúng nhiều hơn Dense hai ảnh. Không thể từ chênh lệch nhỏ này kết luận cắt tỉa làm tăng độ chính xác. Để đánh giá chi phí phần cứng, phần sau giữ nguyên cấu hình và chỉ thay dữ liệu của ba mạng.
+
+
+\section{Phép thử khối và xử lý lỗi}\label{sec:loi}
+\muc{Số học.} Phép nhân ghép được kiểm với 16.646.400 bộ ba đầu vào, bao phủ hai số trong miền $[-127,127]$ và mọi trọng số INT8. Đối với tổng riêng, một chặn trên áp dụng cho mỗi bộ lọc là $127\sum_i |w_i|$. Giới hạn lớn nhất là 4.652.518 ở Dense và 4.261.612 ở hai mạng cắt. Các giá trị đều vừa số có dấu 24 bit. Khi đổi trọng số phải kiểm lại chặn này.
+
+\begin{table}[H]\centering\small\caption{Các phép kiểm bổ sung đã đạt. Mỗi dòng dùng đơn vị thử riêng.}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}lrY@{}}\toprule
+Phép kiểm & Số ca & Điều cần phát hiện\\ \midrule
+Cấu hình khối & 8 & Lỗi nhân, hậu xử lý, DMA, gộp hoặc dàn nhân.\\
+Xả DMA & 19 & Kết thúc cụm sớm, muộn, sai mã hoặc còn lệnh mở.\\
+Mạng nhỏ & 12 & Lỗi khi thay đổi thời điểm bên nhận sẵn sàng.\\
+Sửa dữ liệu & 9 & Sai trọng số, chỉ số hoặc dữ liệu nhánh tắt.\\
+Ứng dụng C và RTL & 6 & Hai ảnh mẫu cho mỗi mạng, so toàn bộ đầu ra.\\
+Ảnh tùy chọn & 3 & Đường thay đầu vào bằng ảnh khác.\\
+Lỗi ứng dụng & 17 & Lỗi tệp, cấu hình, địa chỉ, quá hạn, phản hồi hoặc đáp án.\\ \bottomrule
+\end{tabularx}\end{table}
+
+\muc{Khi một cổng lỗi.} Sau khi phát hiện lỗi đọc hoặc ghi, DMA ngừng đưa yêu cầu mới. Địa chỉ đọc đã phát vẫn phải giữ tới khi được nhận. Hai cổng xả các cụm còn mở, không chuyển dữ liệu xả vào dàn nhân. Phần mềm bỏ đầu ra của lớp. Nếu mất phản hồi hoặc mất ranh giới cụm, phải dừng khi quá hạn và đặt lại hệ thống trước khi dùng tiếp.
+
+\muc{Kiểm bộ so.} Nếu sửa một byte đáp án, ứng dụng phải chỉ đúng vị trí sai. Ca này kiểm chính đường báo lỗi. Phép thử cổng đọc còn giữ yêu cầu địa chỉ ở một cổng trong khi cổng kia trả lỗi, để kiểm tình huống hai DMA kết thúc lệch nhau.
+
+\section{Độ trễ lõi với ba mô hình DDR}\label{sec:ddr}
+Mỗi trường hợp dùng ảnh 0. Hai cổng cùng truy cập một vùng nhớ. Mỗi cổng nhận tối đa bốn cụm đọc đang chờ. Tổng số từ 64 bit chuyển trong một nhịp không quá hai, kể cả ghi. Sau khi trả hai từ đọc, nhịp kế tiếp chỉ được trả tối đa một từ. Khi tranh chấp, mô hình đổi bên ưu tiên.
+
+\begin{table}[H]\centering\small\caption{Các giả định về phản hồi DDR. Độ trễ tính theo nhịp trống.}
+\begin{tabularx}{\textwidth}{@{}lccY@{}}\toprule
+Chế độ & Đọc đầu & Phản hồi ghi & Bắt tay\\ \midrule
+\code{fast} & 0 & 0 & Không chèn chờ ngẫu nhiên.\\
+\code{fixed} & 8 & 4 & Trễ cố định theo cụm.\\
+\code{random} & 0--15 & 0--7 & Mỗi kênh đủ điều kiện được cho qua với xác suất $3/4$.\\ \bottomrule
+\end{tabularx}\end{table}
+
+Ở \code{random}, hai cổng dùng hạt giống 5061 và 5062. Trễ đọc tính từ lúc nhận địa chỉ. Trễ ghi tính từ khi đã có địa chỉ và dữ liệu cuối. Trong \code{fast}, giao thức và giới hạn truyền vẫn tồn tại ngay cả khi không chèn trễ.
+
+\begin{table}[H]\centering\small\caption{Nhịp bận và thời gian lõi quy đổi ở 125 MHz, ảnh 0.}
+\begin{tabular}{@{}llrrr@{}}\toprule
+Mạng & DDR & Nhịp & ms & Ảnh/s\\ \midrule
+Dense & \code{fast} & 16.528.023 & 132,224 & 7,56\\
+Dense & \code{fixed} & 16.593.365 & 132,747 & 7,53\\
+Dense & \code{random} & 16.930.828 & 135,447 & 7,38\\
+MAC20 & \code{fast} & 13.569.615 & 108,557 & 9,21\\
+MAC20 & \code{fixed} & 13.634.950 & 109,080 & 9,17\\
+MAC20 & \code{random} & 13.966.275 & 111,730 & 8,95\\
+MAC30 & \code{fast} & 12.291.615 & 98,333 & 10,17\\
+MAC30 & \code{fixed} & 12.356.566 & 98,853 & 10,12\\
+MAC30 & \code{random} & 12.684.675 & 101,477 & 9,85\\
+\bottomrule
+\end{tabular}\end{table}
+
+Số nhịp tính từ khi lõi bận tới khi hạ cờ bận, gồm chờ phản hồi ghi cuối. Ảnh/s là nghịch đảo thời gian lõi.
+
+\section{Thời gian dành cho việc gì?}
+Khi nạp trước, cùng một nhịp có thể vừa phát phép nhân vừa nhận dữ liệu. Cộng thẳng hai bộ đếm sẽ tính lặp. Đồ án xếp từng nhịp bận vào dòng đầu tiên thỏa điều kiện trong bảng~\ref{tab:dem}. Mỗi cột vì thế cộng lại đúng bằng tổng số nhịp.
+
+\begin{table}[H]\centering\small\caption{Phân chia nhịp theo thứ tự ưu tiên, ảnh 0, DDR \code{random}.}\label{tab:dem}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Loại nhịp & Dense & MAC20 & MAC30\\ \midrule
+Phát phép nhân & 14.767.104 & 11.835.392 & 10.579.200\\
+Nạp trọng số & 1.058.127 & 1.004.713 & 966.520\\
+Nạp ảnh và nhánh tắt & 539.355 & 550.207 & 559.495\\
+Chờ DDR & 138.638 & 138.526 & 140.149\\
+Khác & 427.604 & 437.437 & 439.311\\
+\midrule Tổng & 16.930.828 & 13.966.275 & 12.684.675\\
+\bottomrule
+\end{tabular}\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=.71cm,y=1cm]
+\node[anchor=east] at (0,2.32) {Dense};
+\fill[ps] (0.0,2) rectangle (14.767104,2.64);
+\fill[wt] (14.767104,2) rectangle (15.825231,2.64);
+\fill[mp] (15.825231,2) rectangle (16.364586,2.64);
+\fill[hs] (16.364586,2) rectangle (16.503224,2.64);
+\fill[newe] (16.503224,2) rectangle (16.930828,2.64);
+\node[anchor=east] at (0,1.32) {MAC20};
+\fill[ps] (0.0,1) rectangle (11.835392,1.6400000000000001);
+\fill[wt] (11.835392,1) rectangle (12.840105,1.6400000000000001);
+\fill[mp] (12.840105,1) rectangle (13.390312,1.6400000000000001);
+\fill[hs] (13.390312,1) rectangle (13.528838,1.6400000000000001);
+\fill[newe] (13.528838,1) rectangle (13.966275,1.6400000000000001);
+\node[anchor=east] at (0,0.32) {MAC30};
+\fill[ps] (0.0,0) rectangle (10.5792,0.64);
+\fill[wt] (10.5792,0) rectangle (11.54572,0.64);
+\fill[mp] (11.54572,0) rectangle (12.105215,0.64);
+\fill[hs] (12.105215,0) rectangle (12.245364,0.64);
+\fill[newe] (12.245364,0) rectangle (12.684675,0.64);
+
+\foreach \x in {0,4,8,12,16}{\draw[soft] (\x,-.15)--(\x,-.3) node[below,lab] {\x};}
+\node[lab] at (8,-1) {Triệu nhịp bận};
+\foreach \x/\cl/\name in {0/ps/Nhân,3.4/wt/Trọng số,7/mp/Ảnh,10/hs/Chờ,13/newe/Khác}{
+\fill[\cl] (\x,-1.8) rectangle +(.48,.35);\node[anchor=west] at (\x+.56,-1.62) {\name};}
+\end{tikzpicture}
+\caption{Các phần thời gian cùng tỉ lệ trong mô phỏng \code{random}.}
+\end{figure}
+
+Nhịp nhận đồng thời hai từ trọng số chỉ tính một lần. Nạp ảnh gồm cả nhánh tắt. Chờ là lúc DMA báo đợi đọc hoặc ghi, ngoài thời gian nạp hệ số và các nhóm ưu tiên cao hơn. Phần khác gồm hệ số, điều khiển, đường ống và xả.
+
+Ở \code{random}, MAC30 giảm 25,08\% thời gian lõi so với Dense trên cùng phần cứng. Số nhịp nạp ảnh còn lộ ra lại tăng. Khi N nhỏ, mạch có ít lượt để ghi hàng mới trong lúc tính. Để tính lượng dữ liệu, cần đếm số từ thật sự được nhận trên từng cổng.
+
+\subsection{Phân biệt số lần nhận và số nhịp bận}
+Có thể kiểm cách đếm bằng cách theo dõi riêng hai cổng trọng số. Gọi $U$ là số nhịp có ít nhất một cổng nhận và $V$ là số nhịp cả hai cùng nhận. Mỗi nhịp thuộc $U$ mang ít nhất một từ. Mỗi nhịp thuộc $V$ mang thêm đúng một từ, nên tổng số từ bằng $U+V$.
+
+\begin{table}[H]\centering\small\caption{Từ trọng số qua hai cổng, \code{random}.}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Mạng & Nhịp nhận $U$ & Nhịp đôi $V$ & Từ nhận $U+V$\\ \midrule
+Dense & 1.058.127 & 403.777 & 1.461.904\\
+MAC20 & 1.004.713 & 382.919 & 1.387.632\\
+MAC30 & 966.520 & 368.536 & 1.335.056\\
+\bottomrule\end{tabular}\end{table}
+
+Cách cộng này dùng được vì giai đoạn nạp trọng số hoàn tất trước khi phát phép nhân của nhóm. Đối với ảnh, DMA có thể trả dữ liệu trong lúc dàn nhân đang làm việc. Muốn biết lượng ảnh chuyển qua DDR phải dùng bộ đếm giao dịch, như trong ví dụ L1.1 b ở chương~\ref{ch:kientruc}.
+
+\section{Đối chiếu lịch tính từng lớp}
+\begin{table}[H]\centering\small\caption{MAC30, ảnh 0, \code{random}. Sáu cột số đều tính bằng nhịp.}\label{tab:mac30}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Lớp & Nhân & Trọng số & Ảnh & Chờ & Khác & Tổng\\ \midrule
+Stem & 1.053.696 & 1.199 & 896 & 224 & 20.654 & 1.076.669\\
+L1.1 a & 677.376 & 3.109 & 1.792 & 401 & 10.804 & 693.482\\
+L1.1 b & 451.584 & 2.108 & 26.880 & 3.469 & 17.340 & 501.381\\
+L1.2 a & 451.584 & 2.088 & 1.792 & 308 & 10.772 & 466.544\\
+L1.2 b & 677.376 & 3.117 & 26.880 & 3.408 & 17.397 & 728.178\\
+L2.1 a & 338.688 & 6.276 & 100.352 & 12.711 & 38.020 & 496.047\\
+L2.1 1×1 & 50.176 & 745 & 20.681 & 2.162 & 45.651 & 119.415\\
+L2.1 b & 677.376 & 12.533 & 16.128 & 2.823 & 15.308 & 724.168\\
+L2.2 a & 677.376 & 12.517 & 3.584 & 1.022 & 11.801 & 706.300\\
+L2.2 b & 677.376 & 12.518 & 16.128 & 3.024 & 15.359 & 724.405\\
+L3.1 a & 338.688 & 25.088 & 100.352 & 16.930 & 41.079 & 522.137\\
+L3.1 1×1 & 37.632 & 2.805 & 29.885 & 4.897 & 18.631 & 93.850\\
+L3.1 b & 451.584 & 33.403 & 13.440 & 4.293 & 16.172 & 518.892\\
+L3.2 a & 451.584 & 33.409 & 7.168 & 2.753 & 14.211 & 509.125\\
+L3.2 b & 677.376 & 50.076 & 13.440 & 4.833 & 16.713 & 762.438\\
+L4.1 a & 516.096 & 106.691 & 100.352 & 26.326 & 45.528 & 794.993\\
+L4.1 1×1 & 43.008 & 11.147 & 28.417 & 6.691 & 12.067 & 101.330\\
+L4.1 b & 774.144 & 200.029 & 17.472 & 13.184 & 22.068 & 1.026.897\\
+L4.2 a & 774.144 & 199.956 & 14.336 & 11.522 & 20.747 & 1.020.705\\
+L4.2 b & 774.144 & 200.078 & 17.472 & 12.999 & 22.154 & 1.026.847\\
+FC & 8.192 & 47.628 & 2.048 & 6.169 & 6.835 & 70.872\\
+\bottomrule
+\end{tabular}\end{table}
+
+Thứ tự trên là thứ tự chạy. Nhánh chiếu 1×1 được đặt trước lớp b của khối tương ứng. Với L2.1 1×1, mỗi cặp cần $D=32$ lượt nhưng phải đưa ra $2P$ giá trị. Phía sau nhận một giá trị mỗi nhịp. Dàn nhân có thể phải chờ dù đã đủ trọng số. Số nhịp chờ nội bộ này không phải toàn bộ là chờ DDR.
+
+Ở chặng cuối, cạnh đầu ra chỉ còn bảy điểm. Cặp cuối có một điểm hợp lệ và số kênh lớn làm chi phí nạp trọng số đáng kể. Với FC, chỉ có một điểm đầu ra cho mỗi bộ lọc. Trọng số sau khi nạp không được dùng lại trên nhiều vị trí như với lớp chập. Vì thế trong bảng \code{random}, phần nạp trọng số của FC lớn hơn phần phát phép nhân.
+
+
+\section{Từ phép nhân bớt được đến thời gian bớt được}
+\subsection{Ba mẫu số}
+Từ hai tổng trong bảng~\ref{tab:tunglop}, mức giảm số phép nhân theo mô hình là $1-1.261.133.824/1.814.073.344=30{,}48\%$. Nếu mọi lượt đều kín dàn nhân và mạch chỉ làm việc nhân, thời gian sẽ giảm cùng tỉ lệ. Để biết điều gì xảy ra trên ZYBO, trước hết cần thay số phép nhân bằng số nhịp thực sự phát việc, rồi mới cộng phần còn lại của lớp.
+
+\begin{table}[H]\centering\small\caption{Dense và MAC30 ở cùng xung 125 MHz, \code{random}.}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Đại lượng & Dense & MAC30 & Giảm\\ \midrule
+Phép nhân mô hình & 1.814.073.344 & 1.261.133.824 & 30,48\%\\
+Nhịp phát nhân & 14.767.104 & 10.579.200 & 28,36\%\\
+Nhịp bận & 16.930.828 & 12.684.675 & 25,08\%\\
+Thời gian lõi (ms) & 135,447 & 101,477 & 25,08\%\\ \bottomrule
+\end{tabular}\end{table}
+
+Ở mức phát việc, lấy $1-10.579.200/14.767.104$ cho 28,36\%. Chênh lệch đầu tiên xuất hiện ngay ở stem. Bảng cắt tỉa tính từ 118.013.952 xuống 88.510.464 phép nhân, trong khi đường ghép màu của RTL vẫn đi hết 84 hàng cho mỗi cặp ở cả hai mạng. Ngoài ra, chiều rộng lẻ và các bộ lọc đệm cũng làm số vị trí hữu ích trong một lượt thay đổi theo lớp.
+
+Có thể tách tác động của lớp đầu bằng cách loại cùng số nhịp stem khỏi hai mạng. Đối với Dense, phần còn lại là $14.767.104-1.053.696=13.713.408$ nhịp phát nhân. Đối với MAC30, phần còn lại là $10.579.200-1.053.696=9.525.504$ nhịp. Hiệu vẫn là 4.187.904 nhịp. Như vậy toàn bộ mức giảm nhịp phát nhân đến từ các lớp sau stem.
+
+Các cặp cột trong hình~\ref{fig:bars} cho thấy ở L1.1 b và L1.2 a, giảm từ bốn xuống hai lượt mỗi nhóm kênh làm thay đổi rõ độ cao của cột. Ngược lại, L4.1 a giữ $N=4$, nên phần phát việc không giảm. Hai bảng ở phụ lục~\ref{app:layers} cho phép kiểm từng cột với cùng một quy tắc phân loại.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=14.6cm,height=8.6cm,ybar=0.45pt,bar width=6pt,ymin=0,
+ylabel={Nhịp bận},ytick={0,300000,600000,900000,1200000,1500000},yticklabels={0,{300.000},{600.000},{900.000},{1.200.000},{1.500.000}},
+xtick={1,...,21},xticklabels={Stem,L1.1 a,L1.1 b,L1.2 a,L1.2 b,L2.1 a,L2.1 1×1,L2.1 b,L2.2 a,L2.2 b,L3.1 a,L3.1 1×1,L3.1 b,L3.2 a,L3.2 b,L4.1 a,L4.1 1×1,L4.1 b,L4.2 a,L4.2 b,FC},xticklabel style={rotate=65,anchor=east,font=\chunho},
+enlarge x limits=.04,ymajorgrids,grid style={gray!20},legend style={at={(.5,1.04)},anchor=south,legend columns=2,draw=none}]
+\addplot[fill=wt,draw=wt] coordinates {(1,1076669) (2,919533) (3,953963) (4,919507) (5,954556) (6,608877) (7,119705) (8,951088) (9,932973) (10,950974) (11,636002) (12,82470) (13,991701) (14,982120) (15,991779) (16,795157) (17,102403) (18,1298985) (19,1293033) (20,1298754) (21,70579)};
+\addplot[fill=mp,draw=mp] coordinates {(1,1076669) (2,693482) (3,501381) (4,466544) (5,728178) (6,496047) (7,119415) (8,724168) (9,706300) (10,724405) (11,522137) (12,93850) (13,518892) (14,509125) (15,762438) (16,794993) (17,101330) (18,1026897) (19,1020705) (20,1026847) (21,70872)};
+\legend{Dense,MAC30}
+\end{axis}
+\end{tikzpicture}
+\caption{Nhịp bận từng lớp, \code{random}. Đọc từ trái sang phải theo thứ tự chạy.}\label{fig:bars}
+\end{figure}
+
+\subsection{Phần còn lại của mỗi nhịp bận}
+Lấy tổng số nhịp trừ số nhịp phát nhân, Dense còn 2.163.724 nhịp và MAC30 còn 2.105.475 nhịp. Hai phần này chỉ chênh nhau 58.249 nhịp, nhỏ so với 4.187.904 nhịp phát nhân đã bỏ được. Có thể lần theo chênh lệch đó bằng cách trừ từng dòng trong bảng~\ref{tab:dem}.
+
+\begin{table}[H]\centering\small\caption{Nhịp của Dense trừ nhịp của MAC30, \code{random}.}
+\begin{tabularx}{\textwidth}{@{}lrY@{}}\toprule
+Thành phần & Hiệu nhịp & Giải thích dấu của hiệu\\ \midrule
+Trọng số & $+91.607$ & Bớt hàng, vẫn phải truyền chỉ số.\\
+Ảnh và nhánh tắt & $-20.140$ & Nhiều nhịp nạp nằm ngoài lúc nhân hơn.\\
+Chờ DDR & $-1.511$ & Phần chờ còn lộ ra tăng nhẹ.\\
+Khác & $-11.707$ & Gồm thời gian điều khiển và xả.\\ \midrule
+Tổng ngoài phát nhân & $+58.249$ & Mức giảm ròng của bốn dòng trên.\\ \bottomrule
+\end{tabularx}\end{table}
+
+Tổng cộng tiết kiệm $4.187.904+58.249=4.246.153$ nhịp. Chia cho 16.930.828 nhịp của Dense cho mức giảm 25,08\%. Vì hai mạng chạy cùng xung, đó cũng là tỉ lệ giảm thời gian. Phần ngoài phép nhân giảm ít khiến tỉ lệ này nhỏ hơn mức giảm riêng của dàn nhân, dù số nhịp tiết kiệm tuyệt đối lại lớn hơn.
+
+\section{Dung lượng trọng số qua DDR}
+Mỗi nhóm lọc nạp $D$ hàng một lần. Nếu có $G=\lceil F/P\rceil$ nhóm, số byte truyền cho lớp là $GD R$, với $R=64$ ở $N=4$ và $R=80$ ở $N<4$. Stem dùng $D=84$, $R=80$. FC có nhóm cuối đệm đến đủ 32 bộ lọc. Các số này tính cả chỉ số và phần đệm của gói, tách riêng khỏi hệ số đổi thang, ảnh và phản hồi giao thức.
+
+\begin{table}[H]\centering\small\caption{Số byte trọng số đọc cho một ảnh, tính theo định dạng gói.}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Lớp & Nhóm & Dense & MAC20 & MAC30\\ \midrule
+Stem & 2 & 13.440 & 13.440 & 13.440\\
+L1.1 a & 2 & 36.864 & 36.864 & 34.560\\
+L1.1 b & 2 & 36.864 & 34.560 & 23.040\\
+L1.2 a & 2 & 36.864 & 34.560 & 23.040\\
+L1.2 b & 2 & 36.864 & 34.560 & 34.560\\
+L2.1 a & 4 & 73.728 & 69.120 & 69.120\\
+L2.1 1×1 & 4 & 8.192 & 8.192 & 8.192\\
+L2.1 b & 4 & 147.456 & 138.240 & 138.240\\
+L2.2 a & 4 & 147.456 & 138.240 & 138.240\\
+L2.2 b & 4 & 147.456 & 138.240 & 138.240\\
+L3.1 a & 8 & 294.912 & 294.912 & 276.480\\
+L3.1 1×1 & 8 & 32.768 & 30.720 & 30.720\\
+L3.1 b & 8 & 589.824 & 552.960 & 368.640\\
+L3.2 a & 8 & 589.824 & 552.960 & 368.640\\
+L3.2 b & 8 & 589.824 & 552.960 & 552.960\\
+L4.1 a & 16 & 1.179.648 & 1.179.648 & 1.179.648\\
+L4.1 1×1 & 16 & 131.072 & 131.072 & 122.880\\
+L4.1 b & 16 & 2.359.296 & 2.211.840 & 2.211.840\\
+L4.2 a & 16 & 2.359.296 & 2.211.840 & 2.211.840\\
+L4.2 b & 16 & 2.359.296 & 2.211.840 & 2.211.840\\
+FC & 32 & 524.288 & 524.288 & 524.288\\
+\midrule Tổng &  & 11.695.232 & 11.101.056 & 10.680.448\\
+\bottomrule\end{tabular}\end{table}
+
+Khi chuyển từ 4:4 xuống 3:4, số hàng còn ba phần tư nhưng mỗi hàng dài hơn. Tỉ lệ byte còn lại là $(3\times80)/(4\times64)=93{,}75\%$. Với 2:4, tỉ lệ là $160/256=62{,}5\%$. Tính trên cả mạng, MAC30 giảm $1-10.680.448/11.695.232=8{,}68\%$ lượng trọng số truyền. Điều này giải thích vì sao việc giảm số lượt tính đem lại lợi ích lớn hơn việc giảm số byte đọc.
+
+Để kiểm bảng, với từng lớp lấy số nhịp nạp trọng số cộng số nhịp nhận đôi rồi nhân tám byte. Kết quả khớp công thức ở cả ba chế độ. Thời điểm trả dữ liệu khác nhau giữa các chế độ, còn số byte cần chuyển của mỗi lớp được xác định khi đóng gói.
+
+\section{Tài nguyên và định thời sau đi dây}
+Vivado tích hợp PS7, bộ đổi giao thức, lớp bọc và lõi trên \code{xc7z010clg400-1}. Bản khóa đạt định thời ngay trong lần đi dây duy nhất ở 125 MHz. Các số của lõi nằm trong số hệ thống, không cộng hai dòng với nhau.
+
+\begin{table}[H]\centering\small\caption{Tài nguyên PL sau đi dây ở 125 MHz.}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Phạm vi & LUT & FF & DSP & BRAM36\\ \midrule
+Lõi & 7.794 & 11.965 & 68 & 55\\
+Hệ thống & 8.221 & 12.535 & 68 & 55\\ \bottomrule
 \end{tabular}\end{table}
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[ybar,width=15.2cm,height=7cm,bar width=6.2pt,ymin=0,ymax=350000,xmin=-.7,xmax=19.7,xtick={0,...,19},xticklabels={{L1.1 a},{L1.1 b},{L1.2 a},{L1.2 b},{L2.1 a},{L2.1 b},{L2.1 1×1},{L2.2 a},{L2.2 b},{L3.1 a},{L3.1 b},{L3.1 1×1},{L3.2 a},{L3.2 b},{L4.1 a},{L4.1 b},{L4.1 1×1},{L4.2 a},{L4.2 b},{FC}},xticklabel style={rotate=60,anchor=east,font=\sffamily\chunho},ytick={0,100000,200000,300000},yticklabels={0,100.000,200.000,300.000},ylabel=cycle,ymajorgrids,grid style={gray!25},legend style={at={(0.01,1.02)},anchor=south west,draw=none,legend columns=2,font=\sffamily\chuhinh},area legend]
-\addplot[fill=wt!45,draw=wt] coordinates {(0,231843) (1,231843) (2,231843) (3,231843) (4,122923) (5,235774) (6,51238) (7,235774) (8,235774) (9,132367) (10,240001) (11,54219) (12,240001) (13,240001) (14,160678) (15,306905) (16,65961) (17,306905) (18,306905) (19,65301)};
-\addplot[fill=newe!55,draw=newe] coordinates {(0,174641) (1,119078) (2,119032) (3,175208) (4,122923) (5,176105) (6,51238) (7,176176) (8,176250) (9,132367) (10,120037) (11,54219) (12,120069) (13,171972) (14,160678) (15,192840) (16,65961) (17,199099) (18,193504) (19,65301)};
-\legend{chưa cắt\quad,mã 3223333223333}
-\end{axis}\end{tikzpicture}
-\caption{Cycle nạp trọng số và nhân của từng lớp. L3.1 b là lớp 3×3 thứ hai trong khối 1 của layer3. Các lớp có hai cột bằng nhau là lớp giữ 4:4 ở cả hai mạng.}
+\foreach \y/\name/\used/\cap/\lab in {2/LUT/8.221/17.600/{8.221 / 17.600},1/DSP/68/80/{68 / 80},0/BRAM36/55/60/{55 / 60}}{
+\node[anchor=east] at (-.15,\y+.3) {\name};
+\fill[cut] (0,\y) rectangle +(8,.6);
+\fill[wt] (0,\y) rectangle ({8*(\used/\cap)},\y+.6);
+\node[anchor=west] at (8.2,\y+.3) {\lab};}
+\end{tikzpicture}
+\caption{Phần tài nguyên đã dùng của cả hệ thống so với sức chứa trên chip.}
 \end{figure}
 
-Chia 1.814.073.344 phép nhân cho 5.321.531 cycle được trung bình 340,9 phép nhân mỗi cycle, bằng 66,6\% mức tối đa 512. Phần còn lại mất vào nạp dữ liệu, stem và hậu xử lý.
+BRAM36 là loại gần đầy nhất trong ba loại trên. Hai vùng kho trọng số đã dùng 36 và 9 khối. Điều này giải thích vì sao việc nạp trước phải tận dụng các ô trống trong vòng hàng ảnh.
 
-\muc{Lớp nào dùng tốt dàn nhân?} Bảng~\ref{tab:hieusuat} so số đo của từng lớp với hai mức tính tay. Cột đầu là số cycle nếu cả 512 bộ nhân lúc nào cũng có việc. Cột thứ hai là số cycle để đưa hết trọng số của lớp qua cổng 64 bit.
+\muc{Đường chậm nhất.} Đã nối 20.425 trên 20.425 đường. Phần dư thiết lập nhỏ nhất WNS là $+0{,}115$ ns, phần dư giữ nhỏ nhất WHS là $+0{,}015$ ns. Đường thiết lập chậm nhất đi từ \code{column\_reg[0]} tới chân \code{ADDRBWRADDR[14]} của \code{buffer\_reg\_1\_1} trong khối tính. Dữ liệu mất 6,883 ns, trong đó dây nối chiếm 48,92\%.
 
-\begin{table}[H]\centering\footnotesize\caption{Từng lớp của mạng chưa cắt: hai mức tối thiểu tính tay và số đo trên RTL, đơn vị cycle.}\label{tab:hieusuat}
-\begin{tabular}{@{}lrrrr@{}}\toprule
-& Nhân, 512 tích & Nạp, 8 trọng số & Đo được & Mức dùng\\
-& mỗi cycle & mỗi cycle & & dàn nhân\\ \midrule
-\addlinespace[2pt]
-L1.1 a & 225.792 & 4.608 & 231.843 & 97,4\%\\
-L1.1 b & 225.792 & 4.608 & 231.843 & 97,4\%\\
-L1.2 a & 225.792 & 4.608 & 231.843 & 97,4\%\\
-L1.2 b & 225.792 & 4.608 & 231.843 & 97,4\%\\
-\addlinespace[2pt]
-L2.1 a & 112.896 & 9.216 & 122.923 & 91,8\%\\
-L2.1 b & 225.792 & 18.432 & 235.774 & 95,8\%\\
-L2.1 1×1 & 12.544 & 1.024 & 51.238 & 24,5\%\\
-L2.2 a & 225.792 & 18.432 & 235.774 & 95,8\%\\
-L2.2 b & 225.792 & 18.432 & 235.774 & 95,8\%\\
-\addlinespace[2pt]
-L3.1 a & 112.896 & 36.864 & 132.367 & 85,3\%\\
-L3.1 b & 225.792 & 73.728 & 240.001 & 94,1\%\\
-L3.1 1×1 & 12.544 & 4.096 & 54.219 & 23,1\%\\
-L3.2 a & 225.792 & 73.728 & 240.001 & 94,1\%\\
-L3.2 b & 225.792 & 73.728 & 240.001 & 94,1\%\\
-\addlinespace[2pt]
-L4.1 a & 112.896 & 147.456 & 160.678 & 70,3\%\\
-L4.1 b & 225.792 & 294.912 & 306.905 & 73,6\%\\
-L4.1 1×1 & 12.544 & 16.384 & 65.961 & 19,0\%\\
-L4.2 a & 225.792 & 294.912 & 306.905 & 73,6\%\\
-L4.2 b & 225.792 & 294.912 & 306.905 & 73,6\%\\
-\addlinespace[2pt]
-FC & 1.000 & 64.000 & 65.301 & 1,5\%\\
-\midrule Tổng & 3.312.616 & 1.458.688 & 3.928.099 & 84,3\%\\ \bottomrule
-\end{tabular}\end{table}
+\muc{Giới hạn.} Kiểm tra sau đi dây còn cảnh báo DPIP-1 và DPOP-2. Khi kiểm sơ đồ hệ thống, các cảnh báo PSU-1 đến PSU-4 liên quan đến trễ âm giữa tín hiệu chốt dữ liệu DDR và xung trong cấu hình bo. Giữ nguyên cấu hình của Digilent. Định thời của PL đạt yêu cầu chưa xác nhận việc khởi tạo DDR thật.
 
-\begin{itemize}[leftmargin=*]
-\item \textbf{layer1 tới layer3.} Lớp 3×3 stride 1 dùng 94\% tới 97\% dàn nhân. Mỗi trọng số được dùng lại cho nhiều điểm ảnh, nên việc nạp chiếm ít thời gian.
-\item \textbf{layer4.} Bảng chỉ còn 7×7, mỗi trọng số được dùng 49 lần, mà lớp 3×3 có tới 2.359.296 trọng số. Riêng nạp đã cần 294.912 cycle, lâu hơn thời gian nhân. Dàn nhân phải chờ, nên mức dùng còn 73,6\%.
-\item \textbf{Lớp FC.} Mỗi trọng số chỉ dùng một lần. Gần như toàn bộ thời gian là nạp.
-\item \textbf{Lớp 1×1.} Mỗi điểm ảnh ra chỉ cần một vị trí kernel, nên việc cất tổng riêng lâu hơn việc nhân. Ở L2.1, $28\times28\times128=100.352$ tổng được ghi hai số mỗi cycle, đã mất 50.176 cycle. Ba lớp này chiếm ít phép nhân nên ảnh hưởng nhỏ tới cả mạng.
-\end{itemize}
-Bảng này cũng giải thích vì sao cắt tỉa có lợi hai lần. Bớt trọng số làm giảm cả số lượt nhân ở các lớp đầu lẫn số word phải nạp ở các lớp cuối.
+\section{Ước tính công suất bằng Vivado}
+Hoạt động đóng mở của mạch ảnh hưởng tới công suất động. Để đưa hoạt động của lõi vào mô hình sau đi dây, trình mô phỏng ghi thời gian ở từng mức logic và số lần đổi mức vào tệp SAIF. Vivado ghép tên tín hiệu trong tệp với thiết kế đã đi dây rồi chạy phân tích công suất~\cite{ug907}.
 
-\section{Tài nguyên, timing và công suất}
-\begin{table}[H]\centering\small\caption{Sau đi dây bằng Vivado 2025.2, lõi đứng riêng. Lượt ngày 18/12/2026 và lượt đi dây lại từ kho mã ngày 25/12/2026 cho cùng số.}\label{tab:taynguyen}
+\muc{Cửa sổ quan sát.} Với ảnh 0 ở \code{random}, từ đầu mỗi lớp lấy 128 nhịp bận đầu của mỗi đoạn 4.093 nhịp. Trong một nhịp lấy hai mẫu cách nhau 4 ns. Các cửa sổ ghép lại có thể tạo chuyển mức tại biên. Khi ghi SAIF, bỏ qua mảng có trên 32 phần tử.
+
+\begin{table}[H]\centering\small\caption{Phạm vi mẫu hoạt động của lõi trong mô phỏng \code{random}.}
 \begin{tabular}{@{}lrrr@{}}\toprule
-& Dùng & Chip có & Tỉ lệ\\ \midrule
-LUT & 26.393 & 230.400 & 11,46\%\\ FF & 19.223 & 460.800 & 4,17\%\\ DSP & 270 & 1.728 & 15,63\%\\ BRAM36 & 79 & 312 & 25,32\%\\ URAM & 38 & 96 & 39,58\%\\ \midrule
-Chu kỳ clock & \multicolumn{3}{r}{6,667 ns (150 MHz)}\\ WNS, WHS & \multicolumn{3}{r}{$+0{,}091$ ns, $+0{,}009$ ns}\\ Đường dây lỗi & \multicolumn{3}{r}{0 trên 68.485}\\ \bottomrule
+Mạng & Nhịp được lấy mẫu & Tên có SAIF & Tên có đổi mức\\ \midrule
+Dense & 531.022 & 16.230 & 15.554\\
+MAC20 & 437.888 & 16.230 & 15.249\\
+MAC30 & 397.824 & 16.230 & 15.253\\ \bottomrule
 \end{tabular}\end{table}
 
-Trong 270 DSP, 256 nằm ở dàn nhân. 14 DSP còn lại dùng cho hậu xử lý, đổi thang ở stem và điểm số cuối.
+SAIF chỉ phủ 16.230 trong 61.278 tên tín hiệu lõi, tức 26,49\%. Một dây có thể có nhiều tên ở các cấp khác nhau. Số tên có SAIF gồm cả các tín hiệu giữ nguyên mức trong cửa sổ quan sát. Trên toàn hệ thống, lệnh đọc SAIF khớp 8.177 trong 33.263 đường. Hai cách thống kê dùng hai mẫu số khác nhau.
 
-\muc{Công suất.} Số lần đổi mức của từng đường dây được ghi lại khi RTL chạy trọn một ảnh, đổi về clock 150 MHz, rồi đưa vào Vivado~\cite{ug907} cùng bản mạch đã đi dây. Vivado gán được số ghi cho 40.287 trên 78.024 đường dây, phần còn lại do Vivado suy ra.
-\begin{table}[H]\centering\small\caption{Công suất ước tính của riêng lõi, theo hoạt động ghi được khi chạy một ảnh.}\label{tab:congsuat}
+\begin{table}[H]\centering\small\caption{Công suất trên chip do Vivado ước tính ở \code{random}, đơn vị W.}
+\begin{tabular}{@{}lrrrrl@{}}\toprule
+Mạng & PS7 & PL động & Tĩnh & Tổng & Tin cậy\\ \midrule
+Dense & 1,567 & 0,351 & 0,134 & 2,052 & High\\
+MAC20 & 1,567 & 0,349 & 0,134 & 2,050 & High\\
+MAC30 & 1,567 & 0,350 & 0,134 & 2,051 & High\\ \bottomrule
+\end{tabular}\end{table}
+
+PS7 dùng mô hình của Vivado. Phần PL động bằng công suất động toàn chip trừ PS7. Mức \emph{High} là đánh giá của công cụ. Với độ phủ SAIF hạn chế và chưa có số đo trên bo, chênh lệch nhỏ giữa ba hàng chưa đủ để kết luận mạng nào tiêu thụ ít điện hơn.
+
+\section{So với các bộ tăng tốc và bộ xử lý}
+\begin{table}[H]\centering\small\caption{ResNet-18 từng ảnh. ZYBO là mô phỏng RTL \code{random}, hai dòng cuối đo trên bo.}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{}}\toprule
+Thiết kế & Cách đánh giá & MHz & LUT & DSP & Ảnh/s & Top-1 (\%)\\ \midrule
+ZYBO Dense & Mô phỏng & 125 & 8.221 & 68 & 7,38 & 69,250\\
+ZYBO MAC20 & Mô phỏng & 125 & 8.221 & 68 & 8,95 & 69,496\\
+ZYBO MAC30 & Mô phỏng & 125 & 8.221 & 68 & 9,85 & 69,254\\
+DPU B4096 & Đo ZCU104 & 300 & 52.681 & 562 & 189,7 & 66,99\\
+FILM-QNN & Đo ZCU102 & 150 & 180.100 & 2.092 & 214,8 & 70,47\\ \bottomrule
+\end{tabular}\end{table}
+
+DPU dùng số tốc độ một luồng trên bo hai nhân của bản 1.4.1~\cite{vitis}. Tài nguyên là của một nhân theo tài liệu phiên bản 3.4~\cite{pg338}. FILM-QNN dùng độ rộng hỗn hợp, 95\% ở 4 bit và 5\% ở 8 bit~\cite{film}. ZYBO và DPU dùng 8 bit. Các mạng có cách huấn luyện khác nhau. Cột Top-1 của ZYBO lấy từ phần mềm số nguyên trên 50.000 ảnh.
+
+Ngay cả khi chỉ tính thời gian lõi, ZYBO chậm hơn hai thiết kế trên bo lớn. Số DSP ít hơn giới hạn số bộ nhân chạy song song. Dung lượng nhớ nhỏ buộc lõi nạp lại dữ liệu và ghi kết quả từng lớp ra DDR. Tần số của cả hai thiết kế đối chiếu cũng cao hơn.
+
+\begin{table}[H]\centering\small\caption{Thời gian xử lý từng ảnh. CPU và GPU đo bằng PyTorch, ZYBO mô phỏng với DDR \code{random}.}
+\begin{tabular}{@{}lllr@{}}\toprule
+Thiết bị & Kiểu & Cách đánh giá & ms/ảnh\\ \midrule
+Xeon E5-2680 v4, 1 luồng & FP32 & Trung vị 200 lượt & 61,160\\
+Xeon E5-2680 v4, 14 luồng & FP32 & Trung vị 200 lượt & 9,570\\
+Tesla T4 & FP32 & Trung vị 2.000 lượt & 2,482\\
+ZYBO MAC30 & INT8 & Mô phỏng lõi & 101,477\\ \bottomrule
+\end{tabular}\end{table}
+
+Phép đo FP32 dùng mạng tham chiếu. Thử nghiệm mặt nạ ở chương~\ref{ch:cattia} có thêm thao tác khi chạy mạng cắt tỉa. Hai phép thử phục vụ hai câu hỏi khác nhau. Các số CPU và GPU ở đây lấy từ \code{results/ket\_qua.json}. Chúng đều thấp hơn thời gian lõi ZYBO với \code{random}.
+
+\section{Đối chiếu với lõi trên chip lớn}\label{sec:cu}
+Lõi trước trong \code{rtl/} nhắm tới XCZU7EV. Lõi này đi dây riêng ở 150 MHz và thực hiện tối đa 512 tích mỗi nhịp. Đầu vào 64 bit luôn có dữ liệu. Mô phỏng tính từ lúc nhận từ dữ liệu đầu tiên đến điểm thứ 1.000. ZYBO dùng khoảng bận từng lớp với DDR \code{random} như đã mô tả ở đầu chương.
+
+\begin{table}[H]\centering\small\caption{Hai cấu hình mô phỏng RTL trên cùng mạng MAC30.}
 \begin{tabular}{@{}lrr@{}}\toprule
-& Chưa cắt & MAC30\\ \midrule
-DSP & 0,198 W & 0,149 W\\ BRAM và URAM & 0,113 W & 0,156 W\\ LUT, thanh ghi và clock & 0,135 W & 0,142 W\\ Đường dây & 0,263 W & 0,261 W\\ Phần tĩnh & 0,599 W & 0,599 W\\ \midrule
-Tổng & 1,309 W & 1,307 W\\
-Thời gian một ảnh & 35,477 ms & 27,245 ms\\ Năng lượng một ảnh & 46,4 mJ & 35,6 mJ\\ \bottomrule
+Đại lượng & ZYBO, \code{random} & XCZU7EV, luồng liên tục\\ \midrule
+Tần số (MHz) & 125 & 150\\
+Tích tối đa mỗi nhịp & 128 & 512\\
+Nhịp & 12.684.675 & 4.086.806\\
+Thời gian (ms) & 101,477 & 27,245\\
+DSP & 68 & 270\\
+BRAM36 & 55 & 79\\
+URAM & 0 & 38\\ \bottomrule
 \end{tabular}\end{table}
 
-Khi cắt tỉa, DSP tốn ít hơn vì bớt phép nhân, còn bộ nhớ tốn nhiều hơn, nên công suất gần như không đổi. Năng lượng cho một ảnh giảm 23,3\% vì mạch chạy xong sớm hơn. Đây là số ước tính, chưa gồm bộ nhớ ngoài, phần ARM và các mạch khác trên bo. Nếu dùng hệ số chuyển mạch mặc định 12,5\% như lượt đầu thì Vivado cho 1,178 W, thấp hơn khoảng 10\%.
+ZYBO chậm hơn vì có ít làn nhân hơn, chạy ở xung thấp hơn và phải chuyển dữ liệu trung gian qua DDR. Lõi trước có đủ bộ nhớ trong chip để giữ bản đồ đặc trưng. Hai phép thử còn khác nhau về ranh giới tính giờ và cách cấp dữ liệu, nên không thể dùng tỉ số thời gian để định lượng riêng tác động của bộ nhớ.
 
-\section{So với điểm xuất phát}
-Ở cùng 100 MHz, cùng mạng chưa cắt và cùng chip (bảng~\ref{tab:openeye}), lõi mới với 512 tích cần 6.787.360 cycle so với 131.346.480 cycle của cấu hình OpenEye, ít hơn 19,35 lần. Nó dùng ít LUT, BRAM và URAM hơn, đổi lại nhiều DSP hơn. Các tối ưu 4 tới 8, cùng việc ghi đôi ở lớp 1×1 của layer2, đưa tiếp xuống 5.321.531 cycle.
+Số của lõi trước lấy từ \code{results/ket\_qua.json}. Lõi này kế thừa khối \code{af\_cluster.v} của OpenEye~\cite{openeye}. Đường dữ liệu và cách lưu tổng riêng khác với thiết kế ZYBO. Mọi bảng tài nguyên của ZYBO ở chương này dùng hệ thống tích hợp hoặc ghi rõ phạm vi riêng của lõi.
 
-\section{So với các bộ tăng tốc khác}
-DPU là bộ tăng tốc CNN của AMD, có số đo ResNet-18 trên bo ZCU104, tức cùng chip với đồ án. FILM-QNN~\cite{film} là một công trình nghiên cứu chạy trên bo ZCU102 lớn hơn.
-\begin{table}[H]\centering\small\caption{ResNet-18, ảnh 224×224. Số của DPU lấy từ~\cite{vitis,pg338}, số của FILM-QNN lấy từ bảng 6 của~\cite{film}.}\label{tab:sosanh}
-\begin{tabular}{@{}lrrrr@{}}\toprule
-& Đồ án, & Đồ án, & AMD DPU & FILM-QNN\\
-& chưa cắt & MAC30 & B4096 & \\ \midrule
-Bo hoặc chip & XCZU7EV & XCZU7EV & ZCU104 & ZCU102\\
-Cách đo tốc độ & mô phỏng & mô phỏng & trên bo & trên bo\\
-Số bit của trọng số & 8 & 8 & 8 & 95\% 4, 5\% 8\\
-Clock & 150 MHz & 150 MHz & 300 MHz & 150 MHz\\
-Phép nhân tối đa mỗi cycle & 512 & 512 & 2.048 & không nêu\\ \midrule
-LUT & 26.393 & 26.393 & 52.681 & 180.100\\
-DSP & 270 & 270 & 562 & 2.092\\
-BRAM / URAM & 79 / 38 & 79 / 38 & 2 / 68 & 440,5 / không nêu\\ \midrule
-Thời gian một ảnh & 35,477 ms & 27,245 ms & 5,27 ms & không nêu\\
-Ảnh mỗi giây & 28,2 & 36,7 & 189,7 & 214,8\\
-Ảnh mỗi giây trên một DSP & 0,104 & 0,136 & 0,338 & 0,103\\
-Top-1 & 69,250\% & 69,254\% & 66,99\% & 70,47\%\\ \bottomrule
-\end{tabular}\end{table}
-Khi đọc bảng cần nhớ ba điều:
-\begin{itemize}[leftmargin=*]
-\item Số của đồ án là mô phỏng với cổng vào luôn có dữ liệu. Số của DPU đo trên bo, tính cả bộ nhớ ngoài và phần mềm. Vì vậy bảng này không đủ để nói lõi nào dùng tài nguyên hiệu quả hơn.
-\item Tài nguyên của DPU là của một nhân, theo tài liệu bản 3.4. Tốc độ đo với một luồng phần mềm trên bo có hai nhân, dùng DPU bản 1.4.1. Khi chạy nhiều luồng, AMD công bố 409,7 ảnh mỗi giây.
-\item Ba bên dùng các bản ResNet-18 huấn luyện khác nhau, nên Top-1 không so trực tiếp được.
-\end{itemize}
+\section{Chuẩn bị chạy trên bo}
+\muc{Bộ thẻ.} Tệp \code{BOOT.BIN} ghép chương trình nạp đầu tiên (FSBL), bitstream và ứng dụng ARM theo thứ tự đó~\cite{fsbl}. Đã kiểm bảy phân vùng khởi động và đọc lại 37 tệp qua ảnh đĩa FAT32. Phép kiểm này xác nhận nội dung đóng gói. Chưa chạy BootROM, FSBL hoặc ứng dụng trên bo.
 
-\muc{Vì sao DPU nhanh hơn.} DPU làm tối đa $8\times16\times16=2.048$ phép nhân mỗi cycle ở 300 MHz, bằng 614,4 tỉ phép nhân mỗi giây. Lõi của đồ án làm 512 phép nhân mỗi cycle ở 150 MHz, bằng 76,8 tỉ, ít hơn 8 lần. DPU nhanh hơn 6,7 lần so với mạng chưa cắt và 5,2 lần so với MAC30. Như vậy khoảng cách chủ yếu đến từ quy mô mạch và clock. Muốn thu hẹp nó phải chia lại đường tính để tăng clock, hoặc thêm bộ nhân cùng với một cổng nạp rộng hơn.
+\begin{enumerate}[leftmargin=*]
+\item Chép nội dung thư mục \code{sd/} vào gốc phân vùng FAT32. Kiểm tra có \code{BOOT.BIN}, \code{DENSE/}, \code{MAC20/}, \code{MAC30/} và \code{IMG3/}. Bỏ \code{INPUT.BIN} khỏi thẻ khi chạy tự kiểm.
+\item Tắt nguồn, cắm thẻ ở J4, chọn SD trên JP5 và để JP6 hở theo tài liệu ZYBO~\cite{zybo}. Nối cáp dữ liệu tại J11, mở UART ở 115200 baud, 8 bit dữ liệu, không kiểm tra chẵn lẻ, một bit dừng.
+\item Bật nguồn, lưu toàn bộ thông báo. Đối chiếu đúng cấu hình, sau đó kiểm ba mạng trên ảnh 0 và ảnh 3. Mỗi lượt cần đủ 21 dòng lớp, kết quả ảnh, năm lớp đứng đầu và thông báo tự kiểm.
+\end{enumerate}
 
-Đồ án không nhằm vượt một sản phẩm thương mại. Phép so chính của đồ án là trên \emph{cùng một mạch}: cắt tỉa N:4 theo từng lớp bớt 23,20\% số cycle, Top-1 gần như giữ nguyên.
+\begin{tcolorbox}[colback=cut,colframe=soft!50,title={Các dòng mong đợi, chưa thu trên bo},coltitle=ink,fonttitle=\bfseries]
+\ttfamily\chunho
+ZYBO B R18 P=32 DEPTH=2304 FCLK=125MHz\\
+SD0 OK\\
+BEGIN net=DENSE image=0\\
+SELFTEST PASS layers=21 bytes=1885600 gap=512 scores=1000\\
+ALL PASS runs=6\\
+READY press R to repeat
+\end{tcolorbox}
 
-\section{So với CPU và GPU}
-\begin{table}[H]\centering\small\caption{Thời gian chạy ResNet-18, mỗi lần một ảnh. Số của CPU và GPU là trung vị của 200 và 2.000 lượt đo.}\label{tab:cpu}
-\begin{tabular}{@{}llr@{}}\toprule
-Nơi chạy & Kiểu số & Một ảnh\\ \midrule
-Đồ án, 150 MHz, mô phỏng, chưa cắt & INT8 & 35,477 ms\\ Đồ án, 150 MHz, mô phỏng, MAC30 & INT8 & 27,245 ms\\
-CPU Intel Xeon E5-2680 v4, 1 luồng & FP32 & 61,2 ms\\ CPU Intel Xeon E5-2680 v4, 14 luồng & FP32 & 9,57 ms\\
-GPU NVIDIA Tesla T4 & FP32 & 2,48 ms\\ \bottomrule
-\end{tabular}\end{table}
-CPU và GPU chạy bằng PyTorch~\cite{pytorch} 2.16.0 và 2.14.1. Lõi nhanh hơn một luồng CPU 2,2 lần với MAC30, nhưng chậm hơn 14 luồng CPU 2,8 lần và chậm hơn GPU 11 lần. Bù lại, công suất ước tính của lõi là 1,3 W, còn GPU đo được 49,1 W khi chạy liên tục từng ảnh ở FP16. Hai số công suất này khác phạm vi: số của GPU là cả card, số của lõi chưa gồm bộ nhớ ngoài và phần ARM. Vì vậy đồ án không tính tỉ lệ năng lượng giữa hai bên.
+\muc{Cách đọc kết quả.} Trường \code{core\_cycles} đếm nhịp bận. Trường \code{arm\_us} loại đoạn chờ lõi. Trường \code{total\_us} của ảnh gồm chuẩn bị bộ nhớ, chạy các lớp, GAP và tính điểm. Thời gian đọc tệp mạng ghi riêng ở \code{sd\_us}. Việc in và so đáp án nằm ngoài tổng thời gian. Khi có sai khác, cần giữ dòng lỗi đầu tiên cùng tên lớp và địa chỉ. Các trường này chưa có giá trị đo trên bo.
+
+\subsection{Đối chiếu khi khởi động lần đầu}
+Trước khi dùng số nhịp, cần kiểm đúng bộ dữ liệu và đúng mạch. Dòng cấu hình phải trùng số bộ lọc song song, độ sâu kho và tần số đã dùng để tạo bộ thẻ. Sau đó, hai ảnh mẫu cho phép kiểm cả đường đọc tệp lẫn thứ tự thực thi lớp. Theo đáp án số nguyên, ba mạng cùng chọn lớp 91 cho ảnh 0 và lớp 218 cho ảnh 3. Nếu chỉ kiểm hai chỉ số này, một sai lệch nhỏ ở điểm cuối vẫn có thể lọt qua. Vì thế phần tự kiểm còn so đầu ra từng lớp, GAP và toàn bộ điểm.
+
+\begin{table}[H]\centering\small\caption{Cách khoanh vùng lỗi theo dòng cuối cùng trên UART.}
+\begin{tabularx}{\textwidth}{@{}lY@{}}\toprule
+Dấu hiệu & Phần cần kiểm trước\\ \midrule
+Có FSBL, thiếu ZYBO & Ghi lại trạng thái nạp cấu hình và dòng cuối của chương trình khởi động.\\
+\code{ERROR mount} & Kiểm hệ tệp FAT32, vị trí thư mục và tên tệp mạng.\\
+Sai cấu hình & Đối chiếu bộ mô tả, $P$ và độ sâu với bitstream.\\
+\code{MISMATCH} & Giữ tên lớp đầu tiên sai, vị trí byte, giá trị đọc được và đáp án.\\ \bottomrule
+\end{tabularx}\end{table}
+
+Khi cả sáu lượt tự kiểm đều đạt mới chuyển sang đường ảnh tùy chọn. Ở đường này, tệp \code{INPUT.BIN} thay vùng ảnh đầu vào, còn trọng số và mô tả lớp giữ nguyên. Do ảnh mới không kèm đáp án, thông báo hoàn tất chỉ xác nhận chương trình đã chạy hết các lớp.

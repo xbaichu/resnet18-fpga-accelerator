@@ -103,7 +103,7 @@ sha256sum -c locked.sha
 ## Sinh lại tài liệu
 
 Tại gốc kho có thư mục tài liệu hiện tại, dùng Python 3.11 trở lên.
-Chỉ `docs/KET_QUA.json` cấp dữ liệu cho các bảng. SHA trong trường
+Chỉ [zybo/docs/KET_QUA.json](KET_QUA.json) cấp dữ liệu cho các bảng. SHA trong trường
 `source_sha256` nhận dạng tệp trong archive, gồm cả tài liệu tại thời
 điểm khóa. Các script quan sát và tạo bảng được ghi riêng.
 

@@ -199,7 +199,7 @@ Khi chạy bằng PyTorch trên GPU Tesla T4, mạng đã cắt không nhanh hơ
 \section{Đổi sang INT8}\label{sec:int8}
 Mạch tính bằng số nguyên 8 bit, nên ba mạng chưa cắt, MAC20 và MAC30 được đổi sang INT8. Trọng số không huấn luyện lại. Các thang đo của activation được chọn bằng 1.024 ảnh của tập huấn luyện: 512 ảnh để đo biên độ, 512 ảnh khác để chọn một trong ba hệ số 0,5, 0,75 và 1. Hệ số được khóa trước khi chấm trên tập kiểm tra.
 
-\begin{table}[H]\centering\small\caption{Top-1 trên 50.000 ảnh trước và sau khi đổi sang INT8.}\label{tab:int8}
+\begin{table}[H]\centering\small\caption{Top-1 phần mềm trên 50.000 ảnh. Cột INT8 dùng phần mềm số nguyên.}\label{tab:int8}
 \begin{tabular}{@{}lrrrc@{}}\toprule
 & Số thực 32 bit & INT8 & Thay đổi & Hệ số\\ \midrule
 Chưa cắt & 69,754\% & 69,250\% & $-0{,}504$ & 0,75\\

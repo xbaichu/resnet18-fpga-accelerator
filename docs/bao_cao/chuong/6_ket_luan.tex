@@ -1,37 +1,12 @@
-\chapter{Kết luận}\label{ch:ketluan}
-\section{Đã đạt được}
-\begin{itemize}[leftmargin=*]
-\item Một cách chọn N cho từng lớp dựa trên ý tưởng của DominoSearch: đo độ nhạy của từng lớp rồi cắt dần. Bản MAC20 bớt 20,00\% phép nhân, Top-1 số thực giảm 0,094 điểm. Bản MAC30 bớt 30,48\% phép nhân, Top-1 giảm 0,334 điểm.
-\item Một lõi SystemVerilog chạy trọn ResNet-18 INT8. Mọi giá trị trung gian khớp với đáp án phần mềm trên mười ảnh ImageNet với cả ba mạng.
-\item Mạch khai thác được cắt tỉa N:4 với N khác nhau giữa các lớp. MAC30 giảm 23,20\% cycle, từ 35,477 ms xuống 27,245 ms một ảnh, Top-1 là 69,254\% so với 69,250\%.
-\item Lõi đạt timing 150 MHz sau đi dây và dùng 270 DSP, 79 BRAM36, 38 URAM. Công suất ước tính là 1,31 W, tương ứng 46,4 mJ một ảnh khi chưa cắt và 35,6 mJ với MAC30.
-\item Chín tối ưu có số đo riêng, kèm phần phải đánh đổi.
-\end{itemize}
+\chapter{Kết luận}
+\section{Kết quả chính}
+Đồ án chuyển lựa chọn N theo từng lớp của DominoSearch thành số lượt phát việc của lõi ResNet-18 trên ZYBO. Ba mạng dùng chung cấu hình phần cứng. Lớp đầu ghép cột để sử dụng cả hai nhóm kênh. Các lớp tiếp theo bỏ lượt bị cắt. Bộ đệm vòng và hai cổng HP giúp giảm phần thời gian dành cho chuyển dữ liệu.
 
-\section{Đối chiếu với mục tiêu}
-\begin{table}[H]\centering\small\caption{Mục tiêu đặt ra ở chương~\ref{ch:gioithieu} và kết quả.}
-\begin{tabularx}{\textwidth}{@{}Y Y l@{}}\toprule
-Mục tiêu & Kết quả & Xem\\ \midrule
-Cắt tỉa ResNet-18, mỗi lớp một N & Bớt 20,00\% và 30,48\% phép nhân, Top-1 giảm 0,094 và 0,334 điểm & Bảng~\ref{tab:cattia}\\
-Lõi chạy trọn ResNet-18 INT8 & Chạy từ ảnh tới 1.000 điểm số & Chương~\ref{ch:kientruc}\\
-Khai thác được cắt tỉa N:4 & Bớt 23,20\% cycle với MAC30 & Bảng~\ref{tab:kq}\\
-Kiểm mọi giá trị trung gian & 30 lượt với mười ảnh và ba mạng đều khớp & Bảng~\ref{tab:muoi}\\
-Đạt 150 MHz sau đi dây & WNS $+0{,}091$ ns & Bảng~\ref{tab:taynguyen}\\ \bottomrule
-\end{tabularx}\end{table}
+Với ảnh 0 và DDR \code{random}, trên cùng hệ thống 125 MHz, thời gian lõi quy từ nhịp mô phỏng RTL là 135,447 ms ở Dense, 111,730 ms ở MAC20 và 101,477 ms ở MAC30. Riêng với MAC30, các bước tối ưu phần cứng đã đưa thời gian từ 174,601 ms ở mốc gốc \code{random} xuống 101,477 ms. Bước tăng xung góp phần vào mức giảm này dù số nhịp giữ nguyên.
 
-\section{Hạn chế}
-\begin{itemize}[leftmargin=*]
-\item Chưa chạy trên bo mạch. Mô phỏng giả định cổng vào luôn có dữ liệu, nên thời gian thật có thể dài hơn khi nối với bộ nhớ ngoài.
-\item Cách chọn N theo độ nhạy chưa được so với cắt đều trong cùng điều kiện huấn luyện, nên chưa biết riêng cách chọn N đóng góp bao nhiêu.
-\item Công suất là số ước tính của Vivado từ hoạt động ghi khi mô phỏng, chỉ gồm phần lõi.
-\item Chương trình trong mạch viết riêng cho ResNet-18 với ảnh 224×224.
-\item Lớp 1×1 đã cắt chỉ được lợi ở phần nạp, chưa bỏ được lượt tính. Đường 2:4 chỉ có ở layer1 và layer3.
-\end{itemize}
+Trong ba mạng, MAC30 có thời gian lõi ngắn nhất còn MAC20 có Top-1 cao nhất trên 50.000 ảnh chấm bằng phần mềm số nguyên. Mười ảnh kiểm riêng cho mỗi mạng đều khớp đáp án. Hệ thống tích hợp đạt định thời sau đi dây và đã có bộ thẻ khởi động.
 
-\section{Hướng phát triển}
-\begin{itemize}[leftmargin=*]
-\item Nối lõi với DDR và DMA trên bo ZCU104, viết phần mềm trên ARM, rồi đo thời gian và công suất thật.
-\item Huấn luyện bản cắt đều và bản cắt từng bước với cùng số epoch và cùng tốc độ học để so công bằng.
-\item Tạo bảng lệnh tự động để chạy được mạng khác cùng họ.
-\item Bỏ lượt tính cho cả lớp 1×1 đã cắt.
-\end{itemize}
+\section{Hạn chế và bước tiếp theo}
+Thời gian lõi chưa bao gồm ARM, GAP, tính điểm cuối, đọc thẻ hay UART. Mô hình DDR chưa được hiệu chuẩn. Công suất do Vivado ước tính với SAIF chỉ phủ 26,49\% tên tín hiệu lõi. Chưa có kết quả chạy trên bo.
+
+Bước tiếp theo là khởi động bằng bộ thẻ đã chuẩn bị, kiểm từng lớp trước khi dùng số thời gian. Cần đối chiếu bộ đếm nhịp với mô phỏng, tách phần ARM và đọc thẻ, sau đó điều chỉnh mô hình DDR theo độ trễ thực tế. Phép đo công suất cần ghi rõ phạm vi cấp nguồn để phân biệt công suất toàn bo với ước tính trên chip.

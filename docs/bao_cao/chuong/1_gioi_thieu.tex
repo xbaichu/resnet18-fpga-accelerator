@@ -1,61 +1,58 @@
 \chapter{Giới thiệu}\label{ch:gioithieu}
 \section{Bài toán}
-Mạng nơ-ron tích chập (CNN)~\cite{lecun} nhận ảnh rất tốt nhưng tốn nhiều phép tính~\cite{sze}. ResNet-18, một mạng cỡ nhỏ, vẫn cần 1,81 tỉ phép nhân cho một ảnh. FPGA cho phép dựng một mạch riêng cho đúng công việc này, với hàng trăm bộ nhân chạy cùng lúc.
+Một ảnh màu 224×224 đi qua ResNet-18 cần hơn một tỉ phép nhân. Với mạng nơ-ron tích chập (CNN)~\cite{lecun}, một trọng số có thể được dùng ở nhiều điểm ảnh~\cite{resnet,sze}. Bỏ một trọng số ở lớp có bản đồ đặc trưng lớn vì thế có thể tiết kiệm nhiều lượt tính hơn bỏ một trọng số ở lớp cuối. Tuy nhiên, mỗi lớp lại chịu sai số khác nhau.
 
-Có nhiều bộ nhân chưa đủ. Dữ liệu phải tới kịp từng bộ nhân, kết quả phải được cất kịp, và các phép tính thừa phải được bỏ thật sự chứ không chỉ gán bằng 0. Đồ án này xoay quanh ba việc đó.
+DominoSearch~\cite{domino} cho phép mỗi lớp giữ một số lượng trọng số khác nhau trong từng nhóm. Đồ án đặt hai câu hỏi. Làm sao chọn mức cắt cho từng lớp của ResNet-18 mà vẫn giữ độ chính xác sau lượng tử hóa? Khi đưa lên một bo nhỏ, bao nhiêu lượt tính thực sự biến mất và bao nhiêu thời gian vẫn dành cho chuyển dữ liệu?
 
-\textbf{Vì sao cần cả cắt tỉa lẫn mạch riêng.} Một mạng đã huấn luyện có nhiều trọng số gần 0. Bỏ chúng đi thì số phép nhân giảm mà độ chính xác giảm rất ít. DominoSearch~\cite{domino} đi xa hơn một bước: mỗi lớp được cắt một mức khác nhau, tùy lớp đó chịu được tới đâu. Tuy nhiên, phần mềm trên CPU hay GPU thường vẫn nhân đủ, kể cả với số 0. Số phép nhân bớt được chỉ thành thời gian bớt được khi mạch hiểu mẫu cắt và bỏ qua đúng chỗ. Vì vậy đồ án làm cả hai phần: cắt tỉa mạng và thiết kế mạch chạy mạng đã cắt.
+\section{Vì sao chọn ZYBO}
+Bo ZYBO phiên bản B dùng chip \code{xc7z010clg400-1}~\cite{zybo,preset}. Phần logic có 17.600 bảng tra (LUT), 80 khối số học chuyên dụng (DSP) và 60 khối nhớ BRAM36. Chip không có bộ nhớ UltraRAM (URAM). Riêng các trọng số của mạng chưa cắt đã vượt sức chứa của bộ nhớ trong chip, ngay cả khi mỗi trọng số chỉ chiếm một byte.
 
-\textbf{Vì sao chọn ResNet-18.} Mạng này đủ nhỏ để chứa hết dữ liệu trung gian trong bộ nhớ của một chip FPGA cỡ vừa. Nó cũng có đủ các thành phần thường gặp: lớp 3×3, lớp 1×1, nhánh tắt, chuẩn hóa và lấy trung bình. Nhiều công trình khác cũng dùng ResNet-18, nên có số liệu để đối chiếu.
+Thiết kế giữ trong chip một nhóm bộ lọc và vài hàng ảnh. Trọng số, đầu ra từng lớp và dữ liệu cần giữ cho nhánh tắt nằm trong bộ nhớ ngoài DDR. Khi nhóm bộ lọc thay đổi, lõi có thể phải đọc lại cùng một hàng ảnh. Vì vậy tốc độ đọc từ DDR và cách giữ lại dữ liệu cũ cùng quyết định thời gian chạy.
 
-\section{Mục tiêu}
-\begin{itemize}[leftmargin=*]
-\item Cắt tỉa ResNet-18 theo mẫu N:4, dựa trên ý tưởng của DominoSearch: mỗi lớp một N, bớt được nhiều phép nhân mà độ chính xác giảm ít.
-\item Thiết kế bằng SystemVerilog một lõi chạy trọn ResNet-18 INT8, từ ảnh tới điểm số cuối.
-\item Khai thác được cắt tỉa N:4: trọng số bị cắt không chiếm lượt tính, và mỗi lớp có thể có N riêng.
-\item Kiểm mọi giá trị trung gian với đáp án tính bằng phần mềm.
-\item Đi dây đạt 150 MHz trên chip \code{xczu7ev}, chip của bo ZCU104~\cite{ug1267}.
-\end{itemize}
+\section{Mục tiêu và phạm vi}
+Đồ án dùng chung một mạch cho mạng chưa cắt (Dense) và hai mạng đã cắt (MAC20, MAC30). Tên hai mạng chỉ mức giảm gần đúng của số phép nhân trong mô hình. Mục tiêu phần cứng là đưa được cả ba lên cùng cấu hình ZYBO, đạt định thời ở 125 MHz và kiểm được kết quả từng lớp bằng số nguyên.
 
-\section{Phạm vi}
-\begin{table}[H]\centering\small\caption{Phần đã làm và phần chưa làm.}
+\begin{table}[H]\centering\small\caption{Trạng thái kiểm chứng của hệ thống ZYBO.}
+\renewcommand{\arraystretch}{1.25}
 \begin{tabularx}{\textwidth}{@{}YY@{}}\toprule
-Đã làm & Chưa làm\\ \midrule
-Chọn N từng lớp, huấn luyện và chấm trên ImageNet & So với cắt đều trong cùng điều kiện huấn luyện\\
-Lõi RTL chạy đủ mọi lớp & Bộ điều khiển DDR, DMA, phần mềm trên ARM\\
-Mô phỏng và so từng giá trị & Chạy trên bo mạch\\
-Tổng hợp, đặt khối, đi dây lõi đứng riêng & Tạo bitstream\\
-Ước tính công suất bằng Vivado & Đo công suất thật\\ \bottomrule
+Đã thực hiện & Chưa xác nhận\\ \midrule
+Chọn mức cắt, huấn luyện thêm và chấm bằng phần mềm trên ImageNet~\cite{imagenet} & Tách riêng ảnh hưởng của lịch huấn luyện và của cách chọn lớp\\
+Mô phỏng mạch ở mức thanh ghi (RTL), gồm hai bộ truyền dữ liệu trực tiếp (DMA) & Độ trễ, băng thông và tranh chấp DDR thực\\
+Tích hợp hệ xử lý PS7, kiểm ứng dụng ARM cùng RTL & Thời gian ARM, bộ nhớ đệm và đồng bộ DMA trên bo\\
+Đi dây hệ thống, tạo tệp cấu hình FPGA (bitstream) và bộ thẻ SD & Khởi động từ thẻ và chạy một ảnh trên bo\\
+Ước tính công suất từ hoạt động mô phỏng & Công suất thật của bo\\ \bottomrule
 \end{tabularx}\end{table}
 
-\section{Cách làm}
+\begin{vidu}[Ba đại lượng cần tách riêng]
+\textbf{Độ chính xác} là tỉ lệ ảnh mà lớp có điểm cao nhất trùng nhãn, gọi là Top-1. Kết quả INT8 dùng phần mềm số nguyên trên 50.000 ảnh.
+
+\textbf{Độ đúng của mạch} xét từng số so với phần mềm, kể cả khi mạng dự đoán sai nhãn. Phép so này dùng mười ảnh.
+
+\textbf{Độ trễ lõi} quy từ số nhịp bận trong mô phỏng RTL. Mốc chính dùng DDR giả định ở chế độ \code{random}. Thời gian loại trừ ARM, lấy trung bình toàn cục (GAP), tính điểm cuối, đọc thẻ SD và truyền nối tiếp UART.
+\end{vidu}
+
+\section{Các bước thực hiện và công cụ}
 \begin{figure}[H]\centering
-\resizebox{\textwidth}{!}{\begin{tikzpicture}
-\node[act,minimum width=30mm,minimum height=15mm] (a) at (0,0) {Mạng đã\\huấn luyện};
-\node[newb,minimum width=30mm,minimum height=15mm] (b) at (4.2,0) {Cắt tỉa N:4,\\huấn luyện thêm};
-\node[box,minimum width=30mm,minimum height=15mm] (c) at (8.4,0) {Đổi sang INT8,\\chấm ImageNet};
-\node[mem,minimum width=30mm,minimum height=15mm] (d) at (12.6,0) {Nén trọng số,\\tạo đáp án};
-\node[ctl,minimum width=30mm,minimum height=15mm] (e) at (4.2,-2.6) {Viết RTL};
-\node[cal,minimum width=30mm,minimum height=15mm] (f) at (8.4,-2.6) {Mô phỏng,\\so từng giá trị};
-\node[cal,minimum width=30mm,minimum height=15mm] (g) at (12.6,-2.6) {Đi dây, đo\\tài nguyên, timing};
-\foreach \x/\y in {a/b,b/c,c/d,e/f,f/g} \draw[fl] (\x)--(\y);\draw[fl] (d.south)--++(0,-.55)-|(f.north);
-\draw[flc] (f.south)--++(0,-.6)-|node[pos=.25,below,lab]{sai thì sửa}(e.south);
-\end{tikzpicture}}
-\caption{Các bước của đồ án. Hàng trên là phần mạng, hàng dưới là phần mạch.}
+\begin{tikzpicture}
+\node[act,minimum width=54mm] (a) at (0,0) {ResNet-18 số thực\\Đo độ nhạy từng lớp};
+\node[act,minimum width=54mm] (b) at (7,0) {Chọn N và cắt dần\\Huấn luyện thêm};
+\node[mem,minimum width=54mm] (c) at (7,-1.9) {Lượng tử hóa INT8\\Đóng gói cho DDR};
+\node[cal,minimum width=54mm] (d) at (0,-1.9) {Mô phỏng RTL\\So từng lớp, đếm nhịp};
+\node[ctl,minimum width=54mm] (e) at (0,-3.8) {Tích hợp PS7 và lõi\\Đi dây hệ thống};
+\node[ctl,minimum width=54mm] (f) at (7,-3.8) {Ghép ứng dụng ARM\\Kiểm bộ thẻ SD};
+\draw[fl] (a)--(b);\draw[fl] (b)--(c);\draw[fl] (c)--(d);\draw[fl] (d)--(e);\draw[fl] (e)--(f);
+\end{tikzpicture}
+\caption{Từ mức cắt của từng lớp đến bộ thẻ khởi động.}
 \end{figure}
-Mỗi tối ưu của mạch được làm theo cùng một trình tự: đo xem thời gian đang mất ở đâu, sửa đúng chỗ đó, kiểm lại mọi giá trị, rồi đo lại số cycle và tài nguyên. Nhờ vậy mỗi tối ưu có số liệu riêng.
 
-\begin{table}[H]\centering\small\caption{Công cụ dùng trong đồ án.}
-\begin{tabularx}{\textwidth}{@{}l Y@{}}\toprule
-Công cụ & Dùng để\\ \midrule
-PyTorch~\cite{pytorch}, Google Colab với GPU T4 & Cắt tỉa, huấn luyện thêm, chấm trên ImageNet\\
-Python, NumPy & Nén trọng số, tính đáp án bằng số nguyên\\
-SystemVerilog & Viết RTL của lõi\\
-Verilator~\cite{verilator} & Mô phỏng RTL và so với đáp án\\
-Vivado 2025.2 & Tổng hợp, đi dây, đo timing và ước tính công suất\\ \bottomrule
-\end{tabularx}\end{table}
+\muc{Chọn mạng.} PyTorch~\cite{pytorch} dùng để đánh giá độ nhạy và huấn luyện thêm. Phần mềm số nguyên cung cấp đáp án trung gian. Hai chương kế tiếp giải thích phép chập, cách chọn N và ảnh hưởng lên Top-1.
 
-\section{Điểm xuất phát}\label{sec:xuatphat}
-Dự án bắt đầu từ OpenEye~\cite{openeye}, một bộ tăng tốc CNN mã nguồn mở. Lõi tính sau đó được viết lại. Trong các file RTL hiện nay, chỉ \code{af\_cluster.v} (khối ReLU) là của OpenEye, có sửa ba dòng. Nhiều file vẫn mang tiền tố \code{openeye\_} vì lý do lịch sử. Phần cắt tỉa bắt đầu từ mã nguồn của DominoSearch~\cite{domino}. Đồ án giữ ý tưởng mỗi lớp một N, còn cách chọn N được làm lại (mục~\ref{sec:tungbuoc}).
+\muc{Dựng và kiểm mạch.} SystemVerilog mô tả phần logic. Verilator~\cite{verilator} mô phỏng các giao dịch bộ nhớ và phép tính. Chương~\ref{ch:kientruc} lần theo một ảnh qua mạch. Chương~\ref{ch:toiuu} thay từng phần trên cùng dữ liệu để phân biệt lợi ích của giảm nhịp với lợi ích của tăng tần số.
 
-\textbf{Bố cục.} Chương~\ref{ch:lythuyet} trình bày lý thuyết cần dùng. Chương~\ref{ch:cattia} nói về cắt tỉa ResNet-18 dựa trên DominoSearch. Chương~\ref{ch:kientruc} mô tả kiến trúc của lõi. Chương~\ref{ch:toiuu} đi qua từng tối ưu của mạch. Chương~\ref{ch:ketqua} nêu cách kiểm và kết quả. Chương~\ref{ch:ketluan} kết luận.
+\muc{Tích hợp.} Vivado tổng hợp, đặt khối và đi dây. Clang biên dịch ứng dụng ARM. Bootgen ghép các thành phần khởi động. Chương~\ref{ch:kq} trình bày kết quả và cách kiểm khi có bo.
+
+\subsection{Phạm vi kế thừa}\label{sec:xuatphat}
+Đồ án kế thừa ý tưởng chọn N riêng của DominoSearch. Phần thử nghiệm cắt dần đo độ nhạy bằng cách thay đổi từng lớp. Lõi đối chiếu có dùng mã OpenEye~\cite{openeye}. Các khối tính, bộ nhớ và DMA của ZYBO được mô tả riêng trong \code{zybo/rtl/}.
+
+\section{Bố cục}
+Chương 2 trình bày phép chập, cắt tỉa và các thành phần của Zynq. Chương 3 chọn N cho từng lớp. Chương 4 chuyển các giá trị N thành lịch tính và cách bố trí dữ liệu trên ZYBO. Chương 5 xét lần lượt năm thay đổi của mạch. Chương 6 đối chiếu kết quả với phần mềm và phân tích thời gian, tài nguyên, công suất. Chương 7 tổng kết những gì còn cần kiểm trên bo.

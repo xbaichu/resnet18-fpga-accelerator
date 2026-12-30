@@ -2,7 +2,7 @@
 Hình~\ref{fig:tongthe} vẽ toàn bộ hệ thống, từ bộ nhớ ngoài tới từng bộ nhân rồi quay lại bộ nhớ ngoài. Số trong ngoặc ở mỗi khối là mục giải thích khối đó. Khi chạy một lớp, dữ liệu đi theo sáu chặng, ứng với các số trong vòng tròn trên hình.
 \begin{enumerate}
 \item \textbf{Giao việc.} ARM ghi địa chỉ, kích thước và hệ số của lớp vào các thanh ghi qua cổng GP0, rồi ra lệnh chạy.
-\item \textbf{Nạp trọng số.} Với mỗi nhóm 32 bộ lọc, HP0 đọc nửa đầu các hàng trọng số, HP1 đọc nửa sau. Hai luồng dùng chung một cổng ghi của kho trọng số. Sau đó HP0 đọc hệ số $M,B$ của nhóm.
+\item \textbf{Nạp trọng số.} Với mỗi nhóm 32 bộ lọc, HP0 đọc nửa đầu các hàng trọng số, HP1 đọc nửa sau. Mỗi cổng tự ghép các từ 64 bit thành một hàng 640 bit. Kho chỉ ghi được một hàng mỗi nhịp, nên khi hai hàng đủ cùng lúc, hàng của HP0 vào trước, hàng của HP1 vào ở nhịp sau. Sau đó HP0 đọc hệ số $M,B$ của nhóm.
 \item \textbf{Nạp hàng ảnh.} HP0 đọc các hàng của cửa sổ hiện tại qua một FIFO vào vòng hàng ảnh. Nếu lớp có cộng nhánh, một hàng của nhánh tắt vào FIFO riêng.
 \item \textbf{Nhân và cộng dồn.} Mỗi lượt đọc một hàng trọng số 640 bit. Hai từ ảnh cấp cho hai điểm $x,y$. Mỗi bộ lọc chọn một kênh trong mỗi nhóm bốn, nhân trên hai DSP và cộng vào hai tổng.
 \item \textbf{Hậu xử lý.} Khi một cặp điểm xong, 64 tổng được chốt lại và lần lượt đưa về INT8. Stem đi thêm qua khối gộp cực đại. Lớp FC bỏ qua hậu xử lý và ghi thẳng tổng 32 bit.

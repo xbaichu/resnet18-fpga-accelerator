@@ -5,11 +5,11 @@ import math
 import sys
 from pathlib import Path
 
-from dien import power
-from log_bo import CARDS, parse
-from the import check
+from power import power
+from board_log import CARDS, parse
+from card import check
 from uart import capture
-from xuat import compare, export, save
+from export import compare, export, save
 
 
 def main():

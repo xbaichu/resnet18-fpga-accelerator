@@ -3,7 +3,7 @@
 Hình~\ref{fig:bd} lần theo địa chỉ do ARM phát qua GP0 đến cổng điều khiển của lõi. Hai mũi tên HP chỉ chiều phát yêu cầu từ lõi đến PS7. Dữ liệu đọc trở về theo chiều ngược lại.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/bd.pdf}
+\includegraphics[width=\linewidth]{figures/bd.pdf}
 \caption{Vẽ lại từ \code{system.bd}. FCLK0 cấp xung cho ba khối phía logic lập trình được, còn khối đồng bộ reset tạo tín hiệu tích cực thấp cho bộ đổi giao thức và tích cực cao cho lõi.}\label{fig:bd}
 \end{figure}
 Để dễ theo dõi các giao dịch, hình lược đường ngắt, các chân DDR và I/O cố định, nhánh xung nội bộ PS7 cùng khối hằng nối vào chân báo khóa xung. Các đường cắt nhau chỉ nối khi có chấm.
@@ -12,13 +12,13 @@ Hình~\ref{fig:bd} lần theo địa chỉ do ARM phát qua GP0 đến cổng đ
 Hai hình sau dùng danh sách ô, chân và dây mà Vivado xuất sau khi triển khai cấu trúc RTL. Hình~\ref{fig:core} tách hai thanh ghi dữ liệu để thấy mỗi cổng có một đường vào riêng. Hình chỉ giữ một bus tổng, lược xung, reset, chân ngoài, tín hiệu trạng thái, các hệ số và đường cấp dữ liệu phụ cho hậu xử lý.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/core.pdf}
+\includegraphics[width=\linewidth]{figures/core.pdf}
 \caption{Vẽ lại từ kết nối của \code{zybo\_core}. Mỗi DMA cấp một từ 64 bit cho khối tính, nhưng chỉ DMA của HP0 nhận dữ liệu ghi từ khối hậu xử lý.}\label{fig:core}
 \end{figure}
 
 Trong một bộ lọc, Hình~\ref{fig:product} bắt đầu ở hai thanh ghi đã giữ cặp điểm và trọng số. Hình lược bộ chọn byte, mạch ghép phía trước, dây xung và các bộ đệm chân. Các thanh ghi từng bit được gộp theo tên bus.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/product.pdf}
+\includegraphics[width=\linewidth]{figures/product.pdf}
 \caption{Vẽ lại từ kết nối của \code{zybo\_product}. Nhánh \code{ax} lấy 16 bit thấp, còn nhánh \code{ay} cộng bit 16 vào phần cao trước khi chốt kết quả.}\label{fig:product}
 \end{figure}

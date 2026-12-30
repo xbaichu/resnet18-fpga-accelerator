@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bash render_zybo.sh bao_cao.tex output_dir generated_tikz_dir
+# bash render_zybo.sh report.tex output_dir generated_tikz_dir
 set -eu
 dest=$(realpath "$2")
 source=$(realpath "$1")

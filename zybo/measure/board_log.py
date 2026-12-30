@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-DATA = json.loads((Path(__file__).resolve().parents[1] / "docs/KET_QUA.json").read_text("utf8"))
+DATA = json.loads((Path(__file__).resolve().parents[2] / "results/zybo.json").read_text("utf8"))
 CARDS = {100: "zybo-sd-20261229", 125: "zybo-sd-20261230"}
 ORDER = [(n, i) for i in (0, 3) for n in ("DENSE", "MAC20", "MAC30")]
 LAYERS = [r["name"] for r in DATA["cycles"]["dense"]["random"]["layers"]]

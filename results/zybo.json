@@ -69,8 +69,8 @@
     "verilator": "5.054",
     "vivado": "2025.2"
   },
-  "ddr": "Hai cổng HP 64 bit dùng chung một vùng nhớ DDR mô phỏng, tối đa bốn burst mỗi cổng. Tối đa hai word kể cả ghi mỗi nhịp. Sau khi cấp hai word đọc, nhịp sau cấp tối đa một. Trễ R/B của fast là 0/0, fixed là 8/4, random là 0–15/0–7 nhịp với xác suất cho qua từng kênh 3/4. Seed HP0/HP1 là 5061/5062.",
-  "counting": "Mỗi nhịp busy chỉ vào nhóm đầu tiên thỏa điều kiện. Ưu tiên phát MAC, nhận trọng số ở một hoặc hai cổng, nạp ảnh hoặc nhánh tắt, chờ DMA đọc hoặc ghi khi không nạp hệ số, rồi phần khác (hệ số, điều khiển, đường ống và xả). Cột chờ chỉ đếm tín hiệu chờ còn lộ ra theo quy tắc này. Tổng bằng nhịp của 21 lớp.",
+  "ddr": "The two 64-bit HP ports share one simulated DDR region, with at most four outstanding bursts per port. At most two words move per cycle, writes included. After a cycle that grants two read words, the next cycle grants at most one. R/B latency is 0/0 for fast, 8/4 for fixed and 0–15/0–7 cycles for random, where each channel is let through with probability 3/4. The HP0/HP1 seeds are 5061/5062.",
+  "counting": "Each busy cycle goes to the first group whose condition holds. The order is: issue a MAC, receive weights on one or both ports, load the image or the shortcut, wait for a DMA read or write while no coefficients are loading, then everything else (coefficients, control, pipeline and draining). The wait column counts only the wait signal left visible by this rule. The sum equals the cycles of the 21 layers.",
   "cycles": {
     "dense": {
       "fast": {
@@ -2888,7 +2888,7 @@
     }
   },
   "steps": {
-    "Gốc": {
+    "Base": {
       "MHz": 100,
       "rtl_sha256": {
         "zybo/rtl/zybo_compute.sv": "2bd2355dee6a293dd3cb58fc6dada8ed7ba71fb64e59b4d5a42a121410acdbb0",
@@ -2929,7 +2929,7 @@
         "4-mac30-fixed.log": "078edef6c9387ca66c0aafca92c418ed522c02c82237f8c536cf0aba3f4e35ae",
         "4-mac30-random.log": "611f96763d4ae8172bf9b8e034007dd1d90d8d944d612bf9c753dcf35accd672"
       },
-      "change": "Nền"
+      "change": "Baseline"
     },
     "A": {
       "MHz": 100,
@@ -2972,7 +2972,7 @@
         "4-mac30-fixed.log": "522dc2a38b1dd31411776b02dfd24a02b0119d26198802afb56f8f57a888166a",
         "4-mac30-random.log": "1a57afaadee7ad6ce9f774a4231266abd2ed69463262e34033a4f0b77dea500d"
       },
-      "change": "Bốn burst đọc"
+      "change": "Four outstanding read bursts"
     },
     "B": {
       "MHz": 100,
@@ -3015,7 +3015,7 @@
         "4-mac30-fixed.log": "7db077b9ff23ef6ed55f8ef1f5e54fe247ec2f6fc1401e20e2ae8d65c13535c4",
         "4-mac30-random.log": "9bc136c75097167e0a0398d4753256f48f235c3d54c54d3b8a3698b8e512a182"
       },
-      "change": "Ghép cột stem"
+      "change": "Paired stem columns"
     },
     "E": {
       "MHz": 125,
@@ -3058,7 +3058,7 @@
         "4-mac30-fixed.log": "7db077b9ff23ef6ed55f8ef1f5e54fe247ec2f6fc1401e20e2ae8d65c13535c4",
         "4-mac30-random.log": "9bc136c75097167e0a0398d4753256f48f235c3d54c54d3b8a3698b8e512a182"
       },
-      "change": "Tăng FCLK0"
+      "change": "Higher FCLK0"
     },
     "D": {
       "MHz": 125,
@@ -3101,7 +3101,7 @@
         "4-mac30-fixed.log": "c5077af29e00bd1c225096482a734dd4c476f947eeb5aa2fb6ec076828958938",
         "4-mac30-random.log": "59eac3d32035e33bb72e8b0a76018e6ebadf74e4691905921e4427a153eb8d5e"
       },
-      "change": "Chia trọng số qua HP1"
+      "change": "Weights split across HP1"
     },
     "C": {
       "MHz": 125,
@@ -3144,11 +3144,11 @@
         "4-mac30-fixed.log": "f37651de52618e00de77c7b0a9d499164df153b8220a9b0e6f765abb85917a46",
         "4-mac30-random.log": "3594fddae845352e8bedb0144597d60629f9850b9163ba567c0ddf8f9adeb88e"
       },
-      "change": "Nạp trước hàng"
+      "change": "Row prefetch"
     }
   },
-  "step_note": "Gốc → A → B → E → D → C. Đã đối chiếu SHA-256 của cả chín tệp RTL mỗi bước. Gốc, A và B dùng xung 100 MHz theo PS7 trước E. Riêng A dùng cùng cấu hình để quy đổi, chỉ có kết quả tổng hợp lõi. Từ E, PS7 cấp đúng 125 MHz. D và C bắt đầu dùng hai cổng chung băng thông. Số nhịp C được đo lại từ bản khóa.",
-  "images_note": "Mười dòng 0–9 của validation-00000-of-00014, cùng thứ tự với results/muoi_anh.json. Từng lượt so 2.484.736 tổng, 2.483.712 byte trung gian, 1.885.600 byte đầu ra, 512 byte GAP và 1.000 điểm. Top-5 cũng khớp cả 30 lượt. Không chấm lại tập 50.000 ảnh.",
+  "step_note": "Base → A → B → E → D → C. The SHA-256 values of all nine RTL files were checked at every step. Base, A and B use the 100 MHz clock that PS7 supplied before E. A has only a core synthesis result and uses the same setting for conversion to time. From E on, PS7 supplies exactly 125 MHz. D and C introduce two ports that share the bandwidth. The cycles of C were measured again from the locked revision.",
+  "images_note": "Rows 0–9 of validation-00000-of-00014, in the order of results/ten_images.json. Each run compares 2,484,736 sums, 2,483,712 intermediate bytes, 1,885,600 output bytes, 512 GAP bytes and 1,000 scores. The top-5 also matches in all 30 runs. The 50,000-image set was not scored again.",
   "images": [
     {
       "index": 0,
@@ -3668,7 +3668,7 @@
       "mac30-0-p32-d2304-fixed-index-5061": "NEGATIVE_CAUGHT index layer=stem pos=0 got=46 expected=55 acc index=0 got=19561 expected=25672 tick=1344",
       "mac30-0-p32-d2304-fixed-skip-5061": "NEGATIVE_CAUGHT skip layer=layer1.0.conv2 pos=0 got=84 expected=68 "
     },
-    "summary": "Đạt 30/30 lượt RTL, 8 cấu hình thử khối, 19 ca xả DMA, 12 lượt mạng nhỏ và 9 ca sửa dữ liệu. Đã kiểm thêm DDR sâu 8, ảnh RGB, stem ở P = 16 và 32 và đối chứng hệ số MAC20. Ứng dụng C cùng RTL đạt 6 ca ảnh 0 và 3, 3 lượt ảnh tùy chọn và 17 ca lỗi. Đã kiểm 7 phân vùng khởi động và 37 tệp qua FAT32.",
+    "summary": "Passed: 30/30 RTL runs, 8 block test configurations, 19 DMA drain cases, 12 small network runs and 9 data corruption cases. Also checked: a DDR depth of 8, RGB images, the stem at P = 16 and 32, and a cross-check of the MAC20 coefficients. The C application running with the RTL passed 6 cases on images 0 and 3, 3 runs on a user image and 17 fault cases. 7 boot partitions and 37 files were checked through FAT32.",
     "real_per_case": {
       "layers": 21,
       "acc": 2484736,
@@ -3943,7 +3943,7 @@
       "route.time.rpt": "ee55486bb4289fea56855942fa6f008b9d8de4678b9c495b5fdb76399379e8e1",
       "route.status.rpt": "188c3d8a5c65e3ad743855044a23e68825d3f8afb6d9d4e18de936d5abd47e9c"
     },
-    "note": "Vivado 2025.2, một lần tổng hợp và đi dây PS7 cùng lõi từ mã khóa. Kết quả trùng C125. DRC sau đi dây chỉ còn cảnh báo thường DPIP-1 và DPOP-2. Khi kiểm sơ đồ khối còn bốn cảnh báo PSU-1 đến PSU-4 do giá trị DQS âm của preset. Chưa kiểm DDR vật lý."
+    "note": "Vivado 2025.2, one synthesis and routing run of PS7 with the core from the locked code. The result equals C125. After routing, DRC reports only the ordinary warnings DPIP-1 and DPOP-2. Block design validation still gives the four warnings PSU-1 to PSU-4, caused by the negative DQS values of the preset. Physical DDR has not been checked."
   },
   "power": {
     "cases": {
@@ -4018,13 +4018,13 @@
       }
     },
     "checkpoint": "d51bac135ad523feb7c58bb2c48157c3c5060677603b29b6ed75e2970c35d03f",
-    "note": "Vivado report_power sau đi dây, ảnh 0, random. Verilator lấy 128 nhịp busy đầu mỗi đoạn 4.093 nhịp từ đầu từng lớp, hai mẫu mỗi nhịp cách nhau 4 ns. Ghép các cửa sổ nên có chuyển mức tại biên. Bỏ mảng trên 32 phần tử khi ghi SAIF. Cột SAIF đếm tên dây SIGNAL dưới core có nguồn toggle (S), kể cả dây đứng yên. Một dây có thể có nhiều tên phân cấp. Cột đổi mức chỉ đếm tên (S) có toggle dương. Số khớp toàn thiết kế lấy riêng từ read_saif. Clock theo ràng buộc. PS7 dùng mô hình Vivado, PL động bằng động toàn chip trừ PS7. Mức tin cậy do Vivado báo, chưa đo công suất trên bo."
+    "note": "Vivado report_power after routing, image 0, random. Verilator records the first 128 busy cycles of every 4,093-cycle segment, counted from the start of each layer, with two samples per cycle 4 ns apart. The windows are joined, so there are transitions at their edges. Arrays above 32 elements are left out of the SAIF file. The SAIF column counts the SIGNAL net names below core whose toggle source is (S), including nets that never toggle. One net can have several hierarchical names. The toggling column counts only (S) names with a positive toggle count. The whole-design match comes separately from read_saif. Clocks follow the constraints. PS7 uses the Vivado model, and PL dynamic power is the dynamic power of the whole chip minus PS7. The confidence level is the one Vivado reports. Board power has not been measured."
   },
   "compare": {
     "others": [
       {
         "name": "AMD DPU B4096 · ZCU104",
-        "method": "Đo trên bo",
+        "method": "Measured on board",
         "bits": "8",
         "MHz": 300,
         "lut": 52681,
@@ -4038,12 +4038,12 @@
       },
       {
         "name": "FILM-QNN · ZCU102",
-        "method": "Đo trên bo",
+        "method": "Measured on board",
         "bits": "95% 4, 5% 8",
         "MHz": 150,
         "lut": 180100,
         "dsp": 2092,
-        "ram": "440,5 / không nêu",
+        "ram": "440.5 / not stated",
         "ms": null,
         "fps": 214.8,
         "per_dsp": 0.103,
@@ -4053,19 +4053,19 @@
     ],
     "cpu": [
       {
-        "name": "Xeon E5-2680 v4 · 1 luồng",
+        "name": "Xeon E5-2680 v4 · 1 thread",
         "ms": 61.16,
-        "method": "Đo, trung vị 200 lượt"
+        "method": "Measured, median of 200 runs"
       },
       {
-        "name": "Xeon E5-2680 v4 · 14 luồng",
+        "name": "Xeon E5-2680 v4 · 14 threads",
         "ms": 9.57,
-        "method": "Đo, trung vị 200 lượt"
+        "method": "Measured, median of 200 runs"
       },
       {
         "name": "Tesla T4",
         "ms": 2.482,
-        "method": "Đo, trung vị 2.000 lượt"
+        "method": "Measured, median of 2,000 runs"
       }
     ],
     "top1": {
@@ -4095,7 +4095,7 @@
       "5_ket_qua.tex": "d3ea7e3122f461393de8c393a1a5de7764d6e8f46f1e01eddde5f6ce6881b25d",
       "4_toi_uu.tex": "4b1cc6a98fe60985455bfa284c508d0d454449c18cf9973f7700c87e10a4fd69"
     },
-    "note": "ResNet-18, 224×224, từng ảnh. ZYBO dùng random, tài nguyên cả hệ thống, 128 tích mỗi nhịp khi đủ tải. Ảnh/s là nghịch đảo thời gian lõi. Top-1 của ba mạng lấy lại từ 50.000 ảnh đã chấm bằng phần mềm, không suy từ mười ảnh kiểm RTL. Các mạng huấn luyện khác nhau. DPU dùng tài nguyên một nhân v3.4, tốc độ một luồng trên bo hai nhân v1.4.1 (409,7 ảnh/s khi chạy nhiều luồng). Không đồng nhất thời gian lõi với đầu cuối.",
-    "source": "Nguồn đối chiếu theo bảng sosanh và cpu của báo cáo. DPU dùng [Vitis AI Model Zoo 1.3.2](https://github.com/Xilinx/Vitis-AI/tree/v1.3.2/models/AI-Model-Zoo) và PG338 v3.4. FILM-QNN theo bảng 6, FPGA 2022. CPU và GPU theo results/ket_qua.json, PyTorch 2.16.0 và 2.14.1, ngày 25/12/2026. Công suất 49,1 W của cả card T4 khi chạy FP16 liên tục khác phạm vi ước tính trên chip. OpenEye kèm khối nối theo bảng openeye và results/ket_qua.json, quy đổi ở 100 MHz trên XCZU7EV."
+    "note": "ResNet-18, 224×224, one image at a time. ZYBO uses random DDR, the resources of the whole system and 128 products per cycle at full load. Images/s is the inverse of core time. The Top-1 values of the three networks come from the 50,000 images scored earlier in software, not from the ten images of the RTL check. The networks were trained differently. The DPU row combines the resources of one v3.4 core with the single-thread speed of a board holding two v1.4.1 cores (409.7 images/s with several threads). Core time is not the same as end-to-end time.",
+    "source": "The reference rows follow the comparison and CPU tables of the report. The DPU figures come from [Vitis AI Model Zoo 1.3.2](https://github.com/Xilinx/Vitis-AI/tree/v1.3.2/models/AI-Model-Zoo) and PG338 v3.4, and the FILM-QNN figures from table 6 of its FPGA 2022 paper. CPU and GPU times come from results/summary.json, PyTorch 2.16.0 and 2.14.1, 25 December 2026. The 49.1 W of the whole T4 card while running FP16 continuously has a different scope from the on-chip estimate. The OpenEye row includes its interface block, comes from results/summary.json and is converted at 100 MHz on XCZU7EV."
   }
 }

@@ -13,15 +13,15 @@ import time
 import unittest
 from pathlib import Path
 
-from log_bo import DATA, PASS, READY, parse
-from the import check
-from xuat import MODES, compare, export
+from board_log import DATA, PASS, READY, parse
+from card import check
+from export import MODES, compare, export
 
 HERE = Path(__file__).resolve().parent
 
 
 def fixture(mhz):
-    lines = (HERE / "mau" / f"thu{mhz}.txt").read_text("utf8").splitlines()
+    lines = (HERE / "samples" / f"test{mhz}.txt").read_text("utf8").splitlines()
     assert lines[0].startswith("DU LIEU THU")
     return ("\r\n" + "\r\n".join(lines[1:]) + "\r\n").encode()
 
@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
         args = ["thu"]
         if chain:
             args = ["chay", str(self.card("goc")), str(self.card("the"))]
-        cmd = [sys.executable, "-u", str(HERE/"do.py"), *args, "--port", os.ttyname(slave),
+        cmd = [sys.executable, "-u", str(HERE/"measure.py"), *args, "--port", os.ttyname(slave),
                "--nguon", "USB", "--mhz", str(mhz), "-o", str(out), "--thu-nghiem",
                "-n", str(count), "--timeout", "1"]
         try:
@@ -210,7 +210,7 @@ class Tests(unittest.TestCase):
             self.assertEqual(parse(path)["bad"], 1)
 
     def test_meter(self):
-        from dien import power
+        from power import power
         p = self.root/"meter.csv"
         p.write_text("bat_dau,che_do,giay,watt,so_anh\n"
                      "2026-01-01T10:00:00,nghi,5,1,0\n"

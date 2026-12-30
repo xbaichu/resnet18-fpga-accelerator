@@ -16,17 +16,17 @@ Core time is calculated from simulated busy cycles. It excludes ARM work, global
 
 The complete routed design uses 8,221 LUTs, 12,535 flip-flops, 68 DSPs and 55 BRAM36 blocks. Setup and hold slack are +0.115 ns and +0.015 ns. Vivado estimates 2.051 W on chip for MAC30 with random DDR. SAIF covers only 26.49% of core signal names. Board power has not been measured.
 
-[Full results](zybo/docs/KET_QUA.md) · [Source data](zybo/docs/KET_QUA.json) · [Project report in Vietnamese](docs/bao_cao.pdf)
+[Full results](docs/results.md) · [Source data](results/zybo.json) · [Project report in Vietnamese](docs/report.pdf)
 
 ## How it works
 
-![Architecture of the ZYBO system: ARM and DDR on the left, the programmable logic core on the right](docs/kien_truc_zybo.png)
+![Architecture of the ZYBO system: ARM and DDR on the left, the programmable logic core on the right](docs/architecture.png)
 
-*The numbers follow one layer: (1) ARM writes the layer registers, (2) weights load over two ports, (3) image rows load, (4) 32 filters multiply and accumulate, (5) results are scaled to INT8, (6) output returns to DDR. Labels are in Vietnamese. [PDF version](docs/kien_truc_zybo.pdf)*
+*The numbers follow one layer: (1) ARM writes the layer registers, (2) weights load over two ports, (3) image rows load, (4) 32 filters multiply and accumulate, (5) results are scaled to INT8, (6) output returns to DDR. Labels are in Vietnamese. [PDF version](docs/architecture.pdf)*
 
 A sensitivity test guides the choice of N for each layer, following DominoSearch. Each group of four input channels keeps N weights. The accelerator issues only the required positions and uses a separate layout for the RGB input. A pair of spatial positions shares weights across 32 filters. The two high-performance ports share DDR bandwidth. ARM schedules the layers and computes GAP and the final scores.
 
-See the [design and register map](zybo/docs/THIET_KE.md), [optimization steps](docs/TOI_UU.md) and [ZYBO documentation index](zybo/docs/README.md).
+See the [design and register map](docs/design.md), [optimization steps](docs/optimization.md) and [documentation index](docs/README.md).
 
 ## Reproduce the results
 
@@ -36,26 +36,24 @@ From the repository root, check the published Markdown tables against the JSON w
 python3 zybo/tools/tables.py --check
 ```
 
-For RTL simulation, prepare the network parameters and reference cases separately. ImageNet images are not distributed here. Follow the [reproduction guide](zybo/docs/CHAY_LAI.md) to extract the locked sources, build with Verilator, run the three DDR modes and reproduce the power analysis. Use the [PS7 and ARM guide](zybo/docs/HE_THONG.md) to build the bitstream and SD files. The [board checklist](zybo/docs/CHAY_TREN_BO.md) describes the expected boot log.
+For RTL simulation, prepare the network parameters and reference cases separately. ImageNet images are not distributed here. Follow the [reproduction guide](docs/reproduce.md) to extract the locked sources, build with Verilator, run the three DDR modes and reproduce the power analysis. Use the [PS7 and ARM guide](docs/system.md) to build the bitstream and SD files. The [board guide](docs/board.md) describes the expected boot log, and the [measurement guide](docs/measurement.md) explains the scripts that check the card and record a run.
 
 ## Repository map
 
 ```text
+docs/          All documentation, start at docs/README.md
+  report/      LaTeX source of the report
+  report.pdf   Project report in Vietnamese
+  architecture.pdf  Architecture figure, also as PNG
 zybo/
-  rtl/       SystemVerilog core and DMA
-  sim/       Simulation harnesses
-  tools/     Data conversion, checks and tables
-  vivado/    FPGA and power analysis scripts
-  board/     PS7 integration, ARM software and SD packaging
-  docs/      Design notes and ZYBO results
-  do_bo/     Board measurement: SD check, UART capture, comparison
-docs/
-  bao_cao/   LaTeX source
-  bao_cao.pdf
-  kien_truc_zybo.pdf  Architecture figure, also as PNG
-  TOI_UU.md
-tools/r18.py Integer reference and data utilities
-results/     Accuracy data and results of the early prototype
+  rtl/         SystemVerilog core and DMA
+  sim/         Simulation harnesses
+  tools/       Data conversion, checks, tables and figures
+  vivado/      FPGA and power analysis scripts
+  board/       PS7 integration, ARM software and SD packaging
+  measure/     Board measurement: SD check, UART capture, comparison
+tools/r18.py   Integer reference and data utilities
+results/       ZYBO results, accuracy data and results of the early prototype
 ```
 
 ## Acknowledgements

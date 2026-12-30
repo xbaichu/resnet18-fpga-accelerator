@@ -1,4 +1,4 @@
-% Biên dịch: latexmk -xelatex bao_cao.tex
+% Biên dịch: latexmk -xelatex report.tex
 % Quy định trình bày: A4, Times New Roman 13, giãn dòng 1,15, giãn đoạn 6pt, phần chính 40 tới 120 trang.
 \documentclass[12pt,a4paper,oneside]{report}
 \usepackage{amsmath,fontspec,unicode-math,fontsize,booktabs,tabularx,array,float,enumitem,tikz,pgfplots,geometry,microtype,pdflscape}
@@ -103,7 +103,7 @@ Sinh viên thực hiện: & \makebox[70mm]{\dotfill}\\ Mã số sinh viên: & \m
 \end{titlepage}
 \hypersetup{pageanchor=true}
 \pagenumbering{roman}
-\input{chuong/0_trang_dau}
+\input{chapters/0_front_matter}
 \chapter*{Tóm tắt}\addcontentsline{toc}{chapter}{Tóm tắt}\markboth{Tóm tắt}{}
 Mỗi lớp chập của ResNet-18 chịu được một mức cắt tỉa khác nhau. Dựa trên DominoSearch, đồ án đo độ nhạy từng lớp, chọn số trọng số cần giữ trong mỗi nhóm bốn kênh, rồi cắt dần và huấn luyện thêm. Trên ZYBO, con số này điều khiển trực tiếp số lượt phát việc cho dàn nhân. Lớp đầu dùng cách ghép riêng cho ảnh màu.
 
@@ -118,15 +118,15 @@ Phần logic lập trình được tính đồng thời hai điểm cho 32 bộ 
 \end{itemize}
 Thời gian quy từ nhịp bận của mô phỏng RTL với DDR giả định, chưa gồm ARM, GAP, điểm cuối, SD hay UART. Đã có tệp cấu hình và bộ thẻ khởi động. Hệ thống chưa chạy trên bo.
 \setcounter{tocdepth}{1}\tableofcontents\listoffigures\listoftables
-\input{chuong/0_viet_tat}
+\input{chapters/0_abbreviations}
 \clearpage\pagenumbering{arabic}
-\input{chuong/1_gioi_thieu}
-\input{chuong/2_ly_thuyet}
-\input{chuong/2b_cat_tia}
-\input{chuong/3_kien_truc}
-\input{chuong/4_toi_uu}
-\input{chuong/5_ket_qua}
-\input{chuong/6_ket_luan}
-\input{chuong/7_tham_khao}
-\input{chuong/8_cong_cu}
+\input{chapters/1_introduction}
+\input{chapters/2_background}
+\input{chapters/2b_pruning}
+\input{chapters/3_architecture}
+\input{chapters/4_optimization}
+\input{chapters/5_results}
+\input{chapters/6_conclusion}
+\input{chapters/7_references}
+\input{chapters/8_tools}
 \end{document}

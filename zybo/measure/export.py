@@ -4,7 +4,7 @@ import json
 from collections import defaultdict
 from statistics import median
 
-from log_bo import DATA, IMAGE, TIME
+from board_log import DATA, IMAGE, TIME
 
 MODES = ("fast", "fixed", "random")
 NA = "không có số mô phỏng"
@@ -29,7 +29,7 @@ def reference(mhz, net, image, layer, mode):
         return None
     if mhz == 100:
         if layer == "IMAGE":
-            return DATA["steps"]["Gốc"]["cycles"][name][mode]
+            return DATA["steps"]["Base"]["cycles"][name][mode]
         return None
     sim = DATA["cycles"][name][mode]
     if layer == "IMAGE":

@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from log_bo import CARDS, Reader
+from board_log import CARDS, Reader
 
 
 def now():

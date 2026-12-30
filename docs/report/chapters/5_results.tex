@@ -2,7 +2,7 @@
 Chương này dùng ảnh 0 ở chế độ \code{random} làm mốc chính. Thời gian ZYBO được quy từ nhịp bận trong mô phỏng RTL với DDR giả định, chưa gồm ARM, GAP, điểm cuối, SD và UART. Các phép đo trên thiết bị khác được ghi riêng theo nguồn.
 
 \section{Cách kiểm}
-Bản kiểm có mã \code{6cd0d06d}, $P=32$ và độ sâu 2.304 hàng. Kết quả của Verilator 5.054 và báo cáo đi dây của Vivado 2025.2 được lưu trong \code{zybo/docs/KET\_QUA.json}. Các tệp RTL có mã kiểm SHA-256 để xác định đúng bản thiết kế.
+Bản kiểm có mã \code{6cd0d06d}, $P=32$ và độ sâu 2.304 hàng. Kết quả của Verilator 5.054 và báo cáo đi dây của Vivado 2025.2 được lưu trong \code{results/zybo.json}. Các tệp RTL có mã kiểm SHA-256 để xác định đúng bản thiết kế.
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
@@ -28,7 +28,7 @@ Bản kiểm có mã \code{6cd0d06d}, $P=32$ và độ sâu 2.304 hàng. Kết q
 \muc{Từ tổng riêng đến byte đầu ra.} Hình~\ref{fig:pair} theo dõi bộ lọc 0 của cặp điểm đầu lớp mở đầu, mạng MAC30. Testbench lấy mẫu trước cạnh lên. Trong các hình sóng, số trên thước nằm ở đầu nhịp, còn dải vàng là nhịp được nhắc trong chú thích. Hai tổng đi qua cùng đường hậu xử lý, lần lượt cách nhau 32 nhịp vì mỗi điểm có 32 bộ lọc trong nhóm.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/pair.pdf}
+\includegraphics[width=\linewidth]{figures/pair.pdf}
 \caption{Vẽ từ tệp sóng, lược nhịp 1.535 đến 1.590 tại dấu // và chỉ ghi số của bộ lọc 0. Hai tổng 24 bit 25.672 và 2.981 cho hai giá trị INT8 trước gộp là 44 và 13, trùng đáp án số nguyên.}\label{fig:pair}
 \end{figure}
 
@@ -65,21 +65,21 @@ Lỗi ứng dụng & 17 & Lỗi tệp, cấu hình, địa chỉ, quá hạn, ph
 \muc{Đọc theo cụm.} Hình~\ref{fig:axi} cho thấy bốn lần bắt tay địa chỉ trước khi nhận xong cụm đầu. Để đọc nhanh địa chỉ, gọi $k$ là số trong ô ARADDR khi địa chỉ hợp lệ. Địa chỉ byte bằng \code{0x10031080} cộng $128k$.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/axi.pdf}
+\includegraphics[width=\linewidth]{figures/axi.pdf}
 \caption{Vẽ từ tệp sóng HP0. ARLEN bằng 15 ứng với 16 lần truyền mỗi cụm, bộ đếm đạt 4 ở nhịp 126 và giảm sau khi nhận RLAST ở nhịp 154.}\label{fig:axi}
 \end{figure}
 
 \muc{Hai hàng cùng hoàn tất.} Khác với bộ đếm cụm DDR, cờ \code{pending} ở Hình~\ref{fig:hp} chỉ báo một hàng trọng số đang đợi cổng ghi chung. HP1 đọc nửa sau của khối trọng số.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/hp.pdf}
+\includegraphics[width=\linewidth]{figures/hp.pdf}
 \caption{Vẽ từ tệp sóng của kho trọng số. Cả hai hàng đều đủ ở nhịp 192, hàng 3 từ HP0 được ghi ở nhịp 193 và hàng 45 từ HP1 ở nhịp 194.}\label{fig:hp}
 \end{figure}
 
 \muc{Nạp hàng kế tiếp.} Trong Hình~\ref{fig:ring}, dữ liệu nhận từ DMA đi qua hàng đợi trước khi vào vòng. Địa chỉ ghi được biểu diễn bằng độ lệch so với ô 784.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/ring.pdf}
+\includegraphics[width=\linewidth]{figures/ring.pdf}
 \caption{Vẽ từ tệp sóng, tín hiệu đọc được suy ra từ trạng thái hoạt động, lượt 0 và cổng ghi rỗi. Dàn nhân vẫn cộng dồn khi vòng chuyển từ đọc ở nhịp 1.521 sang ghi ở nhịp 1.522.}\label{fig:ring}
 \end{figure}
 
@@ -271,14 +271,14 @@ BRAM36 là loại gần đầy nhất trong ba loại trên. Hai vùng kho trọ
 Hình~\ref{fig:placed} đặt từng ô theo vị trí trên chip. Số ô trong chú giải tính theo tên phân cấp, gồm cả các phần tử có thể dùng chung một vị trí. Chẳng hạn, 10.319 hàm LUT logic dùng 7.927 vị trí. Cộng thêm 294 vị trí LUT làm bộ nhớ thì được 8.221 LUT như trong bảng.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/placed.pdf}
+\includegraphics[width=\linewidth]{figures/placed.pdf}
 \caption{Vẽ từ tọa độ ô xuất từ checkpoint đã đi dây. Các dấu lớn cho thấy kho trọng số trải trên nhiều cột BRAM, còn dàn nhân bám theo các cột DSP.}\label{fig:placed}
 \end{figure}
 
 Hình~\ref{fig:routes} chuyển từ vị trí đặt ô sang lưới đi dây. Mỗi dây chỉ được tính một lần trên mỗi ô lưới (tile) mà nó đi qua, kể cả khi có nhiều nhánh trong ô đó.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/routes.pdf}
+\includegraphics[width=\linewidth]{figures/routes.pdf}
 \caption{Vẽ từ các nút của toàn bộ 20.425 dây trong checkpoint. Màu biểu thị số dây hiện diện tại mỗi tile, chưa xét sức chứa khác nhau của các tile.}\label{fig:routes}
 \end{figure}
 
@@ -287,7 +287,7 @@ Hình~\ref{fig:routes} chuyển từ vị trí đặt ô sang lưới đi dây. 
 Hình~\ref{fig:wns} đánh số theo thứ tự tín hiệu đi qua chín ô. Hai cặp ô 2–3 và 5–6 dùng liên kết nội bộ trong cùng một vị trí.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{anh/wns.pdf}
+\includegraphics[width=\linewidth]{figures/wns.pdf}
 \caption{Phóng to đường có WNS $+0{,}115$ ns từ checkpoint, nối các tile chứa điểm chuyển mạch và lược nhánh ngoài đường xét. Đoạn tím đi từ bộ cộng nhớ số 8 đến chân địa chỉ BRAM số 9.}\label{fig:wns}
 \end{figure}
 
@@ -339,7 +339,7 @@ Tesla T4 & FP32 & Trung vị 2.000 lượt & 2,482\\
 ZYBO MAC30 & INT8 & Mô phỏng lõi & 101,477\\
 \end{bang}\end{table}
 
-Phép đo FP32 dùng mạng tham chiếu. Thử nghiệm mặt nạ ở chương~\ref{ch:cattia} có thêm thao tác khi chạy mạng cắt tỉa. Hai phép thử phục vụ hai câu hỏi khác nhau. Các số CPU và GPU ở đây lấy từ \code{results/ket\_qua.json}. Chúng đều thấp hơn thời gian lõi ZYBO với \code{random}.
+Phép đo FP32 dùng mạng tham chiếu. Thử nghiệm mặt nạ ở chương~\ref{ch:cattia} có thêm thao tác khi chạy mạng cắt tỉa. Hai phép thử phục vụ hai câu hỏi khác nhau. Các số CPU và GPU ở đây lấy từ \code{results/summary.json}. Chúng đều thấp hơn thời gian lõi ZYBO với \code{random}.
 
 \section{Chuẩn bị chạy trên bo}
 \muc{Bộ thẻ.} Tệp \code{BOOT.BIN} ghép chương trình nạp đầu tiên (FSBL), bitstream và ứng dụng ARM theo thứ tự đó~\cite{fsbl}. Đã kiểm bảy phân vùng khởi động và đọc lại 37 tệp qua ảnh đĩa FAT32. Phép kiểm này xác nhận nội dung đóng gói. Chưa chạy BootROM, FSBL hoặc ứng dụng trên bo.
@@ -362,4 +362,4 @@ READY press R to repeat
 
 \muc{Cách đọc kết quả.} Trường \code{core\_cycles} đếm nhịp bận. Trường \code{arm\_us} loại đoạn chờ lõi. Trường \code{total\_us} của ảnh gồm chuẩn bị bộ nhớ, chạy các lớp, GAP và tính điểm. Thời gian đọc tệp mạng ghi riêng ở \code{sd\_us}. Việc in và so đáp án nằm ngoài tổng thời gian. Khi có sai khác, cần giữ dòng lỗi đầu tiên cùng tên lớp và địa chỉ. Các trường này chưa có giá trị đo trên bo.
 
-Tệp \code{zybo/docs/CHAY\_TREN\_BO.md} có hướng dẫn đầy đủ và cách xử lý từng loại lỗi.
+Tệp \code{docs/board.md} có hướng dẫn đầy đủ và cách xử lý từng loại lỗi.

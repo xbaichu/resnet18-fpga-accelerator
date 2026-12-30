@@ -40,9 +40,10 @@
 \appendix
 \chapter{Tra cứu mã nguồn}
 \begin{table}[H]\centering\small\caption{Các tệp trong \code{zybo/rtl/} của thiết kế chính.}
-\renewcommand{\arraystretch}{1.25}
-\begin{tabularx}{\textwidth}{@{}lY@{}}\toprule
-Tệp & Nội dung cần đối chiếu\\ \midrule
+
+\begin{bang}{colspec={lX[l]},
+  }
+Tệp & Nội dung cần đối chiếu\\
 \code{zybo\_core.sv} & Nối các khối và hai cổng dữ liệu.\\
 \code{zybo\_regs.sv} & Nhận mô tả lớp và trả trạng thái.\\
 \code{zybo\_control.sv} & Lập lịch nạp theo nhóm và hàng.\\
@@ -51,8 +52,8 @@ Tệp & Nội dung cần đối chiếu\\ \midrule
 \code{zybo\_weights.sv} & Ghép hàng trọng số và chỉ số.\\
 \code{zybo\_tile.sv} & Chọn kênh, nhân ghép và cộng dồn.\\
 \code{zybo\_post.sv} & Đổi thang, làm tròn và xử lý nhánh.\\
-\code{zybo\_stream.sv} & Chuyển kết quả ra theo thứ tự.\\ \bottomrule
-\end{tabularx}\end{table}
+\code{zybo\_stream.sv} & Chuyển kết quả ra theo thứ tự.\\
+\end{bang}\end{table}
 
 \muc{Kiểm lại bảng.} Từ gốc kho, lệnh dưới đây kiểm các bảng Markdown theo dữ liệu đã lưu. Lệnh không chạy mô phỏng hoặc tổng hợp.
 \begin{tcolorbox}[colback=cut,colframe=soft!40]
@@ -64,10 +65,14 @@ Tệp & Nội dung cần đối chiếu\\ \midrule
 \chapter{Nhịp từng lớp của hai mạng còn lại}\label{app:layers}
 Các bảng dùng ảnh 0, mô phỏng RTL với DDR \code{random}. Mỗi nhịp bận của lõi thuộc đúng một cột thành phần theo thứ tự trong bảng~\ref{tab:dem}. Công việc ARM, GAP, điểm cuối, SD và UART nằm ngoài khoảng đếm.
 
-\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table}[H]\centering\small
 \caption{Dense, \code{random}. Đơn vị là nhịp.}
-\begin{tabular}{@{}lrrrrrr@{}}\toprule
-Lớp & Nhân & Trọng số & Ảnh & Chờ & Khác & Tổng\\ \midrule
+\begin{bang}{colspec={l X[1.35,r] X[1.2,r] X[r] X[r] X[r] X[1.45,r]},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  hline{3,7,12,17,22}={0.45pt,kephan},
+  row{3-6,12-16}={bg=dongnhat},
+  row{Z}={font=\dauhep,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+Lớp & Nhân & Trọng số & Ảnh & Chờ & Khác & Tổng\\
 Stem & 1.053.696 & 1.199 & 896 & 224 & 20.654 & 1.076.669\\
 L1.1 a & 903.168 & 3.327 & 1.792 & 404 & 10.842 & 919.533\\
 L1.1 b & 903.168 & 3.352 & 26.880 & 3.344 & 17.219 & 953.963\\
@@ -89,13 +94,17 @@ L4.1 b & 1.032.192 & 213.376 & 17.472 & 13.324 & 22.621 & 1.298.985\\
 L4.2 a & 1.032.192 & 213.274 & 14.336 & 12.020 & 21.211 & 1.293.033\\
 L4.2 b & 1.032.192 & 213.431 & 17.472 & 13.164 & 22.495 & 1.298.754\\
 FC & 8.192 & 47.511 & 2.048 & 5.978 & 6.850 & 70.579\\
-\midrule Tổng & 14.767.104 & 1.058.127 & 539.355 & 138.638 & 427.604 & 16.930.828\\ \bottomrule
-\end{tabular}\end{table}
+ Tổng & 14.767.104 & 1.058.127 & 539.355 & 138.638 & 427.604 & 16.930.828\\
+\end{bang}\end{table}
 
-\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table}[H]\centering\small
 \caption{MAC20, \code{random}. Đơn vị là nhịp.}
-\begin{tabular}{@{}lrrrrrr@{}}\toprule
-Lớp & Nhân & Trọng số & Ảnh & Chờ & Khác & Tổng\\ \midrule
+\begin{bang}{colspec={l X[1.35,r] X[1.2,r] X[r] X[r] X[r] X[1.45,r]},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  hline{3,7,12,17,22}={0.45pt,kephan},
+  row{3-6,12-16}={bg=dongnhat},
+  row{Z}={font=\dauhep,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+Lớp & Nhân & Trọng số & Ảnh & Chờ & Khác & Tổng\\
 Stem & 1.053.696 & 1.199 & 896 & 224 & 20.654 & 1.076.669\\
 L1.1 a & 903.168 & 3.327 & 1.792 & 404 & 10.842 & 919.533\\
 L1.1 b & 677.376 & 3.141 & 26.880 & 3.429 & 17.275 & 728.101\\
@@ -117,5 +126,5 @@ L4.1 b & 774.144 & 200.068 & 17.472 & 12.545 & 21.981 & 1.026.210\\
 L4.2 a & 774.144 & 200.127 & 14.336 & 11.850 & 20.938 & 1.021.395\\
 L4.2 b & 774.144 & 200.214 & 17.472 & 12.937 & 22.052 & 1.026.819\\
 FC & 8.192 & 47.554 & 2.048 & 5.899 & 6.882 & 70.575\\
-\midrule Tổng & 11.835.392 & 1.004.713 & 550.207 & 138.526 & 437.437 & 13.966.275\\ \bottomrule
-\end{tabular}\end{table}
+ Tổng & 11.835.392 & 1.004.713 & 550.207 & 138.526 & 437.437 & 13.966.275\\
+\end{bang}\end{table}

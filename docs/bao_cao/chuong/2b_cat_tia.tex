@@ -7,16 +7,19 @@ Chương này trả lời câu hỏi: mỗi lớp nên giữ bao nhiêu trọng 
 Cách đơn giản nhất là cho mọi lớp cùng một tỉ lệ, ví dụ 3:4. Cách này bỏ qua một điều: có lớp cắt nhiều vẫn ổn, có lớp cắt một ít đã sai nhiều. DominoSearch~\cite{domino} bắt đầu từ mạng đã huấn luyện, chưa cắt, và tìm N riêng cho từng lớp.
 
 \begin{figure}[H]\centering
-\resizebox{\textwidth}{!}{\begin{tikzpicture}
-\node[act,minimum width=27mm,minimum height=15mm] (a) at (0,0) {Mạng đã huấn luyện\\mọi lớp M:M};
-\node[box,minimum width=32mm,minimum height=15mm] (b) at (4.5,0) {Huấn luyện tiếp,\\kéo trọng số về 0};
-\node[box,minimum width=32mm,minimum height=15mm] (c) at (9.1,0) {Đếm trọng số\\vượt ngưỡng\\trong mỗi nhóm};
-\node[cal,minimum width=32mm,minimum height=15mm] (d) at (13.7,0) {Từ 75\% số nhóm\\cần ít hơn N?\\Giảm N đi 1};
-\node[ctl,minimum width=32mm] (e) at (9.1,-2.3) {Tính lại lực kéo\\của từng lớp};
-\node[newb,minimum width=27mm] (f) at (18.1,0) {Đủ mức cắt:\\dừng, giữ N};
-\draw[fl] (a)--(b);\draw[fl] (b)--(c);\draw[fl] (c)--(d);\draw[fl] (d)--(f);
-\draw[flh] (d.south)|-(e.east);\draw[flh] (e.west)-|(b.south);
-\end{tikzpicture}}
+\begin{tikzpicture}
+\tikzset{buoc/.style={minimum width=42mm,minimum height=18mm,font=\chunho}}
+\node[dma,buoc] (a) at (0,0) {Mạng đã huấn luyện\\Mọi lớp M:M};
+\node[cal,buoc] (b) at (5.35,0) {Huấn luyện tiếp\\Kéo trọng số về 0};
+\node[cal,buoc] (c) at (10.7,0) {Đếm trọng số\\vượt ngưỡng\\trong mỗi nhóm};
+\node[ctl,buoc] (d) at (10.7,-2.9) {Từ 75\% số nhóm\\cần ít hơn N?\\Giảm N đi 1};
+\node[cal,buoc] (e) at (5.35,-2.9) {Tính lại lực kéo\\của từng lớp};
+\node[newb,buoc] (f) at (0,-2.9) {Đủ mức cắt\\Dừng, giữ N};
+\draw[fl] (a)--(b);\draw[fl] (b)--(c);\draw[fl] (c)--(d);
+\draw[flh] (d)--(e);\draw[flh] (e)--(b);
+\draw[flh] (d.south)--++(0,-.55)-|(f.south);
+\end{tikzpicture}
+\chugiai{\mauchu{wt}{Trọng số}\quad\tinhtoan\quad\dieukhien\quad\mauchu{newe}{Kết quả}}
 \caption{Vòng lặp của DominoSearch, vẽ theo mã nguồn mà đồ án dùng.}
 \end{figure}
 
@@ -41,15 +44,18 @@ Lượt này cho thấy hai điều cần đổi khi mục tiêu là chạy nhan
 Đồ án giữ ý chính của DominoSearch là mỗi lớp một N, nhưng \textbf{thay cách tìm N}. Thay vì dựa vào ngưỡng và bỏ phiếu, độ nhạy của từng lớp được đo trực tiếp bằng độ chính xác. Mạng cũng không bị cắt một lần mà cắt dần qua nhiều bước.
 
 \begin{figure}[H]\centering
-\resizebox{\textwidth}{!}{\begin{tikzpicture}
-\node[act,minimum width=30mm,minimum height=14mm] (a) at (0,0) {Mạng của\\bước trước};
-\node[box,minimum width=36mm,minimum height=14mm] (b) at (4.9,0) {Đo độ nhạy:\\cắt thử từng lớp một};
-\node[cal,minimum width=36mm,minimum height=14mm] (c) at (9.9,0) {Chọn N: đủ mức cắt,\\tổng độ nhạy nhỏ nhất};
-\node[box,minimum width=32mm,minimum height=14mm] (d) at (14.7,0) {Cắt rồi\\huấn luyện thêm};
-\node[newb,minimum width=30mm,minimum height=14mm] (e) at (19.2,0) {Chấm trên\\50.000 ảnh};
+\begin{tikzpicture}
+\tikzset{buoc/.style={minimum width=44mm,minimum height=15mm,font=\chunho}}
+\node[dma,buoc] (a) at (0,0) {Mạng của bước trước};
+\node[cal,buoc] (b) at (5.4,0) {Đo độ nhạy\\Cắt thử từng lớp};
+\node[ctl,buoc] (c) at (10.8,0) {Chọn N đủ mức cắt\\Tổng độ nhạy nhỏ nhất};
+\node[cal,buoc] (d) at (10.8,-2.35) {Cắt rồi huấn luyện thêm};
+\node[newb,buoc] (e) at (5.4,-2.35) {Chấm trên 50.000 ảnh};
 \foreach \x/\y in {a/b,b/c,c/d,d/e} \draw[fl] (\x)--(\y);
-\draw[flh] (e.south)--++(0,-.7)-|node[pos=.25,below,lab]{còn đạt thì cắt tiếp bước sau}(a.south);
-\end{tikzpicture}}
+\draw[flh] (e.west)-|(a.south);
+\node[lab] at (0,-2.95) {Còn đạt thì cắt tiếp};
+\end{tikzpicture}
+\chugiai{\mauchu{wt}{Trọng số}\quad\tinhtoan\quad\dieukhien\quad\mauchu{newe}{Kết quả}}
 \caption{Một bước cắt. Mạng ra khỏi bước này là đầu vào của bước sau.}
 \label{fig:buoc}
 \end{figure}
@@ -58,11 +64,12 @@ Lượt này cho thấy hai điều cần đổi khi mục tiêu là chạy nhan
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[ybar,bar shift=0pt,width=15.6cm,height=6.6cm,bar width=11pt,ymin=0,ymax=3.4,xmin=-.7,xmax=19.7,xtick={0,...,19},xticklabels={{L1.1 a},{L1.1 b},{L1.2 a},{L1.2 b},{L2.1 a},{L2.1 b},{L2.1 1×1},{L2.2 a},{L2.2 b},{L3.1 a},{L3.1 b},{L3.1 1×1},{L3.2 a},{L3.2 b},{L4.1 a},{L4.1 b},{L4.1 1×1},{L4.2 a},{L4.2 b},{FC}},xticklabel style={rotate=60,anchor=east,font=\sffamily\chunho},ytick={0,1,2,3},ylabel=điểm Top-1 bị mất,ymajorgrids,grid style={gray!25},legend style={at={(0.99,0.98)},anchor=north east,draw=none,font=\sffamily\chuhinh},area legend]
+\begin{axis}[ybar,bar shift=0pt,width=15.6cm,height=6.6cm,bar width=10pt,ymin=0,ymax=3.4,xmin=-.7,xmax=19.7,xtick={0,...,19},xticklabels={{L1.1 a},{L1.1 b},{L1.2 a},{L1.2 b},{L2.1 a},{L2.1 b},{L2.1 1×1},{L2.2 a},{L2.2 b},{L3.1 a},{L3.1 b},{L3.1 1×1},{L3.2 a},{L3.2 b},{L4.1 a},{L4.1 b},{L4.1 1×1},{L4.2 a},{L4.2 b},{FC}},xticklabel style={rotate=68,anchor=east,font=\sffamily\chunho},ytick={0,1,2,3},ylabel=điểm Top-1 bị mất,ymajorgrids,grid style={gray!25},legend style={at={(0.99,0.98)},anchor=north east,draw=none,font=\sffamily\chuhinh},area legend]
 \addplot[fill=wt!45,draw=wt] coordinates {(0,.74)(6,.30)(9,.26)(11,.04)(14,.40)(15,.28)(16,.26)(19,.68)};
 \addplot[fill=newe!55,draw=newe] coordinates {(1,1.20)(2,2.44)(3,1.38)(4,2.94)(5,2.74)(7,.84)(8,.72)(10,.46)(12,.60)(13,.32)(17,.92)(18,.70)};
 \legend{từ 4:4 xuống 3:4,từ 3:4 xuống 2:4}
 \end{axis}\end{tikzpicture}
+
 \caption{Độ nhạy của từng lớp trước bước MAC20, đo trên 5.000 ảnh. Cột càng cao thì lớp càng khó cắt thêm. Stem không vẽ vì mất tới 21,5 điểm khi xuống 3:4. L3.1 b là lớp 3×3 thứ hai trong khối 1 của layer3.}
 \label{fig:nhay}
 \end{figure}
@@ -74,13 +81,14 @@ Việc chọn đi lần lượt từng lớp. Sau mỗi lớp, bộ chọn giữ
 \begin{vidu}[Bước từ MAC18 sang MAC20]
 Cần bớt thêm 1,68\% phép nhân. Hình~\ref{fig:nhay} cho thấy lớp L3.1 1×1 chỉ mất 0,04 điểm và L4.1 b mất 0,28 điểm khi xuống 3:4. Bộ chọn lấy đúng hai lớp này. Các phương án gần nhất đều kém hơn:
 
-{\small\begin{tabular}{@{}lrr@{}}\toprule
-Cắt thêm & Bớt thêm & Tổng độ nhạy\\ \midrule
+{\small\begin{bang}{colspec={X[l]rr},
+  row{2}={bg=new!65}}
+Cắt thêm & Bớt thêm & Tổng độ nhạy\\
 \textbf{L3.1 1×1 và L4.1 b xuống 3:4} & \textbf{1,68\%} & \textbf{0,32}\\
 L3.1 1×1 xuống 3:4, L3.2 b xuống 2:4 & 1,68\% & 0,36\\
 L3.1 1×1, L3.1 a và L4.1 a xuống 3:4 & 1,68\% & 0,70\\
-L3.1 a và L4.1 a xuống 3:4 & 1,59\%, chưa đủ & 0,66\\ \bottomrule
-\end{tabular}}
+L3.1 a và L4.1 a xuống 3:4 & 1,59\%, chưa đủ & 0,66\\
+\end{bang}}
 
 Tổng phép nhân được bớt là 20,003\%. Sau khi huấn luyện thêm, Top-1 là 69,660\%, so với 69,654\% của MAC18.
 \end{vidu}
@@ -90,94 +98,115 @@ Cộng độ nhạy của từng lớp chỉ là cách ước lượng, vì cắ
 \muc{Huấn luyện thêm.} Sau khi cắt, vị trí các số 0 được giữ cố định và các trọng số còn lại được huấn luyện tiếp. Mỗi bước tới MAC23 đặt ba epoch, mỗi epoch 50.000 ảnh của tập huấn luyện. Bản tốt nhất được chọn trên 5.000 ảnh rồi mới chấm trên đủ 50.000 ảnh. Riêng MAC18 chỉ có hai epoch, vì epoch thứ ba bị ngắt do lỗi đọc dữ liệu.
 
 \begin{table}[H]\centering\small\caption{Thiết lập huấn luyện thêm.}\label{tab:huanluyen}
-\begin{tabularx}{\textwidth}{@{}l Y Y@{}}\toprule
-& Cắt từng bước & Cắt đều 3:4 và DominoSearch $M=16$\\ \midrule
+\begin{bang}{colspec={lX[l]X[l]},
+  }
+Thông số & Cắt từng bước & Cắt đều 3:4 và DominoSearch $M=16$\\
 Tốc độ học cơ sở & 0,001, tăng dần từ 0 & 0,01\\
 Số epoch & 3 cho mỗi bước & 3\\
 Ảnh mỗi epoch & 50.000 & 50.000\\
 Ảnh mỗi lần cập nhật & 256 & 256\\
 Cách cập nhật & SGD, momentum 0,9 & SGD, momentum 0,9\\
 Biến đổi ảnh & cắt ngẫu nhiên 224×224, lật ngang & cắt ngẫu nhiên 224×224, lật ngang\\
-Hạt giống ngẫu nhiên & 42 & 42\\ \bottomrule
-\end{tabularx}\end{table}
+Hạt giống ngẫu nhiên & 42 & 42\\
+\end{bang}\end{table}
 Ở cách cắt từng bước, tốc độ học được đặt để tăng dần trong năm epoch. Vì chỉ chạy ba epoch, nó dừng ở khoảng 0,0006 và chưa lên tới 0,001.
 
 \section{Kết quả}
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=6.35mm,y=7mm]
-\foreach \n [count=\i from 0] in {Stem,L1.1 a,L1.1 b,L1.2 a,L1.2 b,L2.1 a,L2.1 b,L2.1 1×1,L2.2 a,L2.2 b,L3.1 a,L3.1 b,L3.1 1×1,L3.2 a,L3.2 b,L4.1 a,L4.1 b,L4.1 1×1,L4.2 a,L4.2 b,FC} \node[lab,rotate=60,anchor=west] at (\i,.62) {\n};
+\begin{tikzpicture}[x=6.1mm,y=7.3mm]
+\foreach \x/\n in {0/S,1/1a,2/1b,3/2a,4/2b,5/1a,6/1b,7/P,8/2a,9/2b,10/1a,11/1b,12/P,13/2a,14/2b,15/1a,16/1b,17/P,18/2a,19/2b,20/FC}
+\node[font=\chunho,inner sep=0pt] at (\x,.94) {\n};
+\foreach \i/\a/\b in {1/1/4,2/5/9,3/10/14,4/15/19}{
+\draw[wt,semithick] (\a-.36,1.38)--(\b+.36,1.38);
+\node[ten] at ({(\a+\b)/2},1.94) {Layer \i};}
 \foreach \name/\row [count=\r from 0] in {{Cắt đều 3:4}/{4,3,3,3,3,3,3,4,3,3,3,3,4,3,3,3,3,4,3,3,4},{MAC15}/{4,4,3,3,4,3,3,4,3,3,4,3,4,3,4,4,4,4,3,3,4},{MAC18}/{4,4,3,3,3,3,3,4,3,3,4,3,4,3,3,4,4,4,3,3,4},{MAC20}/{4,4,3,3,3,3,3,4,3,3,4,3,3,3,3,4,3,4,3,3,4},{MAC23}/{4,4,3,3,3,3,3,4,3,3,3,3,3,3,2,3,3,4,3,3,4},{MAC30}/{3,3,2,2,3,3,3,4,3,3,3,2,3,2,3,4,3,3,3,3,4}}{
- \node[anchor=east] at (-.8,-\r) {\name};
+ \node[anchor=east] at (-.55,-\r) {\name};
  \foreach \v [count=\i from 0] in \row {
-  \ifnum\v=4 \node[cell,minimum width=6.1mm,minimum height=6.4mm,fill=white] at (\i,-\r) {4};\fi
-  \ifnum\v=3 \node[cell,minimum width=6.1mm,minimum height=6.4mm,fill=wt!28] at (\i,-\r) {3};\fi
-  \ifnum\v=2 \node[cell,minimum width=6.1mm,minimum height=6.4mm,fill=newe!60] at (\i,-\r) {2};\fi}}
-\end{tikzpicture}
+  \ifnum\v=4 \node[cell,minimum size=0pt,minimum width=5.78mm,minimum height=6.9mm,fill=white] at (\i,-\r) {4};\fi
+  \ifnum\v=3 \node[cell,minimum size=0pt,minimum width=5.78mm,minimum height=6.9mm,fill=wt!28] at (\i,-\r) {3};\fi
+  \ifnum\v=2 \node[cell,minimum size=0pt,minimum width=5.78mm,minimum height=6.9mm,fill=newe!60] at (\i,-\r) {2};\fi}}
+\end{tikzpicture}\chugiai{\fbox{\chunho N = 4}\quad\colorbox{wt!28}{N = 3}\quad\colorbox{newe!60}{N = 2}\qquad S = stem, P = nhánh chiếu 1×1, 1a = khối 1 lớp a}
 \caption{N của từng lớp, với $M=4$. Ô trắng là chưa cắt.}
 \label{fig:n}
 \end{figure}
 
-\begin{table}[H]\centering\small\caption{ResNet-18 số thực 32 bit trên 50.000 ảnh ImageNet. Trọng số bớt tính trên cả mạng.}\label{tab:cattia}\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrrr@{}}\toprule
-& Phép nhân & Trọng số & Top-1 ngay & Top-1 sau & So với\\
-& bớt & bớt & sau khi cắt & huấn luyện thêm & chưa cắt\\ \midrule
-Chưa cắt & 0 & 0 & & 69,754\% & \\ \midrule
+\begin{table}[H]\centering\small\caption{ResNet-18 số thực 32 bit trên 50.000 ảnh ImageNet. Trọng số bớt tính trên cả mạng.}\label{tab:cattia}
+\begin{bang}{colspec={lrrrrr},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  colsep=4pt,
+  hline{3,5}={0.4pt,kephan}}
+Mạng & {Phép nhân\\bớt} & {Trọng số\\bớt} & {Top-1 ngay\\sau khi cắt} & {Top-1 sau\\huấn luyện thêm} & {So với\\chưa cắt}\\
+Chưa cắt & 0 & 0 & & 69,754\% & \\
 DominoSearch, $M=16$ & 9,56\% & 30,27\% & 68,328\% & 67,996\% & $-1{,}758$\\
-Cắt đều 3:4 & 23,10\% & 23,49\% & 66,094\% & 68,388\% & $-1{,}366$\\ \midrule
+Cắt đều 3:4 & 23,10\% & 23,49\% & 66,094\% & 68,388\% & $-1{,}366$\\
 MAC15 & 15,14\% & 13,88\% & 67,930\% & 69,648\% & $-0{,}106$\\
 MAC18 & 18,32\% & 15,22\% & 69,536\% & 69,654\% & $-0{,}100$\\
 MAC20 & 20,00\% & 20,33\% & 69,534\% & 69,660\% & $-0{,}094$\\
 MAC23 & 23,19\% & 24,75\% & 68,892\% & 69,458\% & $-0{,}296$\\
-MAC30 & 30,48\% & 24,02\% & không lưu & 69,420\% & $-0{,}334$\\ \bottomrule
-\end{tabular}\end{table}
+MAC30 & 30,48\% & 24,02\% & không lưu & 69,420\% & $-0{,}334$\\
+\end{bang}\end{table}
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[width=13.4cm,height=7.2cm,xmin=-1,xmax=34,ymin=67.6,ymax=70.1,xlabel=phép nhân được bớt (\%),ylabel=Top-1 (\%),ytick={68,68.5,69,69.5,70},yticklabels={{68,0},{68,5},{69,0},{69,5},{70,0}},xtick={0,10,20,30},grid=major,grid style={gray!20},legend style={at={(0.5,-0.24)},anchor=north,draw=none,fill=none,legend columns=3,/tikz/every even column/.append style={column sep=3mm},font=\sffamily\chuhinh},legend cell align=left]
+\begin{axis}[width=14.7cm,height=8.4cm,xmin=-1,xmax=34,ymin=67.6,ymax=70.1,xlabel=phép nhân được bớt (\%),ylabel=Top-1 (\%),ytick={68,68.5,69,69.5,70},yticklabels={{68,0},{68,5},{69,0},{69,5},{70,0}},xtick={0,10,20,30},grid=major,grid style={gray!20},legend style={at={(0.5,-0.24)},anchor=north,draw=none,fill=none,legend columns=3,/tikz/every even column/.append style={column sep=3mm},font=\sffamily\chuhinh},legend cell align=left]
 \addplot[mp,dashed,line width=.8pt,domain=-1:34,samples=2,forget plot] {69.754};
 \addplot[wt,mark=*,line width=1pt] coordinates {(15.135,69.648)(18.322,69.654)(20.003,69.660)(23.190,69.458)(30.481,69.420)};
 \addplot[newe,mark=square*,only marks,mark size=2.6pt] coordinates {(23.101,68.388)};
 \addplot[hs,mark=triangle*,only marks,mark size=3.4pt] coordinates {(9.56,67.996)};
 \legend{{chọn N theo độ nhạy, cắt từng bước},{cắt đều 3:4},{DominoSearch, $M=16$}}
-\node[lab,anchor=south west] at (axis cs:0,69.77) {chưa cắt: 69,754};
-\node[lab,anchor=north] at (axis cs:14.6,69.60) {MAC15};\node[lab,anchor=north] at (axis cs:18.2,69.60) {MAC18};\node[lab,anchor=south] at (axis cs:20.6,69.80) {MAC20};\node[lab,anchor=north west] at (axis cs:23.2,69.44) {MAC23};\node[lab,anchor=north] at (axis cs:30.5,69.38) {MAC30};
+\node[lab,fill=white,inner sep=1.5pt,anchor=south west] at (axis cs:0,69.80) {chưa cắt: 69,754};
+\node[lab,fill=white,inner sep=1.5pt,anchor=north] at (axis cs:13.45,69.53) {MAC15};\node[lab,fill=white,inner sep=1.5pt,anchor=north] at (axis cs:18.5,69.53) {MAC18};\node[lab,fill=white,inner sep=1.5pt,anchor=south] at (axis cs:20.6,69.82) {MAC20};\node[lab,fill=white,inner sep=1.5pt,anchor=north west] at (axis cs:23.2,69.32) {MAC23};\node[lab,fill=white,inner sep=1.5pt,anchor=north] at (axis cs:30.5,69.28) {MAC30};
 \end{axis}\end{tikzpicture}
+
 \caption{Càng về bên phải thì càng ít phép nhân, càng lên cao thì càng chính xác.}
 \label{fig:pareto}
 \end{figure}
 
 \begin{table}[H]\centering\footnotesize\caption{Số phép nhân của từng lớp, trước và sau khi cắt.}\label{tab:tunglop}
-\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
-& Kênh & Filter & Đầu ra & Chưa cắt & \multicolumn{2}{c}{MAC20} & \multicolumn{2}{c}{MAC30}\\
-& vào & & & & N & còn lại & N & còn lại\\ \midrule
+\begin{bang}{colspec={l r r r X[r] c X[r] c X[r]},
+  column{6,8}={leftsep=12pt,rightsep=5pt},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  colsep=4pt,
+  row{2}={bg=softw,font=\dauhep,rowsep=1.6pt},
+  hline{2}={0pt},
+  hline{3}={0.45pt,wt!70},
+  cell{1}{1}={r=2}{m},
+  cell{1}{2}={r=2}{m},
+  cell{1}{3}={r=2}{m},
+  cell{1}{4}={r=2}{m},
+  cell{1}{5}={r=2}{m},
+  cell{1}{6}={c=2}{c},
+  hline{2}={6-7}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  cell{1}{8}={c=2}{c},
+  hline{2}={8-9}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  hline{4,8,13,18,23}={0.45pt,kephan},
+  row{4-7,13-17}={bg=dongnhat},
+  row{Z}={font=\dauhep,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+Lớp & Kênh vào & Filter & Đầu ra & Chưa cắt & MAC20 & & MAC30 & \\
+ & & & & & N & Còn lại & N & Còn lại\\
 Stem & 3 & 64 & 112×112 & 118.013.952 & 4 & 118.013.952 & 3 & 88.510.464\\
-\addlinespace[2pt]
 L1.1 a & 64 & 64 & 56×56 & 115.605.504 & 4 & 115.605.504 & 3 & 86.704.128\\
 L1.1 b & 64 & 64 & 56×56 & 115.605.504 & 3 & 86.704.128 & 2 & 57.802.752\\
 L1.2 a & 64 & 64 & 56×56 & 115.605.504 & 3 & 86.704.128 & 2 & 57.802.752\\
 L1.2 b & 64 & 64 & 56×56 & 115.605.504 & 3 & 86.704.128 & 3 & 86.704.128\\
-\addlinespace[2pt]
 L2.1 a & 64 & 128 & 28×28 & 57.802.752 & 3 & 43.352.064 & 3 & 43.352.064\\
 L2.1 b & 128 & 128 & 28×28 & 115.605.504 & 3 & 86.704.128 & 3 & 86.704.128\\
 L2.1 1×1 & 64 & 128 & 28×28 & 6.422.528 & 4 & 6.422.528 & 4 & 6.422.528\\
 L2.2 a & 128 & 128 & 28×28 & 115.605.504 & 3 & 86.704.128 & 3 & 86.704.128\\
 L2.2 b & 128 & 128 & 28×28 & 115.605.504 & 3 & 86.704.128 & 3 & 86.704.128\\
-\addlinespace[2pt]
 L3.1 a & 128 & 256 & 14×14 & 57.802.752 & 4 & 57.802.752 & 3 & 43.352.064\\
 L3.1 b & 256 & 256 & 14×14 & 115.605.504 & 3 & 86.704.128 & 2 & 57.802.752\\
 L3.1 1×1 & 128 & 256 & 14×14 & 6.422.528 & 3 & 4.816.896 & 3 & 4.816.896\\
 L3.2 a & 256 & 256 & 14×14 & 115.605.504 & 3 & 86.704.128 & 2 & 57.802.752\\
 L3.2 b & 256 & 256 & 14×14 & 115.605.504 & 3 & 86.704.128 & 3 & 86.704.128\\
-\addlinespace[2pt]
 L4.1 a & 256 & 512 & 7×7 & 57.802.752 & 4 & 57.802.752 & 4 & 57.802.752\\
 L4.1 b & 512 & 512 & 7×7 & 115.605.504 & 3 & 86.704.128 & 3 & 86.704.128\\
 L4.1 1×1 & 256 & 512 & 7×7 & 6.422.528 & 4 & 6.422.528 & 3 & 4.816.896\\
 L4.2 a & 512 & 512 & 7×7 & 115.605.504 & 3 & 86.704.128 & 3 & 86.704.128\\
 L4.2 b & 512 & 512 & 7×7 & 115.605.504 & 3 & 86.704.128 & 3 & 86.704.128\\
-\addlinespace[2pt]
 FC & 512 & 1000 & 1×1 & 512.000 & 4 & 512.000 & 4 & 512.000\\
-\midrule Tổng & & & & 1.814.073.344 & & 1.451.200.512 & & 1.261.133.824\\ \bottomrule
-\end{tabular}\end{table}
+ Tổng & & & & 1.814.073.344 & & 1.451.200.512 & & 1.261.133.824\\
+\end{bang}\end{table}
 
 Tỉ lệ bớt được tính thẳng từ dòng tổng: $1-1.451.200.512/1.814.073.344=20{,}00\%$ với MAC20 và $30{,}48\%$ với MAC30. Trong bảng, L1.1 là khối 1 của layer1, a và b là hai lớp 3×3 của khối, 1×1 là lớp ở nhánh tắt.
 
@@ -200,10 +229,11 @@ Khi chạy bằng PyTorch trên GPU Tesla T4, mạng đã cắt không nhanh hơ
 Mạch tính bằng số nguyên 8 bit, nên ba mạng chưa cắt, MAC20 và MAC30 được đổi sang INT8. Trọng số không huấn luyện lại. Các thang đo của activation được chọn bằng 1.024 ảnh của tập huấn luyện: 512 ảnh để đo biên độ, 512 ảnh khác để chọn một trong ba hệ số 0,5, 0,75 và 1. Hệ số được khóa trước khi chấm trên tập kiểm tra.
 
 \begin{table}[H]\centering\small\caption{Top-1 phần mềm trên 50.000 ảnh. Cột INT8 dùng phần mềm số nguyên.}\label{tab:int8}
-\begin{tabular}{@{}lrrrc@{}}\toprule
-& Số thực 32 bit & INT8 & Thay đổi & Hệ số\\ \midrule
+\begin{bang}{colspec={lrrrr},
+  }
+Mạng & Số thực 32 bit & INT8 & Thay đổi & Hệ số\\
 Chưa cắt & 69,754\% & 69,250\% & $-0{,}504$ & 0,75\\
 MAC20 & 69,660\% & 69,496\% & $-0{,}164$ & 0,75\\
-MAC30 & 69,420\% & 69,254\% & $-0{,}166$ & 0,5\\ \bottomrule
-\end{tabular}\end{table}
+MAC30 & 69,420\% & 69,254\% & $-0{,}166$ & 0,5\\
+\end{bang}\end{table}
 Với INT8, MAC30 đúng nhiều hơn mạng chưa cắt 2 ảnh trên 50.000. Chênh lệch này quá nhỏ để nói bên nào chính xác hơn. MAC30 được chọn làm mạng chính cho phần mạch vì bớt nhiều phép nhân nhất mà Top-1 vẫn ngang mạng INT8 chưa cắt.

@@ -13,15 +13,16 @@ Thiết kế giữ trong chip một nhóm bộ lọc và vài hàng ảnh. Trọ
 Đồ án dùng chung một mạch cho mạng chưa cắt (Dense) và hai mạng đã cắt (MAC20, MAC30). Tên hai mạng chỉ mức giảm gần đúng của số phép nhân trong mô hình. Mục tiêu phần cứng là đưa được cả ba lên cùng cấu hình ZYBO, đạt định thời ở 125 MHz và kiểm được kết quả từng lớp bằng số nguyên.
 
 \begin{table}[H]\centering\small\caption{Trạng thái kiểm chứng của hệ thống ZYBO.}
-\renewcommand{\arraystretch}{1.25}
-\begin{tabularx}{\textwidth}{@{}YY@{}}\toprule
-Đã thực hiện & Chưa xác nhận\\ \midrule
+
+\begin{bang}{colspec={X[l]X[l]},
+  }
+Đã thực hiện & Chưa xác nhận\\
 Chọn mức cắt, huấn luyện thêm và chấm bằng phần mềm trên ImageNet~\cite{imagenet} & Tách riêng ảnh hưởng của lịch huấn luyện và của cách chọn lớp\\
 Mô phỏng mạch ở mức thanh ghi (RTL), gồm hai bộ truyền dữ liệu trực tiếp (DMA) & Độ trễ, băng thông và tranh chấp DDR thực\\
 Tích hợp hệ xử lý PS7, kiểm ứng dụng ARM cùng RTL & Thời gian ARM, bộ nhớ đệm và đồng bộ DMA trên bo\\
 Đi dây hệ thống, tạo tệp cấu hình FPGA (bitstream) và bộ thẻ SD & Khởi động từ thẻ và chạy một ảnh trên bo\\
-Ước tính công suất từ hoạt động mô phỏng & Công suất thật của bo\\ \bottomrule
-\end{tabularx}\end{table}
+Ước tính công suất từ hoạt động mô phỏng & Công suất thật của bo\\
+\end{bang}\end{table}
 
 \begin{vidu}[Ba đại lượng cần tách riêng]
 \textbf{Độ chính xác} là tỉ lệ ảnh mà lớp có điểm cao nhất trùng nhãn, gọi là Top-1. Kết quả INT8 dùng phần mềm số nguyên trên 50.000 ảnh.
@@ -34,14 +35,15 @@ Tích hợp hệ xử lý PS7, kiểm ứng dụng ARM cùng RTL & Thời gian A
 \section{Các bước thực hiện và công cụ}
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\node[act,minimum width=54mm] (a) at (0,0) {ResNet-18 số thực\\Đo độ nhạy từng lớp};
-\node[act,minimum width=54mm] (b) at (7,0) {Chọn N và cắt dần\\Huấn luyện thêm};
-\node[mem,minimum width=54mm] (c) at (7,-1.9) {Lượng tử hóa INT8\\Đóng gói cho DDR};
+\node[cal,minimum width=54mm] (a) at (0,0) {ResNet-18 số thực\\Đo độ nhạy từng lớp};
+\node[cal,minimum width=54mm] (b) at (7,0) {Chọn N và cắt dần\\Huấn luyện thêm};
+\node[dma,minimum width=54mm] (c) at (7,-1.9) {Lượng tử hóa INT8\\Đóng gói cho DDR};
 \node[cal,minimum width=54mm] (d) at (0,-1.9) {Mô phỏng RTL\\So từng lớp, đếm nhịp};
 \node[ctl,minimum width=54mm] (e) at (0,-3.8) {Tích hợp PS7 và lõi\\Đi dây hệ thống};
 \node[ctl,minimum width=54mm] (f) at (7,-3.8) {Ghép ứng dụng ARM\\Kiểm bộ thẻ SD};
 \draw[fl] (a)--(b);\draw[fl] (b)--(c);\draw[fl] (c)--(d);\draw[fl] (d)--(e);\draw[fl] (e)--(f);
 \end{tikzpicture}
+\chugiai{\tinhtoan\qquad\mauchu{wt}{Dữ liệu}\qquad\mauchu{hs}{Tích hợp}}
 \caption{Từ mức cắt của từng lớp đến bộ thẻ khởi động.}
 \end{figure}
 

@@ -3,19 +3,20 @@
 Ảnh màu là ba bảng số chồng lên nhau, mỗi bảng là một \textbf{kênh}. \textbf{Phép chập} đặt một bảng nhỏ gọi là \textbf{kernel} lên ảnh, nhân từng cặp ô trùng nhau rồi cộng lại thành một số. Sau đó kernel trượt sang vị trí kế tiếp. Các số trong kernel là \textbf{trọng số}.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=7mm,y=7mm]
+\begin{tikzpicture}[x=8.4mm,y=8.4mm]
 \foreach \x in {0,...,4}\foreach \y in {0,...,4}{\draw[ink!40] (\x,\y) rectangle +(1,1);}
-\fill[softm] (0,2) rectangle (3,5);\draw[ink!40] (0,2) grid[step=1] (3,5);
+\fill[softm] (0,2) rectangle (3,5);\draw[ink!40] (0,2) grid[step=8.4mm] (3,5);
 \foreach \x/\y/\v in {0/4/1,1/4/2,2/4/0,3/4/1,4/4/3,0/3/0,1/3/1,2/3/3,3/3/2,4/3/1,0/2/2,1/2/1,2/2/1,3/2/0,4/2/2,0/1/1,1/1/0,2/1/2,3/1/1,4/1/0,0/0/3,1/0/1,2/0/0,3/0/2,4/0/1} \node at (\x+.5,\y+.5) {\v};
 \draw[mp,line width=1.3pt] (0,2) rectangle (3,5);\node[lab] at (2.5,-.6) {ảnh vào};
 \node at (6,3.5) {\Large$\times$};
 \begin{scope}[shift={(7,2)}]
-\fill[softw] (0,0) rectangle (3,3);\draw[ink!40] (0,0) grid[step=1] (3,3);
+\fill[softw] (0,0) rectangle (3,3);\draw[ink!40] (0,0) grid[step=8.4mm] (3,3);
 \foreach \x/\y/\v in {0/2/1,1/2/0,2/2/{$-1$},0/1/2,1/1/0,2/1/{$-2$},0/0/1,1/0/0,2/0/{$-1$}} \node at (\x+.5,\y+.5) {\v};
 \draw[wt,line width=1.3pt] (0,0) rectangle (3,3);\node[lab] at (1.5,-.6) {kernel};
 \end{scope}
 \node at (11,3.5) {\Large$=$};\node[cell,fill=softp,draw=ps,line width=1pt] at (12.6,3.5) {$-4$};\node[lab] at (12.6,2.3) {một ô ra};
 \end{tikzpicture}
+
 \caption{Một bước của phép chập 3×3: $(1-0)+(0-6)+(2-1)=-4$.}
 \end{figure}
 
@@ -29,13 +30,13 @@ Khi mạch không cộng hết mọi tích trong một lần, tổng đang cộn
 ResNet-18~\cite{resnet} mở đầu bằng \textbf{stem} gồm chập 7×7 và max-pool. Tiếp theo là bốn chặng, mỗi chặng hai khối. Sau stem có 20 lớp có trọng số: 16 lớp 3×3, ba lớp 1×1 ở nhánh tắt và lớp cuối (FC).
 
 \begin{figure}[H]\centering
-\resizebox{\textwidth}{!}{\begin{tikzpicture}
-\foreach \x/\n/\s/\c/\h in {0/ảnh/224×224/3/3.3,2.5/stem/56×56/64/2.5,5/layer1/56×56/64/2.5,7.5/layer2/28×28/128/1.9,10/layer3/14×14/256/1.35,12.5/layer4/7×7/512/.9}{
- \node[draw=mp,fill=softm,minimum width=15mm,minimum height=\h cm,inner sep=0pt] at (\x,0) {};
- \node[font=\sffamily\chuhinh\bfseries] at (\x,2.05) {\n};\node[lab] at (\x,-2.2) {\s\\\c\ kênh};}
-\foreach \x/\y in {0/2.5,2.5/5,5/7.5,7.5/10,10/12.5} \draw[flm] (\x+.8,0)--(\y-.8,0);
-\node[act,minimum width=13mm] (g) at (14.9,0) {trung\\bình};\node[act,minimum width=11mm] (fc) at (16.9,0) {FC\\1.000};\draw[flm] (13.3,0)--(g);\draw[flm] (g)--(fc);
-\end{tikzpicture}}
+\begin{tikzpicture}
+\foreach \i/\x/\y/\name/\dim/\channels in {1/0/0/Ảnh/224×224/3,2/4/0/Stem/56×56/64,3/8/0/Layer1/56×56/64,4/12/0/Layer2/28×28/128,5/12/-2.45/Layer3/14×14/256,6/8/-2.45/Layer4/7×7/512}{
+\node[kho,minimum width=31mm,minimum height=18mm] (r\i) at (\x,\y) {\textbf{\name}\\\dim\\\channels\ kênh};}
+\node[cal,minimum width=31mm,minimum height=18mm] (r7) at (4,-2.45) {\textbf{GAP}\\Trung bình\\512 kênh};
+\node[cal,minimum width=31mm,minimum height=18mm] (r8) at (0,-2.45) {\textbf{FC}\\1.000 điểm};
+\foreach \a/\b in {1/2,2/3,3/4,4/5,5/6,6/7,7/8}\draw[fl] (r\a)--(r\b);
+\end{tikzpicture}
 \caption{ResNet-18. Bảng số nhỏ dần, số kênh tăng dần.}
 \end{figure}
 
@@ -43,25 +44,27 @@ Mỗi khối có một \textbf{nhánh tắt} cộng đầu vào của khối và
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\node[act] (x) at (0,0) {đầu vào};\node[box] (a) at (3.1,0) {chập 3×3\\BN, ReLU};\node[box] (b) at (6.3,0) {chập 3×3\\BN};
-\node[op] (p) at (8.8,0) {$+$};\node[box] (r) at (10.7,0) {ReLU};\node[act] (y) at (13.1,0) {đầu ra};
+\node[act] (x) at (0,0) {đầu vào};\node[cal] (a) at (3.1,0) {chập 3×3\\BN, ReLU};\node[cal] (b) at (6.3,0) {chập 3×3\\BN};
+\node[op] (p) at (8.8,0) {$+$};\node[cal] (r) at (10.7,0) {ReLU};\node[act] (y) at (13.1,0) {đầu ra};
 \draw[flm] (x)--(a);\draw[flm] (a)--(b);\draw[flm] (b)--(p);\draw[flm] (p)--(r);\draw[flm] (r)--(y);
-\draw[flm] (1.25,0)--(1.25,1.25)--node[above,lab]{nhánh tắt, có thêm chập 1×1 khi đổi kích thước}(8.8,1.25)--(p.north);
+\draw[flm] (1.31,0)--(1.31,1.25)--node[above,lab]{nhánh tắt, có thêm chập 1×1 khi đổi kích thước}(8.8,1.25)--(p.north);
 \end{tikzpicture}
+
 \caption{Một khối của ResNet-18.}
 \end{figure}
 
 \begin{table}[H]\centering\small\caption{Phép nhân và trọng số của ResNet-18, tính từ kích thước các lớp.}
-\begin{tabular}{@{}lrrrr@{}}\toprule
-& Phép nhân & Tỉ lệ & Trọng số & Tỉ lệ\\ \midrule
+\begin{bang}{colspec={lrrrr},
+  row{Z}={font=\daubang,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+Chặng & Phép nhân & Tỉ lệ & Trọng số & Tỉ lệ\\
 stem & 118.013.952 & 6,51\% & 9.408 & 0,08\%\\
 layer1 & 462.422.016 & 25,49\% & 147.456 & 1,26\%\\
 layer2 & 411.041.792 & 22,66\% & 524.288 & 4,49\%\\
 layer3 & 411.041.792 & 22,66\% & 2.097.152 & 17,96\%\\
 layer4 & 411.041.792 & 22,66\% & 8.388.608 & 71,83\%\\
-FC & 512.000 & 0,03\% & 512.000 & 4,38\%\\ \midrule
-Tổng & 1.814.073.344 & & 11.678.912 &\\ \bottomrule
-\end{tabular}\end{table}
+FC & 512.000 & 0,03\% & 512.000 & 4,38\%\\
+Tổng & 1.814.073.344 & & 11.678.912 &\\
+\end{bang}\end{table}
 
 \begin{vidu}[Tính tay hai lớp]
 Lớp 3×3 đầu tiên của layer1 có 64 kênh vào, 64 filter, đầu ra 56×56. Số phép nhân là $56\times56\times3\times3\times64\times64=115.605.504$. Số trọng số là $3\times3\times64\times64=36.864$. Mỗi trọng số được dùng $56\times56=3.136$ lần.
@@ -78,13 +81,14 @@ Bốn số này được học khi huấn luyện. Khi chạy mạng chúng khô
 \muc{Max-pool và lấy trung bình.} Max-pool giữ số lớn nhất trong mỗi ô cửa sổ, làm bảng số nhỏ lại. Ở cuối mạng, mỗi kênh 7×7 được lấy trung bình thành một số.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=8mm,y=8mm]
-\foreach \x/\y/\v in {0/3/{$-3$},1/3/5,2/3/2,3/3/{$-1$},0/2/4,1/2/{$-2$},2/2/0,3/2/7,0/1/1,1/1/{$-6$},2/1/3,3/1/2,0/0/{$-4$},1/0/2,2/0/{$-5$},3/0/1} \node[cell,minimum size=8mm] at (\x,\y) {\v};
-\foreach \x/\y/\v in {0/3/0,1/3/5,2/3/2,3/3/0,0/2/4,1/2/0,2/2/0,3/2/7,0/1/1,1/1/0,2/1/3,3/1/2,0/0/0,1/0/2,2/0/0,3/0/1} \node[cell,minimum size=8mm,fill=softm] at (\x+6,\y) {\v};
-\foreach \x/\y/\v in {0/1/5,1/1/7,0/0/2,1/0/3} \node[cell,minimum size=8mm,fill=new,draw=newe] at (\x+12,\y+1) {\v};
+\begin{tikzpicture}[x=9mm,y=8mm]
+\foreach \x/\y/\v in {0/3/{$-3$},1/3/5,2/3/2,3/3/{$-1$},0/2/4,1/2/{$-2$},2/2/0,3/2/7,0/1/1,1/1/{$-6$},2/1/3,3/1/2,0/0/{$-4$},1/0/2,2/0/{$-5$},3/0/1} \node[cell,minimum width=9mm,minimum height=8mm] at (\x,\y) {\v};
+\foreach \x/\y/\v in {0/3/0,1/3/5,2/3/2,3/3/0,0/2/4,1/2/0,2/2/0,3/2/7,0/1/1,1/1/0,2/1/3,3/1/2,0/0/0,1/0/2,2/0/0,3/0/1} \node[cell,minimum width=9mm,minimum height=8mm,fill=softm] at (\x+6,\y) {\v};
+\foreach \x/\y/\v in {0/1/5,1/1/7,0/0/2,1/0/3} \node[cell,minimum width=9mm,minimum height=8mm,fill=new,draw=newe] at (\x+12.8,\y+1) {\v};
 \draw[wt,line width=1.2pt] (5.5,1.5) rectangle (7.5,3.5);
-\draw[flm] (3.8,1.5)--node[above,lab]{ReLU}(5.2,1.5);\draw[flm] (9.8,1.5)--node[above,lab]{max-pool}(11.2,1.5);
+\draw[flm] (3.8,1.5)--node[above,lab]{ReLU}(5.2,1.5);\draw[flm] (9.8,1.5)--node[above,lab]{max-pool}(12,1.5);
 \end{tikzpicture}
+\chugiai{\mauchu{mp}{Sau ReLU}\quad\mauchu{wt}{Cửa sổ đang xét}\quad\mauchu{newe}{Cực đại}}
 \caption{ReLU rồi max-pool 2×2. Khung xanh gồm 0, 5, 4, 0 nên kết quả là 5. Hình dùng cửa sổ 2×2 cho gọn, ResNet-18 dùng cửa sổ 3×3 trượt hai ô.}
 \end{figure}
 \muc{Lớp cuối (FC).} Mỗi điểm số là tổng của 512 kênh nhân với 512 trọng số. ImageNet có 1.000 loại vật nên có 1.000 điểm số.
@@ -117,31 +121,33 @@ Kết quả là 55, đúng bằng $0{,}01\times5.200+3$. Mạch chỉ cần mộ
 \textbf{Cắt tỉa} bỏ những trọng số gần 0, rồi huấn luyện tiếp để mạng lấy lại độ chính xác~\cite{han}. Bỏ tự do ở bất kỳ đâu làm mỗi filter còn một số lượng trọng số khác nhau, nên bộ nhân này phải chờ bộ nhân kia. Mẫu N:M~\cite{nm} tránh điều đó: chia trọng số thành nhóm M số liền nhau theo chiều kênh vào, mỗi nhóm giữ đúng N số.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=11mm,y=8.6mm]
+\begin{tikzpicture}[x=13mm,y=8.6mm]
 \foreach \x/\n in {0/kênh 0,1/kênh 1,2/kênh 2,3/kênh 3,4.6/kênh 4,5.6/kênh 5,6.6/kênh 6,7.6/kênh 7} \node[lab] at (\x,1.0) {\n};
-\foreach \x/\v in {0/8,1/2,2/{$-4$},3/11,4.6/{$-1$},5.6/9,6.6/{$-7$},7.6/3} \node[cell,minimum width=10mm,fill=softw] at (\x,0) {\v};
+\foreach \x/\v in {0/8,1/2,2/{$-4$},3/11,4.6/{$-1$},5.6/9,6.6/{$-7$},7.6/3} \node[cell,minimum width=12mm,fill=softw] at (\x,0) {\v};
 \foreach \x/\v/\k in {0/8/1,1/0/0,2/0/0,3/11/1,4.6/0/0,5.6/9/1,6.6/{$-7$}/1,7.6/0/0}{
- \ifnum\k=1 \node[cell,minimum width=10mm,fill=new,draw=newe] at (\x,-1.7) {\v};\else \node[cell,minimum width=10mm,fill=cut,text=soft] at (\x,-1.7) {0};\fi}
+ \ifnum\k=1 \node[cell,minimum width=12mm,fill=new,draw=newe] at (\x,-1.7) {\v};\else \node[cell,minimum width=12mm,fill=cut,text=soft] at (\x,-1.7) {0};\fi}
 \draw[decorate,decoration={brace,mirror,amplitude=4pt},soft] (-.5,-2.35)--(3.5,-2.35) node[midway,below=5pt,lab]{nhóm 1};
 \draw[decorate,decoration={brace,mirror,amplitude=4pt},soft] (4.1,-2.35)--(8.1,-2.35) node[midway,below=5pt,lab]{nhóm 2};
 \node[anchor=east] at (-.8,0) {trước};\node[anchor=east] at (-.8,-1.7) {sau 2:4};
 \end{tikzpicture}
+\chugiai{\mauchu{wt}{Trọng số ban đầu}\qquad\mauchu{newe}{Giữ lại}\qquad\mauchu{soft}{Đặt về 0}}
 \caption{Cắt 2:4: trong mỗi nhóm bốn kênh, giữ hai số có độ lớn cao nhất.}
 \label{fig:nm}
 \end{figure}
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=8.2mm,y=6.4mm]
+\begin{tikzpicture}[x=9.4mm,y=6.4mm]
 \node[font=\sffamily\bfseries\chuhinh,anchor=west] at (0,4.5) {Cắt tự do};
 \foreach \r/\n in {3/4,2/1,1/3,0/2}{\node[lab,anchor=east] at (-.1,\r+.45) {bộ nhân \the\numexpr4-\r};
- \foreach \i in {1,...,4}{\ifnum\i>\n \draw[pattern=north east lines,pattern color=hs!50,draw=hs!40] (\i-1,\r) rectangle +(1,.85);\else \draw[fill=mp!35,draw=mp] (\i-1,\r) rectangle +(1,.85);\fi}}
-\node[lab] at (2,-.6) {ô gạch chéo: đứng chờ};
+ \foreach \i in {1,...,4}{\ifnum\i>\n \draw[pattern=north east lines,pattern color=hs!50,draw=hs!40] (\i-1,\r) rectangle +(1,.85);\else \draw[fill=softp,draw=ps] (\i-1,\r) rectangle +(1,.85);\fi}}
+\node[lab] at (2,-.8) {ô gạch chéo: đứng chờ};
 \begin{scope}[shift={(10,0)}]
 \node[font=\sffamily\bfseries\chuhinh,anchor=west] at (0,4.5) {Cắt 2:4};
-\foreach \r in {3,2,1,0}{\node[lab,anchor=east] at (-.1,\r+.45) {bộ nhân \the\numexpr4-\r};\foreach \i in {0,1} \draw[fill=mp!35,draw=mp] (\i,\r) rectangle +(1,.85);}
-\node[lab] at (2,-.6) {cả bốn xong sau hai lượt};
+\foreach \r in {3,2,1,0}{\node[lab,anchor=east] at (-.1,\r+.45) {bộ nhân \the\numexpr4-\r};\foreach \i in {0,1} \draw[fill=softp,draw=ps] (\i,\r) rectangle +(1,.85);}
+\node[lab] at (1,-.8) {cả bốn xong sau hai lượt};
 \end{scope}
 \end{tikzpicture}
+
 \caption{Với N:M, mọi bộ nhân xong cùng lúc. Chiều ngang là thời gian.}
 \end{figure}
 
@@ -149,13 +155,14 @@ Kết quả là 55, đúng bằng $0{,}01\times5.200+3$. Mạch chỉ cần mộ
 
 \muc{Vị trí cũng tốn chỗ.} Khi chỉ gửi các trọng số được giữ, phải gửi kèm vị trí của chúng. Một nhóm bốn trọng số có $\binom{4}{N}$ cách chọn, nên cần ít nhất $\log_2\binom{4}{N}$ bit để ghi vị trí.
 \begin{table}[H]\centering\small\caption{Số bit tối thiểu của một nhóm bốn trọng số INT8, chưa nén giá trị.}
-\begin{tabular}{@{}lrrrrr@{}}\toprule
-Mẫu & Cách chọn & Bit vị trí & Bit giá trị & Tổng & So với 4:4\\ \midrule
+\begin{bang}{colspec={lrrrrr},
+  }
+Mẫu & Cách chọn & Bit vị trí & Bit giá trị & Tổng & So với 4:4\\
 4:4 & 1 & 0 & 32 & 32 & 100\%\\
 3:4 & 4 & 2 & 24 & 26 & 81,3\%\\
 2:4 & 6 & 2,58 & 16 & 18,58 & 58,1\%\\
-1:4 & 4 & 2 & 8 & 10 & 31,3\%\\ \bottomrule
-\end{tabular}\end{table}
+1:4 & 4 & 2 & 8 & 10 & 31,3\%\\
+\end{bang}\end{table}
 Vì vậy bớt một nửa trọng số không có nghĩa là bớt một nửa dữ liệu. Gói thật trong mạch còn phải xếp vừa các word 64 bit, xem mục~\ref{sec:nen}.
 
 \section{FPGA}
@@ -165,13 +172,14 @@ FPGA là chip gồm nhiều khối nhỏ mà người thiết kế tự nối th
 Chip Zynq-7000 ghép hai phần trên cùng một đế bán dẫn~\cite{zybo,ug585}. Phần xử lý PS có bộ xử lý ARM, bộ điều khiển bộ nhớ ngoài DDR và ngoại vi. Phần logic lập trình được PL chứa mạch tự thiết kế. Bộ xử lý có thể đặt địa chỉ đầu vào của một lớp, sau đó để mạch tự đọc dữ liệu. Bộ chuyển dữ liệu trực tiếp giữa mạch và bộ nhớ gọi là DMA.
 
 \begin{table}[H]\centering\small\caption{Các phần tử dùng trong PL của XC7Z010.}
-\begin{tabularx}{\textwidth}{@{}lY@{}}\toprule
-Phần tử & Công việc trong lõi\\ \midrule
+\begin{bang}{colspec={lX[l]},
+  }
+Phần tử & Công việc trong lõi\\
 LUT & Bảng tra để chọn kênh, so sánh và thực hiện logic cộng.\\
 FF & Thanh ghi một bit, giữ trạng thái qua cạnh xung.\\
 DSP48E1 & Khối số học chuyên dụng. Phép nhân có dấu nhận hai toán hạng rộng tối đa 25 và 18 bit~\cite{ds187}.\\
-BRAM36 & Bộ nhớ 36 kbit, cấu hình được độ rộng và độ sâu. Dùng để giữ hàng ảnh và trọng số đang tính.\\ \bottomrule
-\end{tabularx}\end{table}
+BRAM36 & Bộ nhớ 36 kbit, cấu hình được độ rộng và độ sâu. Dùng để giữ hàng ảnh và trọng số đang tính.\\
+\end{bang}\end{table}
 
 \textbf{Cổng AXI.} Cổng đa dụng GP chuyển lệnh từ PS sang PL. Cổng hiệu năng cao HP cho phép PL đọc hoặc ghi bộ nhớ qua PS. Với một giao dịch theo cụm (\emph{burst}), bên phát đưa địa chỉ đầu và độ dài một lần. Mỗi lần truyền dữ liệu trong cụm gọi là một \emph{beat}. Trên đường HP 64 bit của thiết kế, mỗi beat đầy đủ mang tám byte. Nếu bên nhận chưa sẵn sàng, cụm kéo dài thêm nhiều nhịp.
 
@@ -180,11 +188,12 @@ BRAM36 & Bộ nhớ 36 kbit, cấu hình được độ rộng và độ sâu. D
 \textbf{Đường ống (pipeline).} Việc dài được chia thành nhiều chặng ngắn. Mỗi món vẫn đi qua đủ các chặng, nhưng mỗi cycle có thêm một món hoàn thành. Với $n$ món và $k$ chặng, thời gian là $k+n-1$ cycle thay vì $kn$.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=13mm,y=7.4mm]
+\begin{tikzpicture}[x=16mm,y=7.4mm]
 \foreach \c in {1,...,7} \node[lab] at (\c+.5,1.1) {cycle \c};
 \foreach \r in {0,...,3}{\node[anchor=east] at (.9,-\r+.1) {món \the\numexpr\r+1};
- \foreach \s/\n/\f in {0/đọc/softm,1/nhân/softw,2/cộng/softp,3/ghi/new} \node[cell,minimum width=12.4mm,minimum height=6.4mm,fill=\f] at (\r+\s+1.5,-\r+.1) {\n};}
+ \foreach \s/\n/\f in {0/đọc/softm,1/nhân/softp,2/cộng/softp,3/ghi/softm} \node[cell,minimum width=15.6mm,minimum height=6.4mm,fill=\f] at (\r+\s+1.5,-\r+.1) {\n};}
 \end{tikzpicture}
+
 \caption{Đường ống bốn chặng. Bốn món xong sau 7 cycle, thay vì 16 cycle nếu làm lần lượt.}
 \end{figure}
 
@@ -201,8 +210,9 @@ BRAM36 & Bộ nhớ 36 kbit, cấu hình được độ rộng và độ sâu. D
 \node[anchor=east] at (-.1,-.9) {ready};\draw[hs,line width=1.1pt] (0,-.5)--(2,-.5)--(2,-1.3)--(3,-1.3)--(3,-.5)--(6,-.5);
 \node[anchor=east] at (-.1,-2.2) {dữ liệu};
 \foreach \a/\b/\t in {1/2/A,2/4/B,5/6/C} \node[cell,minimum height=6mm,minimum width=\the\numexpr(\b-\a)*15\relax mm,fill=softw] at (\a/2+\b/2,-2.2) {\t};
-\foreach \c/\t in {2/A,4/B,6/C} \node[lab,text=mp] at (\c-.5,-3.1) {nhận \t};
+\foreach \c/\t in {2/A,4/B,6/C} \node[lab,text=wt] at (\c-.5,-3.1) {nhận \t};
 \end{tikzpicture}
+
 \caption{Ở cycle 3 bên nhận bận, nên bên gửi giữ nguyên B cho tới cycle 4.}
 \end{figure}
 
@@ -214,13 +224,14 @@ BRAM36 & Bộ nhớ 36 kbit, cấu hình được độ rộng và độ sâu. D
 Phép chập gồm nhiều vòng lặp lồng nhau. Mỗi vòng có thể được trải ra cho nhiều bộ nhân cùng làm.
 
 \begin{table}[H]\centering\small\caption{Bốn cách chia việc cho các bộ nhân.}
-\begin{tabularx}{\textwidth}{@{}l Y Y@{}}\toprule
-Chia theo & Dùng chung được gì & Cần thêm gì\\ \midrule
+\begin{bang}{colspec={lX[l]X[l]},
+  }
+Chia theo & Dùng chung được gì & Cần thêm gì\\
 Kênh vào & Cùng một tổng, nên ít phải cất tổng riêng & Đọc nhiều kênh cùng lúc\\
 Filter & Cùng một activation & Mỗi filter có trọng số riêng\\
 Điểm ảnh & Cùng một trọng số & Đọc nhiều điểm ảnh cùng lúc\\
-Vị trí trong kernel & Cùng một tổng & Bộ đệm hàng, và kém hợp với lớp 1×1\\ \bottomrule
-\end{tabularx}\end{table}
+Vị trí trong kernel & Cùng một tổng & Bộ đệm hàng, và kém hợp với lớp 1×1\\
+\end{bang}\end{table}
 
 Lõi dùng ba cách đầu. Hai nhóm kênh cùng góp vào một tổng. Mỗi trọng số dùng chung cho hai điểm, mỗi cặp điểm cấp cho 32 bộ lọc. Các vị trí trong kernel được xét lần lượt nên lớp 3×3 và lớp 1×1 dùng chung dàn nhân. Nếu chiều rộng đầu ra lẻ, cặp ở mép chỉ có một điểm hợp lệ. Việc đếm lượt theo cặp ở chương~\ref{ch:kientruc} tính cả trường hợp này.
 

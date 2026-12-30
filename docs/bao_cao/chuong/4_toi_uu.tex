@@ -3,14 +3,15 @@
 Có hai phép so khác nhau. Khi giữ nguyên RTL và đổi từ Dense sang MAC30, ta xét lợi ích của cắt tỉa. Khi giữ nguyên mạng và thay từng phần của RTL, ta xét lợi ích của cách tổ chức mạch. Chương này dùng phép so thứ hai. Mỗi bước giữ lại thay đổi ở bước trước.
 
 \begin{table}[H]\centering\small\caption{Các lựa chọn đã có ở bản gốc của ZYBO.}
-\renewcommand{\arraystretch}{1.32}
-\begin{tabularx}{\textwidth}{@{}YYYY@{}}\toprule
-Trước khi áp dụng & Cách đổi & Phần được & Phần phải trả\\ \midrule
+
+\begin{bang}{colspec={X[l]X[l]X[l]X[l]},
+  colsep=4pt}
+Trước khi áp dụng & Cách đổi & Phần được & Phần phải trả\\
 Duyệt đủ bốn kênh & Chỉ phát N lượt cho mỗi nhóm & Trọng số bị loại không chiếm lượt & Phải chọn kênh ở từng bộ lọc\\
 Nhân riêng từng điểm & Ghép hai điểm dùng cùng trọng số & Một DSP trả hai tích & Cần bù dấu và giới hạn miền đầu vào\\
 Lưu toàn bản đồ trong chip & Chỉ giữ các hàng đang dùng & Tái sử dụng hàng chung giữa các cửa sổ & Đọc lại ảnh khi đổi nhóm lọc\\
-Gửi đủ vị trí kể cả số đã cắt & Gửi giá trị kèm chỉ số hai bit nếu $N<4$ & Giảm số hàng phải gửi & Mỗi hàng thưa dài hơn hàng đặc\\ \bottomrule
-\end{tabularx}\end{table}
+Gửi đủ vị trí kể cả số đã cắt & Gửi giá trị kèm chỉ số hai bit nếu $N<4$ & Giảm số hàng phải gửi & Mỗi hàng thưa dài hơn hàng đặc\\
+\end{bang}\end{table}
 
 Bốn lựa chọn trên đã đi cùng nhau trong bản gốc. Không có lượt đo tách riêng từng lựa chọn, nên không thể chia phần giảm độ trễ cho từng dòng. Chẳng hạn, một hàng trọng số thưa cần thêm chỉ số nhưng cả nhóm lại có ít hàng hơn. Chỉ đếm số trọng số bị bỏ sẽ bỏ sót chi phí truyền chỉ số.
 
@@ -22,18 +23,19 @@ Năm bước theo thứ tự thực hiện tương ứng với A, B, E, D, C tro
 \muc{Trước.} Nếu DMA chỉ giữ một địa chỉ đã được nhận, nó phải đợi dữ liệu cuối của cụm hiện tại rồi mới phát địa chỉ kế tiếp. Dù các phần tử nằm liên tiếp, khoảng từ khi nhận địa chỉ tới dữ liệu đầu tiên vẫn lặp lại ở từng cụm.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=1.05cm]
+\begin{tikzpicture}[x=1.17cm]
 \foreach \y/\name in {2.3/{Tuần tự},0/{Xếp hàng}}{
 \node[anchor=east] at (-.25,\y+.5) {\name};
-\draw[->,soft] (0,\y-.15)--(10.6,\y-.15);}
+\draw[truc] (0,\y-.15)--(10.6,\y-.15);}
 \foreach \x/\y/\lab in {0/2.3/A,5/2.3/B,0/0/A,1/0/B,2/0/C,3/0/D}{
 \draw[draw=hs,fill=softh] (\x,\y+.7) rectangle +(.82,.6);
 \node at (\x+.41,\y+1) {\lab};}
 \foreach \x/\y/\lab in {2/2.3/A,7/2.3/B,2/0/A,5/0/B,8/0/C}{
 \draw[draw=wt,fill=softw] (\x,\y) rectangle +(2.45,.6);
 \node at (\x+1.225,\y+.3) {Dữ liệu \lab};}
-\node[lab] at (9.5,-.58) {Thời gian};
+\node[lab] at (9.5,-.72) {Thời gian};
 \end{tikzpicture}
+
 \caption{Địa chỉ màu cam có thể đi trước dữ liệu màu xanh. Sơ đồ thứ tự, độ dài khối không biểu diễn số nhịp.}
 \end{figure}
 
@@ -44,10 +46,13 @@ Năm bước theo thứ tự thực hiện tương ứng với A, B, E, D, C tro
 \muc{Đánh đổi.} Nhiều giao dịch có thể còn mở khi lỗi xuất hiện. Mạch phải nhớ bao nhiêu cụm cần xả. Nó cũng phải giữ địa chỉ đã đưa ra nhưng chưa được nhận. Hạ tín hiệu yêu cầu ngay khi thấy lỗi sẽ vi phạm quy tắc bắt tay.
 
 
-\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table}[H]\centering\small
 \caption{Bước 1 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
-\begin{tabular}{@{}llrrrrr@{}}\toprule
-Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\ \midrule
+\begin{bang}{colspec={llrrrrr},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  hline{5,8}={0.4pt,kephan},
+  row{5-7}={bg=dongnhat}}
+Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 19.319.441 & 18.960.657 & 358.784 & 189,607 & 3,588\\
 Dense & \code{fixed} & 20.892.229 & 19.098.309 & 1.793.920 & 190,983 & 17,939\\
 Dense & \code{random} & 21.878.259 & 20.120.004 & 1.758.255 & 201,200 & 17,583\\
@@ -57,7 +62,7 @@ MAC20 & \code{random} & 18.821.107 & 17.097.160 & 1.723.947 & 170,972 & 17,239\\
 MAC30 & \code{fast} & 14.999.585 & 14.656.657 & 342.928 & 146,567 & 3,429\\
 MAC30 & \code{fixed} & 16.508.949 & 14.794.309 & 1.714.640 & 147,943 & 17,146\\
 MAC30 & \code{random} & 17.460.066 & 15.773.973 & 1.686.093 & 157,740 & 16,861\\
-\bottomrule\end{tabular}\end{table}
+\end{bang}\end{table}
 
 Với \code{fixed}, mỗi cụm có cùng khoảng đợi trước dữ liệu đầu. Phát yêu cầu tiếp trong lúc còn nhận cụm trước cho phép khoảng đợi này trùng với truyền dữ liệu. Trên Dense, phần tiết kiệm là 1.793.920 nhịp ở \code{fixed}, gấp năm lần 358.784 nhịp ở \code{fast}. Tỉ lệ này mô tả lịch trả dữ liệu của hai mô hình cụ thể.
 
@@ -67,12 +72,13 @@ Với \code{fixed}, mỗi cụm có cùng khoảng đợi trước dữ liệu �
 \muc{Thay đổi.} Đặt hai cột RGB liên tiếp vào một từ. Trong một hàng kernel, mạch xử lý bốn cặp thay cho việc xét riêng từng cột. Cột đệm bổ sung ở đầu hàng có trọng số bằng 0. Phép ghép này diễn ra bên trong cửa sổ. Dàn nhân vẫn đồng thời tính hai điểm đầu ra.
 
 \begin{table}[H]\centering\small\caption{Bước 2, số nhịp bận của toàn mạng ở \code{random}.}
-\begin{tabular}{@{}lrrr@{}}\toprule
-Mạng & Sau bước 1 & Sau bước 2 & Nhịp giảm\\ \midrule
+\begin{bang}{colspec={lrrr},
+  }
+Mạng & Sau bước 1 & Sau bước 2 & Nhịp giảm\\
 Dense & 20.120.004 & 18.858.676 & 1.261.328\\
 MAC20 & 17.097.160 & 15.839.052 & 1.258.108\\
-MAC30 & 15.773.973 & 14.511.000 & 1.262.973\\ \bottomrule
-\end{tabular}\end{table}
+MAC30 & 15.773.973 & 14.511.000 & 1.262.973\\
+\end{bang}\end{table}
 
 \muc{Kết quả.} Ba mạng đều giảm số nhịp gần nhau. Đầu vào và kích thước stem giống nhau. Tuy nhiên số trong bảng gồm cả phần truyền dữ liệu của những lớp sau. Với phản hồi ngẫu nhiên, thay đổi lịch phát ở đầu mạng có thể làm thay đổi thời điểm bắt tay về sau.
 
@@ -83,10 +89,13 @@ Tại tâm 0, mạch yêu cầu các từ có chỉ số $-2,-1,0,1$. Hai chỉ 
 \muc{Đánh đổi.} Trình tạo ảnh và trình xếp trọng số phải đồng ý về nửa thấp, nửa cao và màu được chọn. Lớp đầu có quy tắc tạo địa chỉ riêng. Ảnh đầu vào đã ghép cột dài 200.704 byte. Dùng nhầm ảnh theo bố trí của lớp thông thường sẽ làm sai ngay những tổng đầu tiên.
 
 
-\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table}[H]\centering\small
 \caption{Bước 2 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
-\begin{tabular}{@{}llrrrrr@{}}\toprule
-Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\ \midrule
+\begin{bang}{colspec={llrrrrr},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  hline{5,8}={0.4pt,kephan},
+  row{5-7}={bg=dongnhat}}
+Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 18.960.657 & 17.817.893 & 1.142.764 & 178,179 & 11,428\\
 Dense & \code{fixed} & 19.098.309 & 17.955.545 & 1.142.764 & 179,555 & 11,428\\
 Dense & \code{random} & 20.120.004 & 18.858.676 & 1.261.328 & 188,587 & 12,613\\
@@ -96,7 +105,7 @@ MAC20 & \code{random} & 17.097.160 & 15.839.052 & 1.258.108 & 158,391 & 12,581\\
 MAC30 & \code{fast} & 14.656.657 & 13.513.893 & 1.142.764 & 135,139 & 11,428\\
 MAC30 & \code{fixed} & 14.794.309 & 13.651.545 & 1.142.764 & 136,515 & 11,428\\
 MAC30 & \code{random} & 15.773.973 & 14.511.000 & 1.262.973 & 145,110 & 12,630\\
-\bottomrule\end{tabular}\end{table}
+\end{bang}\end{table}
 
 Điểm đáng chú ý là cả ba mạng cùng giảm 1.142.764 nhịp ở \code{fast} và cũng giảm đúng chừng đó ở \code{fixed}. Thay đổi diễn ra ở phần xử lý ảnh màu chung cho ba mạng, trước các lớp có lịch N khác nhau. Tách hai chế độ này giúp thấy phần tiết kiệm lặp lại khi bỏ yếu tố ngẫu nhiên.
 
@@ -107,31 +116,35 @@ MAC30 & \code{random} & 15.773.973 & 14.511.000 & 1.262.973 & 145,110 & 12,630\\
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\node[ctl] (a) at (0,0) {Điều khiển\\tầng 6};
-\foreach \y/\n in {1.05/{đầu},-1.05/{cuối}}{
-\node[ctl] (r) at (4.5,\y) {Thanh ghi riêng};
-\node[cal] (c) at (9,\y) {Cộng bộ lọc \n};
-\draw[flh] (a.east)--(r.west);\draw[flp] (r)--(c);}
-\node at (4.5,0) {$\vdots$};\node at (9,0) {$\vdots$};
+\node[ctl,nut] (a) at (0,0) {Tầng 6\\Cho phép, đầu cặp};
+\foreach \y/\n in {1.1/0,-1.1/31}{
+\node[ctl,nut] (r) at (5.35,\y) {Thanh ghi riêng\\Bộ lọc \n};
+\node[cal,nut] (c) at (10.4,\y) {Cộng dồn\\$s_x$, $s_y$};
+\draw[flh] (a.east)--++(.8,0)|-(r.west);\draw[flh] (r)--(c);}
+\node at (5.35,0) {$\vdots$};\node at (10.4,0) {$\vdots$};
 \end{tikzpicture}
 \caption{Tín hiệu điều khiển được chốt gần từng cặp tổng.}
 \end{figure}
 
 \begin{table}[H]\centering\small\caption{Bước 2 và bước 3 ở \code{random}. Hai bước có cùng số nhịp.}
-\begin{tabular}{@{}lrrr@{}}\toprule
-Mạng & Nhịp ở hai bước & 2, 100 MHz (ms) & 3, 125 MHz (ms)\\ \midrule
+\begin{bang}{colspec={lrrr},
+  }
+Mạng & Nhịp ở hai bước & 2, 100 MHz (ms) & 3, 125 MHz (ms)\\
 Dense & 18.858.676 & 188,587 & 150,869\\
 MAC20 & 15.839.052 & 158,391 & 126,712\\
-MAC30 & 14.511.000 & 145,110 & 116,088\\ \bottomrule
-\end{tabular}\end{table}
+MAC30 & 14.511.000 & 145,110 & 116,088\\
+\end{bang}\end{table}
 
 \muc{Kết quả và giới hạn.} Bước 3 chỉ thay đổi thời gian mỗi nhịp. Chi phí là các thanh ghi lặp và yêu cầu khắt khe hơn về định thời. Mô hình DDR đặt độ trễ theo nhịp. Giữ nguyên số nhịp chờ khi tăng xung cũng rút ngắn thời gian chờ quy đổi. Cần đo trên bo để biết DDR vật lý có đáp ứng như vậy hay không.
 
 
-\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table}[H]\centering\small
 \caption{Bước 3 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
-\begin{tabular}{@{}llrrrrr@{}}\toprule
-Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\ \midrule
+\begin{bang}{colspec={llrrrrr},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  hline{5,8}={0.4pt,kephan},
+  row{5-7}={bg=dongnhat}}
+Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 17.817.893 & 17.817.893 & 0 & 142,543 & 35,636\\
 Dense & \code{fixed} & 17.955.545 & 17.955.545 & 0 & 143,644 & 35,911\\
 Dense & \code{random} & 18.858.676 & 18.858.676 & 0 & 150,869 & 37,717\\
@@ -141,7 +154,7 @@ MAC20 & \code{random} & 15.839.052 & 15.839.052 & 0 & 126,712 & 31,678\\
 MAC30 & \code{fast} & 13.513.893 & 13.513.893 & 0 & 108,111 & 27,028\\
 MAC30 & \code{fixed} & 13.651.545 & 13.651.545 & 0 & 109,212 & 27,303\\
 MAC30 & \code{random} & 14.511.000 & 14.511.000 & 0 & 116,088 & 29,022\\
-\bottomrule\end{tabular}\end{table}
+\end{bang}\end{table}
 
 Đặt $T$ là số nhịp của cùng một ca. Thời gian trước và sau lần lượt là $T/100.000$ và $T/125.000$ ms. Lấy số sau chia cho số trước được $100/125=0{,}8$. Vì vậy cả chín trường hợp đều giảm 20\% thời gian theo mô hình, dù cột nhịp giảm bằng 0. Mạng có nhiều nhịp nhất sẽ tiết kiệm nhiều mili giây nhất.
 
@@ -152,14 +165,17 @@ MAC30 & \code{random} & 14.511.000 & 14.511.000 & 0 & 116,088 & 29,022\\
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\foreach \y/\i/\t in {1/0/đầu,-1/1/sau}{
-\node[mem] (h\i) at (0,\y) {HP\i};
-\node[mem] (s\i) at (3,\y) {Ghép hàng \t};
+\foreach \y/\i/\t in {1.15/0/đầu,-1.15/1/sau}{
+\node[dma,minimum width=22mm] (h\i) at (0,\y) {HP\i\\64 bit};
+\node[dma,minimum width=32mm] (s\i) at (3.7,\y) {Ghép hàng \t};
 \draw[flw] (h\i)--(s\i);}
-\node[ctl] (a) at (6.5,0) {Chọn hàng\\để ghi};
-\node[mem] (m) at (10.4,0) {Kho trọng số\\Một cổng ghi};
-\draw[flw] (s0)--(a);\draw[flw] (s1)--(a);\draw[flw] (a)--(m);
+\node[ctl,minimum width=31mm] (a) at (8,0) {Chọn hàng\\Ưu tiên HP0};
+\node[kho,minimum width=33mm] (m) at (12.3,0) {BRAM\\Một cổng ghi};
+\draw[flw] (s0.east)--++(.52,0)|-([yshift=3mm]a.west);
+\draw[flw] (s1.east)--++(.52,0)|-([yshift=-3mm]a.west);
+\draw[flw] (a)--(m);
 \end{tikzpicture}
+\chugiai{\mauchu{wt}{Dữ liệu DMA}\qquad\dieukhien\qquad\bonho}
 \caption{Hai đường đọc dùng chung một cổng ghi vào BRAM.}
 \end{figure}
 
@@ -170,10 +186,13 @@ MAC30 & \code{random} & 14.511.000 & 14.511.000 & 0 & 116,088 & 29,022\\
 \muc{Đánh đổi.} Thiết kế cần thêm hàng đợi, ghép dữ liệu và xử lý lỗi liên cổng. Nếu một cổng lỗi, cả hai phải xả. Hai đường HP dùng chung bộ điều khiển DDR nên không thể cộng hai mức băng thông danh định để dự đoán tốc độ.
 
 
-\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table}[H]\centering\small
 \caption{Bước 4 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
-\begin{tabular}{@{}llrrrrr@{}}\toprule
-Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\ \midrule
+\begin{bang}{colspec={llrrrrr},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  hline{5,8}={0.4pt,kephan},
+  row{5-7}={bg=dongnhat}}
+Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 17.817.893 & 17.330.827 & 487.066 & 138,647 & 3,897\\
 Dense & \code{fixed} & 17.955.545 & 17.468.245 & 487.300 & 139,746 & 3,898\\
 Dense & \code{random} & 18.858.676 & 18.039.876 & 818.800 & 144,319 & 6,550\\
@@ -183,7 +202,7 @@ MAC20 & \code{random} & 15.839.052 & 15.061.947 & 777.105 & 120,496 & 6,217\\
 MAC30 & \code{fast} & 13.513.893 & 13.069.107 & 444.786 & 104,553 & 3,558\\
 MAC30 & \code{fixed} & 13.651.545 & 13.206.518 & 445.027 & 105,652 & 3,560\\
 MAC30 & \code{random} & 14.511.000 & 13.764.446 & 746.554 & 110,116 & 5,972\\
-\bottomrule\end{tabular}\end{table}
+\end{bang}\end{table}
 
 \begin{vidu}[Chia một nhóm của lớp sâu nhất]
 Xét L4.2 b của Dense. Từ $C=512$, $K=3$, $N=4$, ta có $D=9\times64\times4=2.304$. Mỗi hàng cần $64/8=8$ từ, nên cả nhóm cần 18.432 từ. HP0 nhận 1.152 hàng đầu và HP1 nhận 1.152 hàng sau. Nếu địa chỉ nhóm là $q$, cổng thứ hai bắt đầu ở $q+1.152\times64=q+73.728$ byte.
@@ -197,34 +216,42 @@ Mỗi bên đọc 9.216 từ. Khi hai cổng cùng trả dữ liệu, một nh�
 \muc{Thay đổi.} Gọi $S$ là số hàng cần thay mỗi lần dịch xuống. Với lớp 1×1, $S=1$. Cho phép nạp trước nếu $N\geq 2$ và $(K+S)L\leq 2.048$. Mạch dành $K$ ô cho cửa sổ hiện tại và $S$ ô cho hàng sắp tới. Cổng đọc điểm thứ nhất được dùng để ghi ở các lượt sau lượt đầu.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=2.25cm]
-\foreach \y/\lab in {1.15/{Đang tính},0/{Sau khi dịch}}{\node[anchor=east] at (-.55,\y) {\lab};}
+\begin{tikzpicture}[x=2.55cm]
+\foreach \i in {0,1,2,3}\node[ten] at (\i,2.65) {Ô \i};
+\node[anchor=east] at (-.52,1.6) {Đang tính};
+\node[anchor=east] at (-.52,0) {Sau khi dịch};
 \foreach \x/\v/\w in {0/i/{i+4},1/{i+1}/{i+1},2/{i+2}/{i+2},3/{i+3}/{i+3}}{
-\node[cell,minimum width=22mm,fill=softm] at (\x,1.15) {$\v$};
-\node[cell,minimum width=22mm,fill=softm] at (\x,0) {$\w$};}
-\node[cell,minimum width=22mm,fill=new] at (3,1.15) {$i+3$};
-\node[cell,minimum width=22mm,fill=new] at (0,0) {$i+4$};
+\node[kho,minimum width=24mm] at (\x,1.6) {$\v$};
+\node[kho,minimum width=24mm] at (\x,0) {$\w$};}
+\node[newb,minimum width=24mm] at (3,1.6) {$i+3$};
+\node[newb,minimum width=24mm] at (0,0) {$i+4$};
+\foreach \i in {1,2,3}\draw[flm] (\i,1.09)--(\i,.51);
 \end{tikzpicture}
+\chugiai{\mauchu{mp}{Hàng đang dùng}\qquad\mauchu{newe}{Nạp trước}}
 \caption{Vòng bốn ô cho chập 3×3 bước một. Ô vàng dành cho hàng đến tiếp theo. Hai hàng chung giữ nguyên địa chỉ.}
 \end{figure}
 
 \begin{table}[H]\centering\small\caption{Kiểm tra dung lượng vòng 2.048 từ.}
-\begin{tabular}{@{}lrrl@{}}\toprule
-Trường hợp & Số ô cần & Tổng số từ & Cách nạp\\ \midrule
+\begin{bang}{colspec={lrrl},
+  }
+Trường hợp & Số ô cần & Tổng số từ & Cách nạp\\
 Stem & 9 & 1.008 & Nạp trước\\
 Chập 3×3 bước một & 4 & 1.792 & Nạp trước\\
-Chập 3×3 bước hai & 5 & 2.240 & Tuần tự\\ \bottomrule
-\end{tabular}\end{table}
+Chập 3×3 bước hai & 5 & 2.240 & Tuần tự\\
+\end{bang}\end{table}
 
 \muc{Kết quả.} MAC30 ở \code{random} giảm từ 13.764.446 xuống 12.684.675 nhịp. Không cần thêm BRAM. Nhánh tắt vẫn nạp riêng.
 
 \muc{Đánh đổi.} FIFO tám phần tử trong LUT giữ từ dữ liệu và địa chỉ ghi. Khi đã có sáu phần tử, mạch ngừng nhận thêm để dành chỗ cho dữ liệu đang đến. Chỉ dịch cửa sổ sau khi xả xong hàng ra và FIFO rỗng. Nếu không đủ dung lượng, mạch giữ cách nạp tuần tự để tránh ghi đè hàng đang đọc.
 
 
-\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table}[H]\centering\small
 \caption{Bước 5 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
-\begin{tabular}{@{}llrrrrr@{}}\toprule
-Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\ \midrule
+\begin{bang}{colspec={llrrrrr},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  hline{5,8}={0.4pt,kephan},
+  row{5-7}={bg=dongnhat}}
+Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 17.330.827 & 16.528.023 & 802.804 & 132,224 & 6,422\\
 Dense & \code{fixed} & 17.468.245 & 16.593.365 & 874.880 & 132,747 & 6,999\\
 Dense & \code{random} & 18.039.876 & 16.930.828 & 1.109.048 & 135,447 & 8,872\\
@@ -234,7 +261,7 @@ MAC20 & \code{random} & 15.061.947 & 13.966.275 & 1.095.672 & 111,730 & 8,765\\
 MAC30 & \code{fast} & 13.069.107 & 12.291.615 & 777.492 & 98,333 & 6,220\\
 MAC30 & \code{fixed} & 13.206.518 & 12.356.566 & 849.952 & 98,853 & 6,800\\
 MAC30 & \code{random} & 13.764.446 & 12.684.675 & 1.079.771 & 101,477 & 8,638\\
-\bottomrule\end{tabular}\end{table}
+\end{bang}\end{table}
 
 \begin{vidu}[Cùng chiều dài hàng, hai quyết định nạp]
 L1.1 b nhận hàng rộng $56\times(64/8)=448$ từ. Với bước trượt một, nạp trước cần 1.792 từ, còn dư $2.048-1.792=256$ từ. Khi $N=2$, lượt đầu đọc hai điểm, lượt sau giữ chúng và có thể ghi một từ mới.
@@ -246,27 +273,48 @@ L2.1 a cũng đọc 448 từ mỗi hàng, nhưng bước trượt hai làm cửa
 Bảng~\ref{tab:buoc} dùng cùng ảnh, cùng quy tắc đếm và cùng chế độ DDR cho từng cột so sánh. Mã RTL từng bước được đối chiếu bằng SHA-256. Riêng bước 1 chỉ có tổng hợp lõi, nên dùng mốc 100 MHz của PS7 trước bước 3 để quy đổi. Từ bước 3, tần số lấy theo cấu hình hệ thống 125 MHz.
 
 \begin{table}[H]\centering\small\caption{Từng bước ở \code{random}. Mỗi cặp cột là nhịp bận và thời gian quy đổi.}\label{tab:buoc}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrrrr@{}}\toprule
-& & \multicolumn{2}{c}{Dense}&\multicolumn{2}{c}{MAC20}&\multicolumn{2}{c}{MAC30}\\
-Bước & MHz & Nhịp & ms & Nhịp & ms & Nhịp & ms\\ \midrule
+
+\begin{bang}{colspec={l r X[r] r X[r] r X[r] r},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  colsep=4pt,
+  row{2}={bg=softw,font=\dauhep,rowsep=1.6pt},
+  hline{2}={0pt},
+  hline{3}={0.45pt,wt!70},
+  cell{1}{1}={r=2}{m},
+  cell{1}{2}={r=2}{m},
+  cell{1}{3}={c=2}{c},
+  hline{2}={3-4}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  cell{1}{5}={c=2}{c},
+  hline{2}={5-6}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  cell{1}{7}={c=2}{c},
+  hline{2}={7-8}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  row{Z}={bg=new!65}}
+Bước & MHz & Dense & & MAC20 & & MAC30 & \\
+ & & Nhịp & ms & Nhịp & ms & Nhịp & ms\\
 Gốc & 100 & 21.878.259 & 218,783 & 18.821.107 & 188,211 & 17.460.066 & 174,601\\
 1 & 100 & 20.120.004 & 201,200 & 17.097.160 & 170,972 & 15.773.973 & 157,740\\
 2 & 100 & 18.858.676 & 188,587 & 15.839.052 & 158,391 & 14.511.000 & 145,110\\
 3 & 125 & 18.858.676 & 150,869 & 15.839.052 & 126,712 & 14.511.000 & 116,088\\
 4 & 125 & 18.039.876 & 144,319 & 15.061.947 & 120,496 & 13.764.446 & 110,116\\
 5 & 125 & 16.930.828 & 135,447 & 13.966.275 & 111,730 & 12.684.675 & 101,477\\
-\bottomrule
-\end{tabular}\end{table}
+\end{bang}\end{table}
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[width=14.7cm,height=7.8cm,xtick={0,...,5},xticklabels={Gốc,1,2,3,4,5},ylabel={Thời gian lõi (ms)},ymin=90,ymax=230,ytick distance=20,grid=major,grid style={gray!20},legend style={at={(.98,.98)},anchor=north east,draw=none,font=\chuhinh}]
+\begin{axis}[width=14.7cm,height=9.5cm,xmin=-1.1,xmax=6.1,xtick={0,...,5},xticklabels={Gốc,1,2,3,4,5},ylabel={Thời gian lõi (ms)},ymin=90,ymax=236,ytick distance=20,ymajorgrids,grid style={gray!20},legend style={at={(.98,.98)},anchor=north east,draw=none,font=\chuhinh}]
 \addplot[wt,mark=*,line width=1pt] coordinates {(0,218.783)(1,201.200)(2,188.587)(3,150.869)(4,144.319)(5,135.447)};
 \addplot[hs,mark=square*,line width=1pt] coordinates {(0,188.211)(1,170.972)(2,158.391)(3,126.712)(4,120.496)(5,111.730)};
 \addplot[mp,mark=triangle*,line width=1pt] coordinates {(0,174.601)(1,157.740)(2,145.110)(3,116.088)(4,110.116)(5,101.477)};
 \legend{Dense,MAC20,MAC30}
+
+\foreach \x/\y/\t in {0/218.783/{218,783},0/188.211/{188,211},0/174.601/{174,601}}{
+\edef\next{\noexpand\node[anchor=east,nhanh,inner xsep=2.6mm,inner ysep=1pt] at (axis cs:\x,\y) {\t};}\next}
+\foreach \y/\t in {135.447/{135,447},111.730/{111,730},101.477/{101,477}}{
+\edef\next{\noexpand\node[anchor=west,nhanh,inner xsep=2.6mm,inner ysep=1pt] at (axis cs:5,\y) {\t};}\next}
+\draw[flh] (axis cs:3,195)--(axis cs:3,156);
+\node[lab,fill=white] at (axis cs:3,203) {Bước 3\\100 lên 125 MHz};
 \end{axis}\end{tikzpicture}
+
 \caption{Độ trễ cộng dồn với DDR \code{random}. Đoạn từ bước 2 tới bước 3 giảm do tăng xung.}
 \end{figure}
 
@@ -281,15 +329,16 @@ Với MAC30 ở \code{fixed}, bước 1 tiết kiệm 1.714.640 nhịp, nhiều 
 
 \begin{table}[H]\centering\small
 \caption{Nhịp tăng thêm so với \code{fast} trên MAC30.}
-\begin{tabular}{@{}lrr@{}}\toprule
-Cấu hình & \code{fixed} trừ \code{fast} & \code{random} trừ \code{fast}\\ \midrule
+\begin{bang}{colspec={lrr},
+  }
+Cấu hình & fixed trừ fast & random trừ fast\\
 Gốc & 1.509.364 & 2.460.481\\
 1 & 137.652 & 1.117.316\\
 2 & 137.652 & 997.107\\
 3 & 137.652 & 997.107\\
 4 & 137.411 & 695.339\\
 5 & 64.951 & 393.060\\
-\bottomrule\end{tabular}\end{table}
+\end{bang}\end{table}
 
 Hai cột là hiệu của tổng số nhịp trong hai lần mô phỏng. Chúng phản ánh cả việc thay đổi lịch phát và mức chồng lấp giữa truyền dữ liệu với phép nhân. Cột chờ DDR trong chương~\ref{ch:kq} lại được đếm ngay trong một lần chạy, sau khi loại các nhịp ưu tiên cho việc khác. Hai đại lượng trả lời hai câu hỏi khác nhau.
 

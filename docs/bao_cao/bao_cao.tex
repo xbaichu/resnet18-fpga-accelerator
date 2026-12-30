@@ -47,19 +47,48 @@
 \newtcolorbox{vidu}[1][Ví dụ]{breakable,colback=softm!55,colframe=mp!70,boxrule=0.6pt,arc=1.5mm,fonttitle=\sffamily\bfseries,title={#1},left=3mm,right=3mm,top=2mm,bottom=2mm}
 \tikzset{
   every picture/.append style={font=\sffamily\chuhinh},
-  box/.style={draw=soft,fill=white,rounded corners=1.5pt,align=center,minimum height=10mm,inner sep=4pt},
+  box/.style={draw=soft,fill=white,rounded corners=1.5pt,align=center,minimum height=10mm,inner sep=2mm},
   mem/.style={box,draw=wt!80,fill=softw},cal/.style={box,draw=ps!80,fill=softp},
   act/.style={box,draw=mp!80,fill=softm},ctl/.style={box,draw=hs!80,fill=softh},
   newb/.style={box,draw=newe,line width=1pt,fill=new},
   gone/.style={box,draw=soft!60,dashed,fill=cut,text=soft},
   cell/.style={draw=ink!55,minimum size=7mm,inner sep=0pt,align=center},
-  fl/.style={-{Latex[length=2.2mm]},line width=0.9pt,draw=soft},
-  flw/.style={fl,draw=wt},flm/.style={fl,draw=mp},flp/.style={fl,draw=ps},flh/.style={fl,draw=hs},
-  flc/.style={fl,dashed,draw=hs},
-  lab/.style={font=\sffamily\chunho,text=soft,align=center},
-  op/.style={draw=ps,circle,fill=softp,inner sep=2pt}}
+  fl/.style={-{Latex[length=2.2mm]},line width=1pt,draw=soft},
+  flw/.style={fl,draw=wt},flm/.style={fl,draw=mp},flp/.style={fl,draw=ps},flh/.style={fl,draw=hs,line width=.65pt},
+  haichieu/.style={{Latex[length=2.2mm]}-{Latex[length=2.2mm]}},
+  flc/.style={flh,dashed},
+  lab/.style={font=\sffamily\chunho,text=soft,align=center,inner sep=1.5mm},
+  op/.style={draw=ps,circle,fill=softp,inner sep=2mm}}
 \pgfplotsset{every axis/.append style={tick label style={font=\sffamily\chuhinh},label style={font=\sffamily\chuhinh},axis lines*=left,scaled ticks=false}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Kiểu bảng dùng chung. Cỡ chữ trong bảng từ 10 đến 11 pt.
+\usepackage{tabularray}
+\NewTblrEnviron{bang}
+\SetTblrInner[bang]{
+  cells={font=\chuhinh,fg=ink,m},stretch=1.16,rowsep=0.45pt,colsep=5pt,
+  row{1}={bg=softw,fg=ink,font=\chuhinh\bfseries,rowsep=2pt},
+  hline{1,Z}={0.7pt,wt!75!ink},hline{2}={0.4pt,wt!60},
+}
+\newcommand{\daubang}{\chuhinh\bfseries}
+\newcommand{\dauhep}{\chunho\bfseries}
+\colorlet{dongnhat}{softw!33}
+\colorlet{kephan}{wt!34}
+\captionsetup[table]{position=top,skip=6pt}
+
+% Màu thể hiện vai trò của khối. Các nhãn nằm ngoài đường truyền.
+\tikzset{
+  kho/.style={act}, dma/.style={mem},
+  ten/.style={font=\chuhinh\bfseries,text=ink,inner sep=2mm},
+  nhanh/.style={lab,fill=white,inner sep=1.5mm},
+  nut/.style={font=\chunho,minimum height=14mm,minimum width=36mm},
+  truc/.style={fl,draw=soft,line width=.65pt}}
+\newcommand{\mauchu}[2]{\textcolor{#1}{\rule{2.5mm}{2.5mm}}\enspace #2}
+\newcommand{\chugiai}[1]{\par\nobreak\vspace{1mm}{\chunho\color{ink}#1\par}}
+\newcommand{\dieukhien}{\mauchu{hs}{Điều khiển}}
+\newcommand{\bonho}{\mauchu{mp}{Bộ nhớ}}
+\newcommand{\truyendu}{\mauchu{wt}{DMA và trọng số}}
+\newcommand{\tinhtoan}{\mauchu{ps}{Tính toán}}
 \begin{document}
 \hypersetup{pageanchor=false}
 \begin{titlepage}\centering

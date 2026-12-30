@@ -6,21 +6,29 @@ ARM giao một lớp cho lõi ở mỗi lần khởi động. Hai bên trao đ�
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\draw[rounded corners,wt,fill=softw!25] (-2,-.95) rectangle (11.9,1.65);
-\draw[rounded corners,mp,fill=softm!25] (-2,-5.3) rectangle (11.9,-1.4);
-\node[lab] at (-1.25,1.23) {PS7};\node[lab] at (-1.25,-1.8) {PL};
-\node[ctl] (arm) at (0,0) {ARM\\Cortex-A9};
-\node[mem] (mc) at (5.9,0) {Điều khiển DDR};
-\node[mem] (ddr) at (10.35,0) {DDR3\\512 MiB};
-\draw[fl,<->] (arm)--(mc);\draw[flw,<->] (mc)--(ddr);
-\node[ctl] (conv) at (0,-2.55) {AXI3 sang\\AXI4-Lite};
-\node[act,minimum width=95mm] (core) at (4,-4.4) {Lõi ResNet-18 và bộ đếm nhịp};
-\draw[flh,<->] (arm)--node[lab,right]{GP0} (conv);
-\draw[flh,<->] (conv)--(conv|-core.north);
-\draw[flw,<->] (5.1,-.52)--node[lab,left]{HP0\\đọc, ghi} (5.1,-3.9);
-\draw[flw] (6.7,-.52)--node[lab,right]{HP1\\trọng số} (6.7,-3.9);
-\node[lab] at (10.25,-2.55) {FCLK0\\125 MHz};
+\draw[soft,rounded corners,fill=cut!45] (0,0) rectangle (15.4,3);
+\node[ten,anchor=north west] at (.08,2.95) {PS7};
+\node[ctl,minimum width=28mm] (cpu) at (2.1,1.25) {ARM\\Cortex-A9};
+\node[kho,minimum width=55mm] (mc) at (7.55,1.25) {Bộ điều khiển DDR};
+\node[ctl] (clk) at (13.25,1.25) {FCLK0\\125 MHz};
+\node[kho,minimum width=55mm] (ram) at (7.55,4.2) {DDR3 trên bo, 512 MiB};
+\draw[flm,haichieu] (ram)--(mc);
+\draw[fl,haichieu] (cpu)--(mc);
+\draw[soft,rounded corners,fill=cut!45] (0,-2.14) rectangle (15.4,-5.95);
+\node[ten,anchor=north west] at (.06,-2.16) {PL};
+\node[ctl,minimum width=32mm] (cv) at (2.1,-3.47) {AXI3 sang AXI4-Lite};
+\node[cal,minimum width=144mm] (core) at (7.7,-5.17) {Lõi ResNet-18 và bộ đếm nhịp bận};
+\draw[flh,haichieu] (cpu)--(cv);
+\draw[flh,haichieu] (cv)--(2.1,-4.67);
+\draw[flw,haichieu] (5.5,.75)--(5.5,-4.67);
+\draw[flw] (9,.75)--(9,-4.67);
+\draw[flh] (clk)--(13.25,-4.67);
+\node[nhanh] at (2.1,-1.07) {\textbf{GP0 · 32 bit}\\Đọc, ghi thanh ghi};
+\node[nhanh] at (5.5,-1.07) {\textbf{HP0 · 64 bit}\\Đọc và ghi};
+\node[nhanh] at (9,-1.07) {\textbf{HP1 · 64 bit}\\Chỉ đọc trọng số};
+\node[nhanh] at (13.25,-1.07) {Xung cấp PL};
 \end{tikzpicture}
+\chugiai{\dieukhien\quad\bonho\quad\mauchu{wt}{Đường HP}\quad\tinhtoan}
 \caption{Đường điều khiển qua GP0 và đường dữ liệu qua hai cổng HP. Mũi tên biểu diễn chiều dữ liệu hữu ích.}
 \end{figure}
 
@@ -30,25 +38,37 @@ Cấu hình PS7 lấy từ cấu hình bo của Digilent~\cite{preset}. Xung lõ
 
 \section{Dòng dữ liệu trong lõi}
 \begin{figure}[H]\centering
-\begin{tikzpicture}[every node/.append style={minimum width=29mm}]
-\node[ctl] (r) at (0,0) {Thanh ghi};
-\node[ctl] (c) at (4,0) {Điều khiển lớp};
-\node[mem] (h) at (8,0) {DMA HP1};
-\node[mem] (m) at (0,-1.9) {DMA HP0};
-\node[mem] (w) at (8,-1.9) {Kho trọng số};
-\node[act] (l) at (4,-1.9) {Vòng hàng ảnh};
-\node[cal] (t) at (8,-3.9) {Chọn và nhân\\Cộng dồn};
-\node[act] (s) at (0,-3.9) {Hệ số và\\FIFO nhánh tắt};
-\node[cal] (p) at (4,-3.9) {Hậu xử lý};
-\node[mem] (o) at (4,-5.8) {FIFO ghi};
-\draw[flh] (r)--(c);\draw[flc] (c)--(h);\draw[flc] (c.south) --++(0,-.26) -| (m);
-\draw[flw] (h)--(w);\draw[flw] (m)--(l);\draw[flw] (m)--(s);
-\draw[flw] (m.north east)--++(.35,.35)-|(w.north west);
-\draw[flm] (l.south)--++(0,-.45)-|([xshift=-9mm]t.north);
-\draw[flw] (w)--(t);\draw[flp] (t)--(p);\draw[flm] (s)--(p);\draw[flp] (p)--(o);
-\draw[flw] (o.west)-|(-2.45,-1.9)--(m.west);
+\begin{tikzpicture}
+\node[ctl,minimum width=27mm] (reg) at (1.6,2.15) {Thanh ghi};
+\node[ctl,minimum width=39mm] (ctrl) at (5.6,2.15) {Điều khiển lớp};
+\draw[flh] (reg)--(ctrl);
+\node[dma,minimum width=32mm] (hp1) at (1.6,.35) {DMA HP1\\Đọc 64 bit};
+\node[dma,minimum width=32mm] (hp0) at (1.6,-1.65) {DMA HP0\\Đọc 64 bit};
+\node[kho,minimum width=37mm] (w) at (6,.35) {Kho trọng số\\640 bit mỗi hàng};
+\node[kho,minimum width=37mm] (x) at (6,-1.65) {Vòng hàng ảnh\\Hai từ 64 bit};
+\node[kho,minimum width=37mm] (s) at (6,-3.65) {Hệ số và FIFO\\nhánh tắt};
+\node[cal,minimum width=29mm] (t) at (10,-.65) {Dàn nhân\\Tổng 24 bit};
+\node[cal,minimum width=29mm] (p) at (13.75,-.65) {Hậu xử lý\\INT8};
+\draw[flc] (ctrl.south)--++(0,-.3)-|(hp1.north);
+\draw[flc] (ctrl.north)--++(0,.38)-|(-.36,-1.65)|-(hp0.west);
+\draw[flw] (hp1)--(w);
+\draw[flw] (hp0.east)--++(.55,0)|-([yshift=-3mm]w.west);
+\draw[flw] (hp0)--(x);
+\draw[flw] (hp0.south)|-(s.west);
+\draw[flm] (w.east)--++(.4,0)|-([yshift=3mm]t.west);
+\draw[flm] (x.east)--++(.4,0)|-([yshift=-3mm]t.west);
+\draw[flp] (t)--(p);
+\draw[flm] (s.east)--(10.9,-3.65)-|(p.south);
+\node[kho,minimum width=32mm] (fifo) at (13.75,-5.45) {FIFO ghi\\64 bit};
+\node[dma,minimum width=37mm] (write) at (6,-5.45) {DMA HP0\\Ghi 64 bit};
+\node[kho,minimum width=32mm] (ddr) at (1.6,-5.45) {DDR};
+\draw[flp] (p.east)--++(.38,0)|-(fifo.east);
+\draw[ps,line width=1pt] (t.south)--node[lab,right]{FC thô}(10,-3.51);
+\draw[flp,preaction={draw=white,line width=3.5pt,-}] (10,-3.51)--(10,-4.42)-|(fifo.north);
+\draw[flm] (fifo)--(write);\draw[flw] (write)--(ddr);
 \end{tikzpicture}
-\caption{Các đường chính trong \code{zybo\_core}. Nét đứt là lệnh DMA. Đường vòng bên trái đưa kết quả trở về HP0.}
+\chugiai{\dieukhien\quad\bonho\quad\mauchu{wt}{DMA từ và tới DDR}\quad\tinhtoan}
+\caption{Các đường chính trong \code{zybo\_core}. Nét đứt là lệnh tới hai DMA. Kết quả ghi về DDR qua HP0.}
 \end{figure}
 
 \muc{Đơn vị công việc.} Nhóm gồm tối đa $P=32$ bộ lọc cùng lớp. Đầu nhóm, bộ điều khiển nạp trọng số và các hệ số đổi thang. Sau đó mạch đi từ trên xuống dưới qua các hàng đầu ra. Cách này tận dụng một lần nạp trọng số cho nhiều điểm.
@@ -61,7 +81,7 @@ Cấu hình PS7 lấy từ cấu hình bo của Digilent~\cite{preset}. Xung lõ
 Ngoài lớp đầu, mỗi lần đọc tám kênh của một điểm cho hai nhóm bốn kênh. Tại một vị trí kernel, mỗi nhóm cần $N$ lượt. Ở lượt $r$ từ 0 đến $N-1$, mỗi bộ lọc chọn kênh theo chỉ số đi cùng trọng số thứ $r$. Hai điểm dùng cùng chỉ số vì chúng dùng chung bộ lọc.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=9mm,y=9mm]
+\begin{tikzpicture}[x=11mm,y=11mm]
 \foreach \j/\v in {0/0,1/1,2/2,3/3,5/4,6/5,7/6,8/7}{
 \node[cell,fill=softm] at (\j,1) {$x_{\v}$};
 \node[cell,fill=softm] at (\j,0) {$y_{\v}$};}
@@ -71,10 +91,11 @@ Ngoài lớp đầu, mỗi lần đọc tám kênh của một điểm cho hai n
 \node[mem] (a\i) at (\j,-1.35) {Chỉ số $i_{\i}$, trọng số $w_{\i}$};
 \node[cal] (b\i) at (\j,-3) {DSP \i};
 \draw[flw] (a\i)--(b\i);
-\draw[flm] (\j,-.4)--(\j,-.78);}
-\node[cal] (sum) at (4,-4.6) {Cộng riêng theo điểm $x$ và $y$};
-\draw[flp] (b0.south)--([xshift=-13mm]sum.north);\draw[flp] (b1.south)--([xshift=13mm]sum.north);
+\draw[flm] (\j,-.34)--(\j,-.88);}
+\node[cal] (sum) at (4,-4.9) {Cộng riêng theo điểm $x$ và $y$};
+\draw[flp] (b0.south)|-(sum.west);\draw[flp] (b1.south)|-(sum.east);
 \end{tikzpicture}
+\chugiai{\bonho\quad\mauchu{wt}{Chỉ số và trọng số}\quad\tinhtoan}
 \caption{Một bộ lọc trong một lượt. Chỉ số cục bộ của nhóm cao được tính từ kênh thứ năm của từ dữ liệu.}
 \end{figure}
 
@@ -101,8 +122,9 @@ Trong \code{zybo\_tile}, mỗi bộ lọc có hai khối \code{zybo\_product}. M
 \node at (25,.5) {Tích $xw$};
 \foreach \x/\v in {0/32,15.5/17,17.5/15,33/0}\node[lab] at (\x,1.33) {\v};
 \draw[flh] (16.5,-.72)--(16.5,0);
-\node[lab] at (16.5,-1.05) {Bit 16 bù phần cao};
+\node[lab] at (16.5,-1.22) {Bit 16 bù phần cao};
 \end{tikzpicture}
+\chugiai{\mauchu{ps}{Tích cao}\quad\mauchu{wt}{Tích thấp}\quad\mauchu{newe}{Bit bù}}
 \caption{Tách kết quả nhân ghép có dấu dài 33 bit.}
 \end{figure}
 
@@ -129,8 +151,9 @@ Một hàng cấp đủ hai trọng số cho mỗi bộ lọc. Với bộ lọc 
 \node at (4,\y+.4) {$2P$ byte trọng số};}
 \draw[hs,fill=softh] (8,0) rectangle +(2,.8);
 \node at (9,.4) {$P/2$ byte};
-\node[lab] at (9,-.35) {Chỉ số};
+\node[lab] at (9,-.48) {Chỉ số};
 \end{tikzpicture}
+
 \caption{Độ dài một hàng truyền qua DDR. Số hàng giảm theo N.}
 \end{figure}
 
@@ -140,11 +163,12 @@ Khi đóng gói, chương trình đếm số phần tử khác 0 lớn nhất tr
 Dù chỉ số đến từ DDR hay được tạo tại chỗ, dàn nhân luôn đọc một hàng rộng $20P$ bit. Khi $P=32$, lớp 3×3 với 512 kênh vào và $N=4$ cần $D=2.304$. Đây là lý do bản dùng chung chọn \code{DEPTH=2304}. Một bộ mô tả vượt độ sâu bị từ chối.
 
 \begin{table}[H]\centering\small\caption{Hai phần của kho trọng số ở $P=32$.}
-\begin{tabular}{@{}lrrr@{}}\toprule
-Vùng & Số hàng dùng & Độ rộng mỗi khối & BRAM36\\ \midrule
+\begin{bang}{colspec={lrrr},
+  }
+Vùng & Số hàng dùng & Độ rộng mỗi khối & BRAM36\\
 Đầu & 2.048 & 18 bit & 36\\
-Cuối & 256 & 72 bit & 9\\ \bottomrule
-\end{tabular}\end{table}
+Cuối & 256 & 72 bit & 9\\
+\end{bang}\end{table}
 Vùng cuối ngắn nên dùng cấu hình rộng hơn. Mạch ghép các khối theo chiều ngang để lấy đủ giá trị và chỉ số trong một lần đọc.
 
 \section{Bộ đệm vòng và lớp đầu}
@@ -158,13 +182,17 @@ Mạch giữ một con trỏ cho đầu cửa sổ tính và một con trỏ cho
 Stem nhận ảnh rộng 224, có ba kênh màu. Mỗi nửa từ chứa ba byte màu và một byte 0. Nửa thấp ứng với cột chẵn, nửa cao ứng với cột lẻ. Một hàng vì thế cần 112 từ. Với tâm chẵn $x$, cửa sổ rộng bảy cột được ánh xạ như sau.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=1.48cm]
+\begin{tikzpicture}[x=1.43cm]
+\foreach \i/\u in {0/0,2/1,4/2,6/3}{
+\node[ten] at (\i+.5,2.05) {Cặp \u};
+\draw[soft,fill=softm] (\i-.46,1.5) rectangle (\i+1.46,.6);
+\draw[wt,fill=softw] (\i-.46,.6) rectangle (\i+1.46,-.3);
+\draw[soft!50] (\i+.5,1.5)--(\i+.5,-.3);}
 \foreach \i/\v/\w in {0/-4/0,1/-3/w_{-3},2/-2/w_{-2},3/-1/w_{-1},4/0/w_0,5/1/w_1,6/2/w_2,7/3/w_3}{
-\node[cell,minimum width=14.8mm,fill=softm] at (\i,1) {$\v$};
-\node[cell,minimum width=14.8mm,fill=softw] at (\i,.3) {$\w$};}
-\foreach \i in {0,2,4,6}{\draw[ink,line width=.9pt] (\i-.5,-.05) rectangle +(2,1.4);}
-\node[lab,anchor=east] at (-.54,1) {Cột trừ $x$};
-\node[lab,anchor=east] at (-.54,.3) {Hệ số};
+\node at (\i,1.05) {$\v$};\node at (\i,.15) {$\w$};}
+\node[anchor=east] at (-.58,1.05) {Cột trừ $x$};
+\node[anchor=east] at (-.58,.15) {Hệ số};
+\node[lab] at (3.5,-.85) {Nửa trái là cột chẵn, nửa phải là cột lẻ của cùng một từ 64 bit.};
 \end{tikzpicture}
 \caption{Bốn từ cho một hàng kernel của stem. Vị trí thừa bên trái nhân với 0.}
 \end{figure}
@@ -184,10 +212,11 @@ Trong một khối giữ nguyên kích thước, đầu vào của khối cũng 
 \node[act] (j) at (3.7,-1.9) {FIFO nhánh tắt};
 \node[cal] (a) at (7.3,0) {$a u+b v$};
 \node[act] (o) at (10.65,0) {Làm tròn\\ReLU};
-\draw[flp] (s)--(q);\draw[flp] (q)--node[above]{$u$}(a);
-\draw[flm] (j)-|node[near start,above]{$v$}(a);
+\draw[flp] (s)--(q);\draw[flp] (q)--node[above=1.5mm]{$u$}(a);
+\draw[flm] (j)-|node[near start,above=1.5mm]{$v$}(a);
 \draw[flp] (a)--(o);
 \end{tikzpicture}
+
 \caption{Đường cuối khối có nhánh tắt. Mỗi lần làm tròn có thể thay đổi kết quả.}
 \end{figure}
 
@@ -208,9 +237,11 @@ Với AXI, địa chỉ ghi và dữ liệu ghi có thể được nhận ở ha
 Các thanh ghi AXI4-Lite rộng 32 bit, địa chỉ tính theo byte từ \code{0x43C00000}. Bảng dùng số thập lục phân. Ghi sai địa chỉ, ghi lệch hàng hoặc ghi khi lõi bận đều trả lỗi giao tiếp.
 
 \begin{table}[H]\centering\small\caption{Bộ mô tả lớp và các thanh ghi trạng thái.}
-\renewcommand{\arraystretch}{1.18}
-\begin{tabularx}{\textwidth}{@{}llY@{}}\toprule
-Độ lệch & Nội dung & Cách dùng\\ \midrule
+
+\begin{bang}{colspec={llX[l]},
+  cells={valign=t},
+  }
+Độ lệch & Nội dung & Cách dùng\\
 00 & Lệnh và trạng thái & Ghi 1 để chạy, 2 để xóa cờ. Đọc ba bit thấp lần lượt là bận, xong và lỗi.\\
 04, 08, 0C & Đầu vào, trọng số, hệ số & Địa chỉ DDR. Lớp FC không dùng hệ số ở lõi.\\
 10, 14 & Nhánh tắt, đầu ra & Địa chỉ nhánh bằng 0 khi không dùng.\\
@@ -219,22 +250,23 @@ Các thanh ghi AXI4-Lite rộng 32 bit, địa chỉ tính theo byte từ \code{
 30 & Cờ & ReLU, cộng nhánh, gộp và xuất tổng FC thô.\\
 34, 38 & $a,b$ & Hệ số hai nhánh.\\
 3C & Cấu hình & Độ sâu ở nửa cao, $P$ ở nửa thấp.\\
-40 & Bộ đếm & Lớp bọc hệ thống đếm nhịp bận.\\ \bottomrule
-\end{tabularx}\end{table}
+40 & Bộ đếm & Lớp bọc hệ thống đếm nhịp bận.\\
+\end{bang}\end{table}
 
 \section{Thứ tự chạy một ảnh}
 \begin{figure}[H]\centering
 \begin{tikzpicture}
 \foreach \x/\n in {0/ARM,5.6/Lõi,11/DDR}{
-\node[box] at (\x,0) {\n};\draw[dashed,soft] (\x,-.55)--(\x,-6.25);}
-\draw[flw] (0,-1)--node[above,fill=white]{Chuẩn bị dữ liệu} (11,-1);
-\draw[flh] (0,-1.95)--node[above]{Mô tả và lệnh chạy} (5.6,-1.95);
-\draw[flw] (11,-2.85)--node[above]{Đọc theo nhóm} (5.6,-2.85);
-\draw[flw] (5.6,-3.75)--node[above]{Ghi đầu ra} (11,-3.75);
-\draw[flw] (11,-4.65)--node[above]{Phản hồi ghi cuối} (5.6,-4.65);
-\draw[flh] (5.6,-5.55)--node[above]{Đọc được cờ xong} (0,-5.55);
-\draw[flw] (11,-6.3)--node[above,fill=white]{ARM có thể đọc đầu ra} (0,-6.3);
+\node[box,minimum width=18mm] at (\x,.47) {\n};\draw[dashed,soft] (\x,-.08)--(\x,-6.25);}
+\draw[flw] (0,-1)--node[inner sep=1.5mm,above,fill=white]{Chuẩn bị dữ liệu} (11,-1);
+\draw[flh] (0,-1.95)--node[inner sep=1.5mm,above]{Mô tả và lệnh chạy} (5.6,-1.95);
+\draw[flw] (11,-2.85)--node[inner sep=1.5mm,above]{Đọc theo nhóm} (5.6,-2.85);
+\draw[flw] (5.6,-3.75)--node[inner sep=1.5mm,above]{Ghi đầu ra} (11,-3.75);
+\draw[flw] (11,-4.65)--node[inner sep=1.5mm,above]{Phản hồi ghi cuối} (5.6,-4.65);
+\draw[flh] (5.6,-5.55)--node[inner sep=1.5mm,above]{Đọc được cờ xong} (0,-5.55);
+\draw[flw] (11,-6.3)--node[inner sep=1.5mm,above,fill=white]{ARM có thể đọc đầu ra} (0,-6.3);
 \end{tikzpicture}
+
 \caption{Trao đổi khi thực hiện một lớp. Thời gian đi từ trên xuống.}
 \end{figure}
 
@@ -251,12 +283,18 @@ Lõi cần biết địa chỉ của từng vùng dữ liệu, còn ARM cần bi
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\foreach \y/\a/\b/\cl in {4/{0x00000000}/{Đầu miền DDR thấp}/cut,3/{0x01000000}/{Điểm bắt đầu ứng dụng ARM}/softh,2/{0x02000000}/{Mốc ngăn xếp ARM}/softh,1/{0x10000000}/{Đầu vùng DMA dành riêng}/softw,0/{0x11000000}/{Ngay sau vùng DMA}/cut,-1/{0x1FFFFFFF}/{Byte cuối DDR}/cut}{
-\node[anchor=east] at (-.25,\y) {\code{\a}};
-\draw[soft,fill=\cl] (0,\y-.48) rectangle (8.4,\y+.48);
-\node at (4.2,\y) {\b};}
-\draw[decorate,decoration={brace,amplitude=4pt},wt] (8.5,1.42)--(8.5,.48) node[midway,right=5pt]{16 MiB};
+\foreach \y/\lo/\hi/\role/\col in {
+0/00000000/00FFFFFF/{DDR thấp, trước ứng dụng}/cut,
+-1.2/01000000/01FFFFFF/{Ứng dụng ARM từ đầu vùng}/softh,
+-2.4/02000000/0FFFFFFF/{Mốc ngăn xếp ở đầu vùng}/softh,
+-4/10000000/10FFFFFF/{DMA dành riêng, 16 MiB}/softm,
+-5.6/11000000/1FFFFFFF/{DDR sau vùng DMA}/cut}{
+\draw[draw=soft,fill=\col] (0,\y-.52) rectangle (14,\y+.52);
+\node[anchor=west,font=\ttfamily\chunho] at (.18,\y) {0x\lo\enspace--\enspace0x\hi};
+\node[anchor=west] at (7,\y) {\role};}
+\foreach \y in {-3.2,-4.8}{\draw[soft,thick] (6.7,\y-.17)--(6.9,\y+.17) (7.05,\y-.17)--(7.25,\y+.17);}
 \end{tikzpicture}
+\chugiai{\mauchu{hs}{Mốc ARM}\qquad\mauchu{mp}{Vùng DMA}\qquad //\enspace Ngắt tỉ lệ}
 \caption{Các mốc địa chỉ trong DDR. Khoảng cách trên hình không theo tỉ lệ.}
 \end{figure}
 
@@ -272,15 +310,16 @@ Với một bản đồ vuông rộng $W$, gọi $p$ là số thứ tự nhóm $
 Mỗi giá trị chiếm một byte. Do đó tăng $j$ một đơn vị đi sang byte kế tiếp, còn tăng $p$ một đơn vị phải vượt qua cả một mặt phẳng $W^2P$ byte. DMA tận dụng đoạn liên tục theo chiều ngang bằng cách đọc đủ $WP$ byte rồi chuyển sang mặt phẳng kế tiếp.
 
 \begin{table}[H]\centering\small\caption{Cách tìm dữ liệu khi đã biết địa chỉ đầu của từng vùng.}
-\begin{tabularx}{\textwidth}{@{}lYY@{}}\toprule
-Vùng & Thứ tự lưu & Bước dịch địa chỉ\\ \midrule
+\begin{bang}{colspec={lX[l]X[l]},
+  }
+Vùng & Thứ tự lưu & Bước dịch địa chỉ\\
 Ảnh vào stem & Hàng rồi cặp cột, RGB và byte đệm trong mỗi nửa từ & Sang cặp tiếp theo thêm 8 byte.\\
 Bản đồ INT8 & Nhóm kênh, hàng, cột rồi kênh & Sang hàng kế trong cùng nhóm thêm $WP$ byte.\\
 Trọng số & Nhóm lọc rồi hàng trọng số theo thứ tự phát việc & Với $P=32$, thêm 64 byte nếu $N=4$, còn lại thêm 80 byte.\\
 Hệ số & Mỗi bộ lọc một cặp $M,B$ & Sang nhóm lọc sau thêm $8P$ byte.\\
 Nhánh tắt & Theo cùng thứ tự với đầu ra & Một hàng của nhóm chiếm $OP$ byte.\\
-Tổng FC & Mỗi bộ lọc hợp lệ một tổng có dấu & Mỗi tổng chiếm 4 byte.\\ \bottomrule
-\end{tabularx}\end{table}
+Tổng FC & Mỗi bộ lọc hợp lệ một tổng có dấu & Mỗi tổng chiếm 4 byte.\\
+\end{bang}\end{table}
 
 Các từ nhiều byte đều đặt byte thấp ở địa chỉ nhỏ hơn. Đối với trọng số, đặt $R$ là số byte của một hàng. Hàng $d$ của nhóm lọc $p$ bắt đầu tại độ lệch $(pD+d)R$. Trong hàng này, trọng số thứ $i=2f+g$ nằm ở byte $i$. Nếu có chỉ số, hai bit của nó bắt đầu ở vị trí $2i$ tính từ đầu phần chỉ số. Với cách xếp đó, hai DMA có thể đọc hai đoạn liên tục rồi ghép lại theo số hàng mà không phải sắp xếp lại các bộ lọc.
 
@@ -289,8 +328,8 @@ Các từ nhiều byte đều đặt byte thấp ở địa chỉ nhỏ hơn. Đ
 Một phép nhân ghép cần nhiều thao tác hơn một phép nhân đơn. Nếu đặt chọn kênh, ghép số, nhân và bù dấu giữa cùng hai cạnh xung, mọi bước đều phải hoàn tất trong một chu kỳ. RTL đặt thanh ghi giữa các thao tác để nhiều cặp điểm cùng đi qua dàn nhân. Hình~\ref{fig:pipe} lần theo một cặp khi dữ liệu đã đến đầu vào của \code{zybo\_product}.
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[every node/.append style={minimum width=27mm}]
-\foreach \i/\x/\t in {1/0/{Chọn kênh\\$x,y,w_0$},2/3.65/{Ghép số\\$A,w_1$},3/7.3/{Nhân DSP\\\code{mul}},4/10.95/{Chốt tích\\\code{product}}}
+\begin{tikzpicture}[box/.append style={minimum width=30mm,minimum height=13mm}]
+\foreach \i/\x/\t in {1/0/{Chọn kênh\\$x,y,w_0$},2/3.65/{Ghép số\\$A,w_1$},3/7.3/{Nhân DSP\\\texttt{mul}},4/10.95/{Chốt tích\\\texttt{product}}}
 \node[cal] (a\i) at (\x,0) {\t};
 \node[cal] (a5) at (10.95,-1.85) {Tách và bù\\$ax,ay$};
 \node[cal] (a6) at (7.3,-1.85) {Cộng nhóm\\$dx,dy$};
@@ -298,6 +337,7 @@ Một phép nhân ghép cần nhiều thao tác hơn một phép nhân đơn. N�
 \node[mem] (a8) at (0,-1.85) {Chốt cặp\\đã xong};
 \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6,6/7,7/8}\draw[flp] (a\i)--(a\j);
 \end{tikzpicture}
+
 \caption{Đường dữ liệu qua \code{zybo\_product}, bộ cộng của \code{zybo\_tile} và thanh ghi dịch của \code{zybo\_stream}.}\label{fig:pipe}
 \end{figure}
 
@@ -315,15 +355,16 @@ Dàn nhân hoàn tất hai dãy tổng cùng lúc, trong khi khối đổi thang
 \begin{figure}[H]\centering
 \begin{tikzpicture}
 \foreach \x/\i/\t in {0/0/{Nhân\\$Ms$},3.4/1/{Chốt tích\\và $B$},6.8/2/{Cộng\\$Ms+B$},10.2/3/{Làm tròn\\$u$}}{
-\node[cal,minimum width=25mm] (p\i) at (\x,0) {\t};}
-\node[act,minimum width=25mm] (p4) at (10.2,-2) {Nhân\\$au,bv$};
-\node[act,minimum width=25mm] (p5) at (6.8,-2) {Cộng\\$au+bv$};
-\node[act,minimum width=25mm] (p6) at (3.4,-2) {Làm tròn\\và chọn};
-\node[mem,minimum width=25mm] (p7) at (0,-2) {Ghép byte\\để ghi};
+\node[cal,minimum width=28mm,minimum height=13mm] (p\i) at (\x,0) {\t};}
+\node[cal,minimum width=28mm,minimum height=13mm] (p4) at (10.2,-2) {Nhân\\$au,bv$};
+\node[cal,minimum width=28mm,minimum height=13mm] (p5) at (6.8,-2) {Cộng\\$au+bv$};
+\node[cal,minimum width=28mm,minimum height=13mm] (p6) at (3.4,-2) {Làm tròn\\và chọn};
+\node[kho,minimum width=28mm,minimum height=13mm] (p7) at (0,-2) {Ghép byte\\để ghi};
 \foreach \i/\j in {0/1,1/2,2/3,3/4,4/5,5/6,6/7}\draw[fl] (p\i)--(p\j);
-\draw[flm] (p3.east)--++(.66,0)|- (11.9,-3.4) -| (p6.south);
+\draw[flm] (p3.east)--++(.66,0)|- (12.26,-3.4) -| (p6.south);
 \node[lab,fill=white] at (7.5,-3.4) {Giữ $u$ qua hai thanh ghi khi bỏ cộng nhánh};
 \end{tikzpicture}
+
 \caption{Bảy chặng trong \code{zybo\_post} và khối ghép byte phía sau.}
 \end{figure}
 
@@ -336,21 +377,22 @@ Một hàng đầu ra có thể hoàn tất trước hoặc sau khi DMA nạp xo
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\node[ctl] (a) at (0,0) {OFF};
-\node[ctl] (b) at (4.1,0) {SHAPE, SIZES\\LIMITS, CHECK};
-\node[mem] (c) at (9.1,0) {GROUP, WEIGHT\\COEFF nếu cần};
-\node[act] (d) at (9.1,-2.15) {NEW\_ROW\\FILL};
-\node[act] (e) at (4.1,-2.15) {RESIDUAL\\SKIP nếu cần};
-\node[cal] (f) at (0,-2.15) {RUN};
-\node[cal] (g) at (0,-4.55) {COMPUTE};
-\node[ctl] (h) at (4.1,-4.55) {NEXT};
-\node[ctl] (i) at (9.1,-4.55) {FLUSH, DONE};
-\draw[fl] (a)--(b);\draw[fl] (b)--(c);\draw[fl] (c)--(d);\draw[fl] (d)--(e);\draw[fl] (e)--(f);
-\draw[fl] (f)--node[right,lab]{Có thể qua FILL\\để nạp trước}(g);
-\draw[fl] (g)--(h);\draw[fl] (h)--node[above,lab]{Hết lớp}(i);
-\draw[flm] (h.north)--++(0,.72)-| node[near start,above,lab]{Còn hàng} (d.south);
-\draw[flw] (h.south)--++(0,-.86)--node[below,lab]{Còn nhóm lọc}(11.6,-5.91)|-(c.east);
+\tikzset{tt/.style={nut,minimum width=41mm,minimum height=15mm}}
+\node[ctl,tt] (a) at (0,0) {OFF\\Chờ lệnh};
+\node[ctl,tt] (b) at (5.15,0) {SHAPE, SIZES\\LIMITS, CHECK\\Kiểm kích thước};
+\node[dma,tt] (c) at (10.3,0) {GROUP, WEIGHT\\COEFF nếu cần\\Nạp nhóm lọc};
+\node[kho,tt] (d) at (10.3,-2.65) {NEW\_ROW, FILL\\Chuẩn bị hàng};
+\node[kho,tt] (e) at (5.15,-2.65) {RESIDUAL, SKIP\\Nạp nhánh nếu có};
+\node[cal,tt] (f) at (0,-2.65) {RUN\\Phát lệnh tính};
+\node[cal,tt] (g) at (0,-5.85) {COMPUTE\\Đợi xong hàng};
+\node[ctl,tt] (h) at (5.15,-5.85) {NEXT\\Chọn việc kế};
+\node[ctl,tt] (i) at (10.3,-5.85) {FLUSH, DONE\\Xả và báo xong};
+\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f,g/h,h/i}\draw[flh] (\u)--(\v);
+\draw[flh] (f)--node[right,lab]{Qua FILL nếu\\nạp trước}(g);
+\draw[flh] (h.north)--++(0,.9)-|node[near start,above,lab]{Còn hàng}(d.south);
+\draw[flh] (h.south)--++(0,-.78)--node[below,lab]{Còn nhóm lọc}(13.15,-7.38)|-(c.east);
 \end{tikzpicture}
+\chugiai{\dieukhien\quad\bonho\quad\truyendu\quad\tinhtoan}
 \caption{Trạng thái khi chạy bình thường. Sau DONE mạch về OFF. Đường lỗi chuyển qua ABORT và ERROR.}\label{fig:fsm}
 \end{figure}
 
@@ -363,11 +405,28 @@ Một hàng đầu ra có thể hoàn tất trước hoặc sau khi DMA nạp xo
 \section{Tham số của từng lớp}
 Bảng~\ref{tab:params} dùng thứ tự thực thi. Ký hiệu a và b là hai lớp chập chính của một khối. Cột $s$ là bước trượt. Trong hai nhóm cột bên phải, thứ tự luôn là Dense, MAC20 và MAC30. $N$ là số lượt ở mạch, nên stem ghi ba màu ở cả ba cột. Với FC, xem đầu vào sau GAP như bản đồ 1×1.
 
-\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table}[!t]\centering\small
 \caption{Tham số và độ sâu một nhóm lọc. Đặc, 20 và 30 lần lượt chỉ Dense, MAC20 và MAC30.}\label{tab:params}
-\begin{tabular}{@{}lrrrrrrrrrrr@{}}\toprule
-& & & & & &\multicolumn{3}{c}{$N$}&\multicolumn{3}{c}{$D$ (hàng)}\\
-Lớp & $C$ & $F$ & $W$ & $K$ & $s$ & Đặc & 20 & 30 & Đặc & 20 & 30\\ \midrule
+\begin{bang}{colspec={l X[r] X[r] X[r] c c c c c X[1.2,r] X[1.2,r] X[1.2,r]},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  colsep=5pt,
+  row{2}={bg=softw,font=\dauhep,rowsep=1.6pt},
+  hline{2}={0pt},
+  hline{3}={0.45pt,wt!70},
+  cell{1}{1}={r=2}{m},
+  cell{1}{2}={r=2}{m},
+  cell{1}{3}={r=2}{m},
+  cell{1}{4}={r=2}{m},
+  cell{1}{5}={r=2}{m},
+  cell{1}{6}={r=2}{m},
+  cell{1}{7}={c=3}{c},
+  hline{2}={7-9}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  cell{1}{10}={c=3}{c},
+  hline{2}={10-12}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  hline{4,8,13,18,23}={0.45pt,kephan},
+  row{4-7,13-17}={bg=dongnhat}}
+Lớp & C & F & W & K & s & N & & & D (hàng) & & \\
+ & & & & & & Đặc & 20 & 30 & Đặc & 20 & 30\\
 Stem & 3 & 64 & 224 & 7 & 2 & 3 & 3 & 3 & 84 & 84 & 84\\
 L1.1 a & 64 & 64 & 56 & 3 & 1 & 4 & 4 & 3 & 288 & 288 & 216\\
 L1.1 b & 64 & 64 & 56 & 3 & 1 & 4 & 3 & 2 & 288 & 216 & 144\\
@@ -389,7 +448,7 @@ L4.1 b & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
 L4.2 a & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
 L4.2 b & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
 FC & 512 & 1000 & 1 & 1 & 1 & 4 & 4 & 4 & 256 & 256 & 256\\
-\bottomrule\end{tabular}\end{table}
+\end{bang}\end{table}
 
 Độ sâu được tính từ hình dạng lớp và N theo mục~\ref{sec:luot}. Có thể kiểm ngược bằng cách chia số nhịp phát phép nhân cho số nhóm lọc, số hàng ra và số cặp mỗi hàng. Hai cách cho cùng độ sâu trên cả ba mạng. Việc chia ngược cũng giúp phân biệt $W$ với cạnh đầu ra ở các lớp giảm kích thước.
 
@@ -403,13 +462,14 @@ Tại một vị trí kernel có $64/8=8$ nhóm tám kênh. Mỗi nhóm cần ha
 Một hàng có $L=56\times8=448$ từ. Cửa sổ ba hàng cộng một hàng nạp trước cần $4\times448=1.792$ từ, vừa vòng 2.048 từ. Lúc bắt đầu, tâm theo chiều dọc là hàng 0. Hàng trên cùng của cửa sổ có tọa độ $-1$, nên bộ điều khiển dành ô đầu nhưng bỏ qua lệnh đọc cho ô này.
 
 \begin{table}[H]\centering\small\caption{Vị trí trong vòng khi tính hàng ra đầu của L1.1 b.}
-\begin{tabular}{@{}rrll@{}}\toprule
-Ô & Địa chỉ từ đầu ô & Hàng ảnh & Cách sử dụng\\ \midrule
+\begin{bang}{colspec={crcl},
+  }
+Ô & Địa chỉ từ đầu ô & Hàng ảnh & Cách sử dụng\\
 0 & 0 & $-1$ & Đệm, trả 0\\
 1 & 448 & 0 & Tâm cửa sổ\\
 2 & 896 & 1 & Hàng dưới\\
-3 & 1.344 & 2 & Nạp trước\\ \bottomrule
-\end{tabular}\end{table}
+3 & 1.344 & 2 & Nạp trước\\
+\end{bang}\end{table}
 
 Xét vị trí giữa kernel của cặp đầu tiên và nhóm tám kênh thứ 0. Hai địa chỉ đọc là $448+0\times8+0=448$ và $448+1\times8+0=456$. Sang nhóm kênh kế, chúng thành 449 và 457. Ở vị trí bên trái kernel, điểm thứ nhất cần cột $-1$ nên nhận 0, trong khi điểm thứ hai vẫn đọc cột 0. Hai nửa cặp vì thế phải kiểm mép độc lập.
 
@@ -432,14 +492,15 @@ Một phép kiểm khác bắt đầu từ hình dạng của lớp. Mỗi nhóm
 Nhánh tắt có cùng số kênh với đầu ra. Mỗi nhóm lọc chỉ lấy phần kênh tương ứng của nhánh, nên tổng lượng đọc nhánh bằng lượng ghi kết quả. Hai nhóm hệ số chiếm thêm $2\times32=64$ từ. Bảng dưới cộng các nguồn đọc và đặt riêng chiều ghi để tránh đếm hai lần cùng một lần truyền.
 
 \begin{table}[H]\centering\small\caption{Đối chiếu giao dịch L1.1 b của MAC30, \code{random}.}
-\begin{tabular}{@{}lrr@{}}\toprule
-Nguồn & Từ đọc & Từ ghi\\ \midrule
+\begin{bang}{colspec={lrr},
+  row{Z}={font=\daubang,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+Nguồn & Từ đọc & Từ ghi\\
 Đầu vào & 50.176 & 0\\
 Nhánh tắt & 25.088 & 0\\
 Trọng số và chỉ số & 2.880 & 0\\
 Hệ số & 64 & 0\\
-Đầu ra & 0 & 25.088\\ \midrule
-Tổng & 78.208 & 25.088\\ \bottomrule
-\end{tabular}\end{table}
+Đầu ra & 0 & 25.088\\
+Tổng & 78.208 & 25.088\\
+\end{bang}\end{table}
 
 Bộ đếm giao dịch ghi nhận 4.888 cụm đọc và 1.568 cụm ghi. Chia 78.208 cho 4.888 và 25.088 cho 1.568 đều được 16 từ mỗi cụm. Vì một cụm AXI3 của thiết kế dài tối đa 16 từ, riêng lớp này mọi cụm đều đầy. Kết luận đó dựa vào số cụm của lớp, không mặc định các vùng nhớ khác cũng có độ dài và căn chỉnh thuận lợi như vậy.

@@ -1,6 +1,10 @@
 \chapter*{Danh mục từ viết tắt}\addcontentsline{toc}{chapter}{Danh mục từ viết tắt}\markboth{Danh mục từ viết tắt}{}
-{\chuhinh\renewcommand{\arraystretch}{1.1}\begin{tabularx}{\textwidth}{@{}l l Y@{}}\toprule
-Viết tắt & Tiếng Anh & Nghĩa trong đồ án\\ \midrule
+{\centering\chuhinh\begin{bang}{colspec={l l X[l]},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  colsep=3pt,
+  row{even}={bg=dongnhat},
+  rowsep=0.45pt}
+Viết tắt & Tiếng Anh & Nghĩa trong đồ án\\
 AXI & Advanced eXtensible Interface & Giao tiếp giữa các khối\\
 BN & Batch Normalization & Chuẩn hóa theo batch\\
 BRAM & Block RAM & Khối nhớ 36 kbit trong FPGA\\
@@ -28,9 +32,9 @@ RTL & Register Transfer Level & Mô tả mạch bằng Verilog hoặc SystemVeri
 SD & Secure Digital & Thẻ nhớ khởi động\\
 UART & \shortstack[l]{Universal Asynchronous\\Receiver/Transmitter} & Cổng nối tiếp\\
 WHS & Worst Hold Slack & Phần dư nhỏ nhất của điều kiện giữ\\
-WNS & Worst Negative Slack & Thời gian dư của đường chậm nhất\\ \midrule
+WNS & Worst Negative Slack & Thời gian dư của đường chậm nhất\\
 MAC & Multiply--Accumulate & Một phép nhân kèm một phép cộng\\
 MAC15 tới MAC30 & & Mạng đã bớt khoảng 15\% tới 30\% số phép nhân\\
 N:M & & Trong mỗi nhóm M trọng số giữ đúng N số\\
-Top-1, Top-5 & & Tỉ lệ ảnh có nhãn đúng nằm trong 1 hoặc 5 lớp điểm cao nhất\\ \bottomrule
-\end{tabularx}}
+Top-1, Top-5 & & Tỉ lệ ảnh có nhãn đúng nằm trong 1 hoặc 5 lớp điểm cao nhất\\
+\end{bang}\par}

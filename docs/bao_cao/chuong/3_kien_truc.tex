@@ -1,4 +1,22 @@
 \chapter{Kiến trúc hệ thống ZYBO}\label{ch:kientruc}
+Hình~\ref{fig:tongthe} vẽ toàn bộ hệ thống, từ bộ nhớ ngoài tới từng bộ nhân rồi quay lại bộ nhớ ngoài. Số trong ngoặc ở mỗi khối là mục giải thích khối đó. Khi chạy một lớp, dữ liệu đi theo sáu chặng, ứng với các số trong vòng tròn trên hình.
+\begin{enumerate}
+\item \textbf{Giao việc.} ARM ghi địa chỉ, kích thước và hệ số của lớp vào các thanh ghi qua cổng GP0, rồi ra lệnh chạy.
+\item \textbf{Nạp trọng số.} Với mỗi nhóm 32 bộ lọc, HP0 đọc nửa đầu các hàng trọng số, HP1 đọc nửa sau. Hai luồng dùng chung một cổng ghi của kho trọng số. Sau đó HP0 đọc hệ số $M,B$ của nhóm.
+\item \textbf{Nạp hàng ảnh.} HP0 đọc các hàng của cửa sổ hiện tại qua một FIFO vào vòng hàng ảnh. Nếu lớp có cộng nhánh, một hàng của nhánh tắt vào FIFO riêng.
+\item \textbf{Nhân và cộng dồn.} Mỗi lượt đọc một hàng trọng số 640 bit. Hai từ ảnh cấp cho hai điểm $x,y$. Mỗi bộ lọc chọn một kênh trong mỗi nhóm bốn, nhân trên hai DSP và cộng vào hai tổng.
+\item \textbf{Hậu xử lý.} Khi một cặp điểm xong, 64 tổng được chốt lại và lần lượt đưa về INT8. Stem đi thêm qua khối gộp cực đại. Lớp FC bỏ qua hậu xử lý và ghi thẳng tổng 32 bit.
+\item \textbf{Ghi kết quả.} Các giá trị được ghép thành từ 64 bit, qua FIFO rồi ghi về DDR bằng chiều ghi của HP0.
+\end{enumerate}
+Chặng 3 tới 6 chạy gối nhau trong một nhóm. Lõi dùng 55 BRAM36, gồm 45 khối cho kho trọng số, 8 khối cho vòng hàng ảnh, một khối cho FIFO nhánh tắt và một khối cho phép gộp. Trong 68 DSP, dàn nhân dùng 64, hậu xử lý dùng 4.
+
+\begin{landscape}
+\centering
+\scalebox{.97}{\input{chuong/hinh_tong_the}}
+\chugiai{\dieukhien\quad\bonho\quad\mauchu{wt}{DMA và dữ liệu đọc từ DDR}\quad\tinhtoan\quad Nét đứt là lệnh hoặc địa chỉ}
+\captionof{figure}{Kiến trúc toàn bộ hệ thống. Hai khối ghi DMA HP0 là chiều đọc và chiều ghi của cùng một mô-đun.}\label{fig:tongthe}
+\end{landscape}
+
 \section{Ranh giới giữa ARM và lõi}
 Các ví dụ về nhịp trong chương dùng mô phỏng RTL với DDR giả định ở chế độ \code{random}, ảnh 0. Lõi chỉ đếm lúc bận. Phần ARM, GAP, tính điểm cuối, SD và UART nằm ngoài khoảng đếm.
 
@@ -110,7 +128,7 @@ Số nhóm lọc và số cặp đều làm tròn lên. Đầu ra rộng lẻ c�
 Ở L1.1 b trong bảng~\ref{tab:tunglop}, $C=F=64$, $O=56$, $K=3$. Dense, MAC20 và MAC30 lần lượt dùng $N=4,3,2$. Thay vào công thức, số nhịp phát việc lần lượt là 903.168, 677.376 và 451.584, khớp mô phỏng \code{random} ở cả ba mạng.
 \end{vidu}
 
-\section{Hai tích trong một DSP}
+\section{Hai tích trong một DSP}\label{sec:dsp}
 Trong \code{zybo\_tile}, mỗi bộ lọc có hai khối \code{zybo\_product}. Mỗi khối nhận hai số $x,y$ cùng kênh tại hai điểm khác nhau và một trọng số $w$. Tính hai tích bằng một phép nhân rộng là cách tận dụng độ rộng của DSP~\cite{wp486}. Điểm cần giải quyết là dấu của tích thấp.
 
 \begin{figure}[H]\centering
@@ -171,7 +189,7 @@ Cuối & 256 & 72 bit & 9\\
 \end{bang}\end{table}
 Vùng cuối ngắn nên dùng cấu hình rộng hơn. Mạch ghép các khối theo chiều ngang để lấy đủ giá trị và chỉ số trong một lần đọc.
 
-\section{Bộ đệm vòng và lớp đầu}
+\section{Bộ đệm vòng và lớp đầu}\label{sec:vong}
 Bộ đệm ảnh gồm 2.048 từ, mỗi từ 64 bit. Hai cổng đọc cấp hai điểm. Ngoài stem, chiều dài một hàng là $L=W\lceil C/8\rceil$ từ với $W$ là chiều rộng đầu vào. Nếu ô hàng bắt đầu ở địa chỉ $s$, cột $u$ và nhóm tám kênh thứ $g$ nằm tại
 \[
 s+u\lceil C/8\rceil+g.
@@ -201,7 +219,7 @@ Tại tâm đầu, hai từ bên trái nằm ngoài hàng. Tại tâm cuối, t�
 
 Với cách ghép này, cả ba mạng dùng $D=7\times4\times3=84$. Trong mô phỏng \code{random}, stem đều có $2\times112\times56\times84=1.053.696$ nhịp phát việc. Cột N của stem trong bảng~\ref{tab:tunglop} mô tả cách tính chi phí cắt tỉa. Lịch thật của stem luôn đi qua ba màu, kể cả khi một giá trị bằng 0.
 
-\section{Nhánh tắt và hậu xử lý}
+\section{Nhánh tắt và hậu xử lý}\label{sec:post}
 \subsection{Giữ đúng thứ tự cộng}
 Trong một khối giữ nguyên kích thước, đầu vào của khối cũng là dữ liệu nhánh tắt. Khi đổi kích thước, lớp chiếu 1×1 chạy trước lớp chập thứ hai. Do đó khi lớp thứ hai cần cộng nhánh, cả hai trường hợp đều chỉ cần một địa chỉ đọc trong DDR.
 
@@ -227,7 +245,7 @@ Trong một từ 64 bit, $M$ chiếm 24 bit thấp, $B$ chiếm 40 bit cao. Cả
 \subsection{Gộp cực đại sau stem}
 Sau ReLU, mọi giá trị không âm nên đệm 0 hợp lệ cho phép lấy cực đại. Khối gộp lấy cực đại theo chiều ngang trước, dùng hai điểm trước cùng điểm đang đến. Hai hàng cực đại ngang được giữ để tạo cửa sổ 3×3. Chỉ các vị trí theo bước hai mới phát kết quả, nhờ đó không phải ghi cả bản đồ trước gộp về DDR.
 
-\section{DMA và giao tiếp thanh ghi}
+\section{DMA và giao tiếp thanh ghi}\label{sec:dma}
 \subsection{Đọc, ghi và kết thúc giao dịch}
 Mỗi DMA phát địa chỉ tăng dần, mỗi cụm tối đa 16 beat và không vượt ranh giới 4 KiB. Địa chỉ dữ liệu chia hết cho tám. Phía đọc giữ độ dài các cụm theo thứ tự nhận địa chỉ. Phía ghi chỉ mở một cụm tại một thời điểm. Một FIFO ghi 64 từ chừa chỗ cho các giá trị đã đi vào đường ống khi mạch yêu cầu dừng.
 
@@ -372,7 +390,7 @@ Dàn nhân hoàn tất hai dãy tổng cùng lúc, trong khi khối đổi thang
 
 Đường FC đi riêng vì ARM cần tổng chưa đổi thang. Bộ ghép đưa hai tổng 32 bit vào một từ ghi thay vì đợi đủ tám byte kết quả INT8. Chỉ số bộ lọc còn được so với số bộ lọc thực để không ghi phần đệm ở cuối mạng.
 
-\section{Bộ điều khiển chuyển trạng thái ra sao?}
+\section{Bộ điều khiển chuyển trạng thái ra sao?}\label{sec:trangthai}
 Một hàng đầu ra có thể hoàn tất trước hoặc sau khi DMA nạp xong hàng kế tiếp. Vì vậy bộ điều khiển ghi nhớ sự kiện hoàn tất hàng ngay cả lúc còn bận nạp. Hình~\ref{fig:fsm} nhóm các trạng thái liên tiếp của \code{zybo\_control} theo nhiệm vụ để thấy hai vòng lặp chính.
 
 \begin{figure}[H]\centering

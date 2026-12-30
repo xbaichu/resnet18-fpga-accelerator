@@ -1,0 +1,96 @@
+% Kiến trúc toàn bộ. Đơn vị là mm, vẽ vừa trang A4 xoay ngang.
+\begin{tikzpicture}[x=1mm,y=1mm,
+  k/.style={inner sep=.8mm,minimum height=11mm,font=\sffamily\chunho},
+  so/.style={circle,draw=newe,fill=new,minimum size=5mm,inner sep=0pt,font=\chunho\bfseries},
+  bit/.style={font=\sffamily\fontsize{9}{10}\selectfont,text=soft,inner sep=.6mm},
+  w/.style={flw,line width=.9pt},m/.style={flm,line width=.9pt},p/.style={flp,line width=.9pt},
+  c/.style={flc,line width=.6pt},cau/.style={preaction={draw=white,line width=3pt,-,solid}}]
+% Ngoài chip và PS7
+\node[k,kho,minimum width=15mm] (sd) at (7.5,118) {Thẻ SD};
+\node[k,box,minimum width=15mm] (uart) at (7.5,103) {UART};
+\node[k,kho,minimum width=15mm,minimum height=84mm] (ddr) at (7.5,46) {DDR3\\512 MiB\\[2mm]Ảnh vào\\Trọng số\\Hệ số\\Đầu ra\\từng lớp};
+\draw[soft,rounded corners,fill=cut!45] (20,-4) rectangle (50,134);
+\node[ten,anchor=north west,inner sep=1mm] at (20.5,133.5) {PS7};
+\node[k,ctl,minimum width=24mm] (arm) at (35,111) {ARM\\Cortex-A9};
+\node[k,ctl,minimum width=24mm,minimum height=8mm] (clk) at (35,123) {FCLK0};
+\node[k,kho,minimum width=24mm,minimum height=84mm] (mc) at (35,46) {Bộ\\điều khiển\\DDR};
+\draw[fl,haichieu,line width=.7pt] (sd.east)--(18,118)|-([yshift=2mm]arm.west);
+\draw[fl,line width=.7pt] ([yshift=-2mm]arm.west)-|(18,103)--(uart.east);
+\draw[m,haichieu] (ddr)--(mc);
+\draw[fl,haichieu,line width=.7pt] (arm)--(mc);
+% PL
+\draw[soft,rounded corners,fill=cut!45] (66,-4) rectangle (247,134);
+\node[ten,anchor=north west,inner sep=1mm] at (66.5,133.5) {PL};
+\draw[flh] (clk.east)--node[bit,above,pos=.58]{125 MHz}(66,123);
+% Hàng điều khiển
+\node[k,ctl,minimum width=25mm] (cv) at (85,111) {Bộ đổi AXI3\\sang AXI4-Lite};
+\node[k,ctl,minimum width=28mm] (reg) at (118,111) {Thanh ghi lớp\\và đếm nhịp};
+\node[k,ctl,minimum width=31mm] (ctrl) at (153,111) {Bộ điều khiển\\nhóm, hàng \xem{sec:trangthai}};
+\node[k,ctl,minimum width=39mm] (gen) at (211,111) {Phát lượt: cặp điểm,\\vị trí kernel, kênh, $N$};
+\draw[flh,haichieu] (arm.east)--node[bit,above,pos=.43]{GP0}node[bit,below,pos=.43]{32 bit}(cv.west);
+\draw[flh,haichieu] (cv)--(reg);\draw[flh] (reg)--(ctrl);\draw[flh] (ctrl)--(gen);
+% Đường trọng số
+\node[k,dma,minimum width=23mm] (hp1) at (85,87) {DMA HP1\\đọc \xem{sec:dma}};
+\node[k,kho,minimum width=25mm] (hi) at (117,87) {Ghép hàng\\nửa sau};
+\node[k,kho,minimum width=25mm] (lo) at (117,72) {Ghép hàng\\nửa đầu};
+\node[k,ctl,minimum width=16mm] (sel) at (141.5,79.5) {Chọn\\hàng ghi};
+\node[k,kho,minimum width=29mm,minimum height=20mm] (kho) at (169,79.5) {Kho trọng số\\2.304 × 640 bit\\45 BRAM36 \xem{sec:nen}};
+\draw[w] (47,87)--node[bit,above,pos=.42]{HP1}node[bit,below,pos=.42]{64 bit}(hp1.west);
+\draw[w] (hp1)--(hi);
+\draw[w] (hi.east)--(132,87)|-([yshift=2.5mm]sel.west);
+\draw[w] (lo.east)--(132,72)|-([yshift=-2.5mm]sel.west);
+\draw[w] (sel)--(kho);
+% Đường ảnh
+\node[k,dma,minimum width=23mm] (hp0) at (85,53) {DMA HP0\\đọc \xem{sec:dma}};
+\node[k,kho,minimum width=25mm] (fil) at (117,53) {FIFO nạp trước\\8 từ \xem{sec:buoc5}};
+\node[k,kho,minimum width=29mm,minimum height=20mm] (ring) at (169,53) {Vòng hàng ảnh\\2.048 × 64 bit\\8 BRAM36 \xem{sec:vong}};
+\draw[w] (47,53)--node[bit,above,pos=.42]{HP0}node[bit,below,pos=.42]{64 bit}(hp0.west);
+\draw[w] (hp0)--(fil);\draw[w] (fil)--(ring);
+\draw[w] ([xshift=6mm]hp0.north)|-(lo.west);
+% Hệ số và nhánh tắt
+\node[k,kho,minimum width=25mm] (mb) at (117,37.5) {Hệ số $M,B$\\32 × 64 bit};
+\node[k,kho,minimum width=25mm] (skip) at (117,22.5) {FIFO nhánh tắt\\1 BRAM36};
+\draw[w] ([xshift=6mm]hp0.south)|-(mb.west);
+\draw[w] ([xshift=2mm]hp0.south)|-(skip.west);
+% Dàn nhân
+\foreach \d in {2,1}{\draw[ps!55,fill=white,rounded corners=1.5pt] (194+\d,46+\d) rectangle (242+\d,95+\d);}
+\draw[ps!80,fill=white,rounded corners=1.5pt] (194,46) rectangle (242,95);
+\node[ten,anchor=north,inner sep=1mm] at (218,94.6) {32 bộ lọc, 64 DSP};
+\node[k,ctl,minimum width=16mm] (s0) at (204,82) {Chọn\\kênh 0–3};
+\node[k,ctl,minimum width=16mm] (s1) at (204,68.5) {Chọn\\kênh 4–7};
+\node[k,cal,minimum width=11mm] (d0) at (221.3,82) {DSP\\$xw,yw$};
+\node[k,cal,minimum width=11mm] (d1) at (221.3,68.5) {DSP\\$xw,yw$};
+\node[k,cal,minimum width=8mm] (add) at (235.6,75.25) {Cộng};
+\node[k,cal,minimum width=44mm,minimum height=9mm] (acc) at (218,53) {Tổng $x$, tổng $y$, 24 bit \xem{sec:dsp}};
+\draw[p] (s0)--(d0);\draw[p] (s1)--(d1);
+\draw[p] (d0.east)--(229,82)|-([yshift=2mm]add.west);\draw[p] (d1.east)--(229,68.5)|-([yshift=-2mm]add.west);
+\draw[p] (add.south)--(add.south|-acc.north);
+\draw[m] (kho.east)--node[bit,above,pos=.62]{640}(194,79.5);
+\draw[m] (ring.east)--(189,53)|-(194,64);
+\node[bit] at (189,50) {2×64};
+% Đường ra
+\node[k,kho,minimum width=43mm] (tap) at (218,37.5) {Chốt cặp đã xong\\64 tổng, đẩy ra từng tổng};
+\node[k,cal,minimum width=43mm] (post) at (218,22.5) {Hậu xử lý INT8, 4 DSP\\$M,B$, cộng nhánh, ReLU \xem{sec:post}};
+\node[k,cal,minimum width=31mm,minimum height=9mm] (pool) at (224,6.5) {Gộp cực đại, 1 BRAM36};
+\node[k,kho,minimum width=25mm] (pack) at (169,7) {Ghép byte\\thành 64 bit};
+\node[k,kho,minimum width=25mm] (wf) at (117,7) {FIFO ghi\\64 × 64 bit};
+\node[k,dma,minimum width=23mm] (wr) at (85,7) {DMA HP0\\ghi};
+\draw[p] (acc)--(tap);\draw[p] (tap)--node[bit,right,xshift=1mm]{24}(post);
+\draw[m] (mb.east)--(188,37.5)|-([yshift=2mm]post.west);
+\draw[m] (skip.east)--(184,22.5)|-([yshift=-2mm]post.west);
+\draw[p] ([xshift=6mm]post.south)--([xshift=0mm]pool.north);
+\draw[p] ([xshift=-18mm]post.south)--(200,15)-|(pack.north);
+\draw[p] (pool.west)--node[bit,above,pos=.55]{8}([yshift=-.5mm]pack.east);
+\draw[p] (tap.east)--(244.6,37.5)--(244.6,-2)-|node[bit,above,pos=.42]{FC: 32 bit}(pack.south);
+\draw[m] (pack)--(wf);\draw[m] (wf)--(wr);
+\draw[w] (wr.west)--node[bit,above,pos=.58]{HP0}node[bit,below,pos=.58]{64 bit}(47,7);
+% Lệnh
+\draw[c] (ctrl.south)--(153,99)-|(hp1.north);
+\draw[c,cau] (100.5,99)--(100.5,64)-|(hp0.north);
+\draw[c] ([xshift=-14mm]gen.south)--(197,99)-|(kho.north);
+\draw[c,cau] (186,99)--(186,66)-|(ring.north);
+\draw[c] ([xshift=7mm]gen.south)--(218,97);
+% Số thứ tự
+\foreach \n/\a in {1/reg.north west,2/hp1.north west,3/fil.north west,5/post.north west,6/wr.north west}{\node[so] at (\a) {\n};}
+\node[so] at (194,95) {4};
+\end{tikzpicture}

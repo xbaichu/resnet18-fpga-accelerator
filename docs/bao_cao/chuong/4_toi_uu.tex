@@ -365,7 +365,7 @@ Xét L4.2 b của Dense. Từ $C=512$, $K=3$, $N=4$, ta có $D=9\times64\times4=
 Mỗi bên đọc 9.216 từ. Khi hai cổng cùng trả dữ liệu, một nhịp có thể chuyển hai từ. Tuy nhiên, sau một nhịp như vậy mô hình chỉ cho đọc tối đa một từ ở nhịp kế tiếp. Đó là lý do phải đếm những lần nhận đôi thực sự thay vì chia đôi số nhịp ban đầu.
 \end{vidu}
 
-\section{Bước 5. Nạp trước hàng ảnh}
+\section{Bước 5. Nạp trước hàng ảnh}\label{sec:buoc5}
 \muc{Trước.} Khi tính xong một hàng, mạch phải lấy thêm dữ liệu cho cửa sổ kế tiếp. Trong khi đó, dàn nhân đã đọc đủ hai điểm ở lượt đầu của mỗi nhóm kênh. Các lượt còn lại có thể dùng dữ liệu vừa chốt. Hình~\ref{fig:nap-som} minh họa phần chờ giữa hai hàng đầu ra.
 
 \begin{figure}[H]\centering

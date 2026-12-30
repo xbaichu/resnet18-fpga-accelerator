@@ -20,6 +20,10 @@ The complete routed design uses 8,221 LUTs, 12,535 flip-flops, 68 DSPs and 55 BR
 
 ## How it works
 
+![Architecture of the ZYBO system: ARM and DDR on the left, the programmable logic core on the right](docs/kien_truc_zybo.png)
+
+*The numbers follow one layer: (1) ARM writes the layer registers, (2) weights load over two ports, (3) image rows load, (4) 32 filters multiply and accumulate, (5) results are scaled to INT8, (6) output returns to DDR. Labels are in Vietnamese. [PDF version](docs/kien_truc_zybo.pdf)*
+
 A sensitivity test guides the choice of N for each layer, following DominoSearch. Each group of four input channels keeps N weights. The accelerator issues only the required positions and uses a separate layout for the RGB input. A pair of spatial positions shares weights across 32 filters. The two high-performance ports share DDR bandwidth. ARM schedules the layers and computes GAP and the final scores.
 
 See the [design and register map](zybo/docs/THIET_KE.md), [optimization steps](docs/TOI_UU.md) and [ZYBO documentation index](zybo/docs/README.md).
@@ -44,9 +48,11 @@ zybo/
   vivado/    FPGA and power analysis scripts
   board/     PS7 integration, ARM software and SD packaging
   docs/      Design notes and ZYBO results
+  do_bo/     Board measurement: SD check, UART capture, comparison
 docs/
   bao_cao/   LaTeX source
   bao_cao.pdf
+  kien_truc_zybo.pdf  Architecture figure, also as PNG
   TOI_UU.md
   LOI_ZU7EV.md
 tools/r18.py Integer reference and data utilities

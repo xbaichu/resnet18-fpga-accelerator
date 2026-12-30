@@ -47,14 +47,10 @@ Tích hợp hệ xử lý PS7, kiểm ứng dụng ARM cùng RTL & Thời gian A
 \caption{Từ mức cắt của từng lớp đến bộ thẻ khởi động.}
 \end{figure}
 
-\muc{Chọn mạng.} PyTorch~\cite{pytorch} dùng để đánh giá độ nhạy và huấn luyện thêm. Phần mềm số nguyên cung cấp đáp án trung gian. Hai chương kế tiếp giải thích phép chập, cách chọn N và ảnh hưởng lên Top-1.
-
-\muc{Dựng và kiểm mạch.} SystemVerilog mô tả phần logic. Verilator~\cite{verilator} mô phỏng các giao dịch bộ nhớ và phép tính. Chương~\ref{ch:kientruc} lần theo một ảnh qua mạch. Chương~\ref{ch:toiuu} thay từng phần trên cùng dữ liệu để phân biệt lợi ích của giảm nhịp với lợi ích của tăng tần số.
-
-\muc{Tích hợp.} Vivado tổng hợp, đặt khối và đi dây. Clang biên dịch ứng dụng ARM. Bootgen ghép các thành phần khởi động. Chương~\ref{ch:kq} trình bày kết quả và cách kiểm khi có bo.
+Mạng được huấn luyện thêm và đo độ nhạy bằng PyTorch~\cite{pytorch}. Phần logic viết bằng SystemVerilog và mô phỏng bằng Verilator~\cite{verilator}. Vivado tổng hợp, đặt khối và đi dây. Clang biên dịch ứng dụng ARM, còn Bootgen ghép các thành phần khởi động.
 
 \subsection{Phạm vi kế thừa}\label{sec:xuatphat}
-Đồ án kế thừa ý tưởng chọn N riêng của DominoSearch. Phần thử nghiệm cắt dần đo độ nhạy bằng cách thay đổi từng lớp. Lõi đối chiếu có dùng mã OpenEye~\cite{openeye}. Các khối tính, bộ nhớ và DMA của ZYBO được mô tả riêng trong \code{zybo/rtl/}.
+Đồ án kế thừa ý tưởng chọn N riêng của DominoSearch. Phần thử nghiệm cắt dần đo độ nhạy bằng cách thay đổi từng lớp. Kho mã còn giữ một lõi thử nghiệm trước đó trong \code{rtl/}, có dùng mã OpenEye~\cite{openeye}. Báo cáo không dùng số liệu của lõi này. Các khối tính, bộ nhớ và DMA của ZYBO được mô tả riêng trong \code{zybo/rtl/}.
 
 \section{Bố cục}
 Chương 2 trình bày phép chập, cắt tỉa và các thành phần của Zynq. Chương 3 chọn N cho từng lớp. Chương 4 chuyển các giá trị N thành lịch tính và cách bố trí dữ liệu trên ZYBO. Chương 5 xét lần lượt năm thay đổi của mạch. Chương 6 đối chiếu kết quả với phần mềm và phân tích thời gian, tài nguyên, công suất. Chương 7 tổng kết những gì còn cần kiểm trên bo.

@@ -22,73 +22,11 @@ Các ví dụ về nhịp trong chương dùng mô phỏng RTL với DDR giả �
 
 ARM giao một lớp cho lõi ở mỗi lần khởi động. Hai bên trao đổi địa chỉ và kích thước qua thanh ghi, còn dữ liệu lớn đi qua DDR. Vì mỗi lớp đều có đầu ra trong DDR, phần mềm có thể kiểm kết quả ngay tại ranh giới lớp.
 
-\begin{figure}[H]\centering
-\begin{tikzpicture}
-\draw[soft,rounded corners,fill=cut!45] (0,0) rectangle (15.4,3);
-\node[ten,anchor=north west] at (.08,2.95) {PS7};
-\node[ctl,minimum width=28mm] (cpu) at (2.1,1.25) {ARM\\Cortex-A9};
-\node[kho,minimum width=55mm] (mc) at (7.55,1.25) {Bộ điều khiển DDR};
-\node[ctl] (clk) at (13.25,1.25) {FCLK0\\125 MHz};
-\node[kho,minimum width=55mm] (ram) at (7.55,4.2) {DDR3 trên bo, 512 MiB};
-\draw[flm,haichieu] (ram)--(mc);
-\draw[fl,haichieu] (cpu)--(mc);
-\draw[soft,rounded corners,fill=cut!45] (0,-2.14) rectangle (15.4,-5.95);
-\node[ten,anchor=north west] at (.06,-2.16) {PL};
-\node[ctl,minimum width=32mm] (cv) at (2.1,-3.47) {AXI3 sang AXI4-Lite};
-\node[cal,minimum width=144mm] (core) at (7.7,-5.17) {Lõi ResNet-18 và bộ đếm nhịp bận};
-\draw[flh,haichieu] (cpu)--(cv);
-\draw[flh,haichieu] (cv)--(2.1,-4.67);
-\draw[flw,haichieu] (5.5,.75)--(5.5,-4.67);
-\draw[flw] (9,.75)--(9,-4.67);
-\draw[flh] (clk)--(13.25,-4.67);
-\node[nhanh] at (2.1,-1.07) {\textbf{GP0 · 32 bit}\\Đọc, ghi thanh ghi};
-\node[nhanh] at (5.5,-1.07) {\textbf{HP0 · 64 bit}\\Đọc và ghi};
-\node[nhanh] at (9,-1.07) {\textbf{HP1 · 64 bit}\\Chỉ đọc trọng số};
-\node[nhanh] at (13.25,-1.07) {Xung cấp PL};
-\end{tikzpicture}
-\chugiai{\dieukhien\quad\bonho\quad\mauchu{wt}{Đường HP}\quad\tinhtoan}
-\caption{Đường điều khiển qua GP0 và đường dữ liệu qua hai cổng HP. Mũi tên biểu diễn chiều dữ liệu hữu ích.}
-\end{figure}
-
 Phụ lục~\ref{app:congcu} vẽ lại các kết nối này từ thiết kế Vivado. PS7 cấp xung FCLK0 cho cả ba cổng, bộ đổi giao thức và lõi. Bộ đổi chỉ nằm trên đường thanh ghi. Hai đường dữ liệu nối trực tiếp bằng AXI3 rộng 64 bit. HP1 dành cho đọc trọng số. HP0 còn đọc ảnh, hệ số, nhánh tắt và ghi đầu ra. Cả hai cùng đi đến một bộ điều khiển DDR~\cite{ug585}.
 
 Cấu hình PS7 lấy từ cấu hình bo của Digilent~\cite{preset}. Xung lõi do PS7 tạo. Ứng dụng kiểm các tham số phần cứng trước khi dùng tệp mô tả lớp. Điều này tránh trường hợp cùng một bộ trọng số nhưng cách xếp trong bộ nhớ khác với cách mạch đọc.
 
 \section{Dòng dữ liệu trong lõi}
-\begin{figure}[H]\centering
-\begin{tikzpicture}
-\node[ctl,minimum width=27mm] (reg) at (1.6,2.15) {Thanh ghi};
-\node[ctl,minimum width=39mm] (ctrl) at (5.6,2.15) {Điều khiển lớp};
-\draw[flh] (reg)--(ctrl);
-\node[dma,minimum width=32mm] (hp1) at (1.6,.35) {DMA HP1\\Đọc 64 bit};
-\node[dma,minimum width=32mm] (hp0) at (1.6,-1.65) {DMA HP0\\Đọc 64 bit};
-\node[kho,minimum width=37mm] (w) at (6,.35) {Kho trọng số\\640 bit mỗi hàng};
-\node[kho,minimum width=37mm] (x) at (6,-1.65) {Vòng hàng ảnh\\Hai từ 64 bit};
-\node[kho,minimum width=37mm] (s) at (6,-3.65) {Hệ số và FIFO\\nhánh tắt};
-\node[cal,minimum width=29mm] (t) at (10,-.65) {Dàn nhân\\Tổng 24 bit};
-\node[cal,minimum width=29mm] (p) at (13.75,-.65) {Hậu xử lý\\INT8};
-\draw[flc] (ctrl.south)--++(0,-.3)-|(hp1.north);
-\draw[flc] (ctrl.north)--++(0,.38)-|(-.36,-1.65)|-(hp0.west);
-\draw[flw] (hp1)--(w);
-\draw[flw] (hp0.east)--++(.55,0)|-([yshift=-3mm]w.west);
-\draw[flw] (hp0)--(x);
-\draw[flw] (hp0.south)|-(s.west);
-\draw[flm] (w.east)--++(.4,0)|-([yshift=3mm]t.west);
-\draw[flm] (x.east)--++(.4,0)|-([yshift=-3mm]t.west);
-\draw[flp] (t)--(p);
-\draw[flm] (s.east)--(10.9,-3.65)-|(p.south);
-\node[kho,minimum width=32mm] (fifo) at (13.75,-5.45) {FIFO ghi\\64 bit};
-\node[dma,minimum width=37mm] (write) at (6,-5.45) {DMA HP0\\Ghi 64 bit};
-\node[kho,minimum width=32mm] (ddr) at (1.6,-5.45) {DDR};
-\draw[flp] (p.east)--++(.38,0)|-(fifo.east);
-\draw[ps,line width=1pt] (t.south)--node[lab,right]{FC thô}(10,-3.51);
-\draw[flp,preaction={draw=white,line width=3.5pt,-}] (10,-3.51)--(10,-4.42)-|(fifo.north);
-\draw[flm] (fifo)--(write);\draw[flw] (write)--(ddr);
-\end{tikzpicture}
-\chugiai{\dieukhien\quad\bonho\quad\mauchu{wt}{DMA từ và tới DDR}\quad\tinhtoan}
-\caption{Các đường chính trong \code{zybo\_core}. Nét đứt là lệnh tới hai DMA. Kết quả ghi về DDR qua HP0.}
-\end{figure}
-
 \muc{Đơn vị công việc.} Nhóm gồm tối đa $P=32$ bộ lọc cùng lớp. Đầu nhóm, bộ điều khiển nạp trọng số và các hệ số đổi thang. Sau đó mạch đi từ trên xuống dưới qua các hàng đầu ra. Cách này tận dụng một lần nạp trọng số cho nhiều điểm.
 
 \muc{Đơn vị lưu trữ.} Bản đồ đặc trưng được xếp theo nhóm $P$ kênh, rồi theo hàng, cột và kênh trong nhóm. Phần thiếu ở cuối nhóm được đệm bằng 0. Một hàng có nhiều nhóm kênh sẽ nằm ở nhiều đoạn địa chỉ. DMA đọc từng đoạn để ghép thành hàng trong vòng nhớ.
@@ -420,55 +358,6 @@ Một hàng đầu ra có thể hoàn tất trước hoặc sau khi DMA nạp xo
 
 \muc{Khi hoàn tất.} COMPUTE đợi đồng thời dấu hiệu xong hàng và hàng đợi nạp rỗng. NEXT quyết định dịch cửa sổ hay bắt đầu nhóm lọc khác. Chỉ khi không còn nhóm nào, FLUSH mới đợi ghi hết đầu ra rồi chuyển sang DONE. Đó là lý do nhịp phát tích cuối và nhịp hạ cờ bận khác nhau.
 
-\section{Tham số của từng lớp}
-Bảng~\ref{tab:params} dùng thứ tự thực thi. Ký hiệu a và b là hai lớp chập chính của một khối. Cột $s$ là bước trượt. Trong hai nhóm cột bên phải, thứ tự luôn là Dense, MAC20 và MAC30. $N$ là số lượt ở mạch, nên stem ghi ba màu ở cả ba cột. Với FC, xem đầu vào sau GAP như bản đồ 1×1.
-
-\begin{table}[!t]\centering\small
-\caption{Tham số và độ sâu một nhóm lọc. Đặc, 20 và 30 lần lượt chỉ Dense, MAC20 và MAC30.}\label{tab:params}
-\begin{bang}{colspec={l X[r] X[r] X[r] c c c c c X[1.2,r] X[1.2,r] X[1.2,r]},
-  cells={font=\chunho},row{1}={font=\dauhep},
-  colsep=5pt,
-  row{2}={font=\dauhep,rowsep=1.6pt},
-  hline{2}={0pt},
-  hline{3}={0.45pt,black},
-  cell{1}{1}={r=2}{m},
-  cell{1}{2}={r=2}{m},
-  cell{1}{3}={r=2}{m},
-  cell{1}{4}={r=2}{m},
-  cell{1}{5}={r=2}{m},
-  cell{1}{6}={r=2}{m},
-  cell{1}{7}={c=3}{c},
-  hline{2}={7-9}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
-  cell{1}{10}={c=3}{c},
-  hline{2}={10-12}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
-  hline{4,8,13,18,23}={0.45pt,black}}
-Lớp & C & F & W & K & s & N & & & D (hàng) & & \\
- & & & & & & Đặc & 20 & 30 & Đặc & 20 & 30\\
-Stem & 3 & 64 & 224 & 7 & 2 & 3 & 3 & 3 & 84 & 84 & 84\\
-L1.1 a & 64 & 64 & 56 & 3 & 1 & 4 & 4 & 3 & 288 & 288 & 216\\
-L1.1 b & 64 & 64 & 56 & 3 & 1 & 4 & 3 & 2 & 288 & 216 & 144\\
-L1.2 a & 64 & 64 & 56 & 3 & 1 & 4 & 3 & 2 & 288 & 216 & 144\\
-L1.2 b & 64 & 64 & 56 & 3 & 1 & 4 & 3 & 3 & 288 & 216 & 216\\
-L2.1 a & 64 & 128 & 56 & 3 & 2 & 4 & 3 & 3 & 288 & 216 & 216\\
-L2.1 1×1 & 64 & 128 & 56 & 1 & 2 & 4 & 4 & 4 & 32 & 32 & 32\\
-L2.1 b & 128 & 128 & 28 & 3 & 1 & 4 & 3 & 3 & 576 & 432 & 432\\
-L2.2 a & 128 & 128 & 28 & 3 & 1 & 4 & 3 & 3 & 576 & 432 & 432\\
-L2.2 b & 128 & 128 & 28 & 3 & 1 & 4 & 3 & 3 & 576 & 432 & 432\\
-L3.1 a & 128 & 256 & 28 & 3 & 2 & 4 & 4 & 3 & 576 & 576 & 432\\
-L3.1 1×1 & 128 & 256 & 28 & 1 & 2 & 4 & 3 & 3 & 64 & 48 & 48\\
-L3.1 b & 256 & 256 & 14 & 3 & 1 & 4 & 3 & 2 & 1.152 & 864 & 576\\
-L3.2 a & 256 & 256 & 14 & 3 & 1 & 4 & 3 & 2 & 1.152 & 864 & 576\\
-L3.2 b & 256 & 256 & 14 & 3 & 1 & 4 & 3 & 3 & 1.152 & 864 & 864\\
-L4.1 a & 256 & 512 & 14 & 3 & 2 & 4 & 4 & 4 & 1.152 & 1.152 & 1.152\\
-L4.1 1×1 & 256 & 512 & 14 & 1 & 2 & 4 & 4 & 3 & 128 & 128 & 96\\
-L4.1 b & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
-L4.2 a & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
-L4.2 b & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
-FC & 512 & 1000 & 1 & 1 & 1 & 4 & 4 & 4 & 256 & 256 & 256\\
-\end{bang}\end{table}
-
-Độ sâu được tính từ hình dạng lớp và N theo mục~\ref{sec:luot}. Có thể kiểm ngược bằng cách chia số nhịp phát phép nhân cho số nhóm lọc, số hàng ra và số cặp mỗi hàng. Hai cách cho cùng độ sâu trên cả ba mạng. Việc chia ngược cũng giúp phân biệt $W$ với cạnh đầu ra ở các lớp giảm kích thước.
-
 \section{Chạy tay lớp L1.1 b của MAC30}
 \subsection{Chuẩn bị một nhóm}
 Đầu vào của lớp là kết quả L1.1 a, còn nhánh tắt lấy đầu vào của khối L1.1. Hai bản đồ có cùng kích thước nên không cần phép chiếu. Với 64 bộ lọc và $P=32$, bộ điều khiển thực hiện hai nhóm. Mỗi nhóm đi hết bản đồ 56×56 trước khi thay trọng số.
@@ -500,24 +389,3 @@ Có 28 cặp mỗi hàng nên số nhịp phát việc bằng
 2\times56\times28\times144=451.584.
 \]
 Với \code{random}, dòng L1.1 b ở bảng~\ref{tab:mac30} còn có 2.108 nhịp trọng số, 26.880 nhịp ảnh và nhánh tắt, 3.469 nhịp chờ và 17.340 nhịp khác. Cộng năm phần cho 501.381 nhịp bận. Sự khác nhau giữa 451.584 và 501.381 cho biết phần công việc ngoài dàn nhân vẫn hiện ra trong thời gian lớp.
-
-Có thể kiểm riêng số từ trọng số. Hai nhóm cần $2\times11.520/8=2.880$ từ. Trong 2.108 nhịp nạp có 772 nhịp cả hai cổng đều nhận dữ liệu. Cộng thêm một từ ở mỗi nhịp nhận đôi cho đúng $2.108+772=2.880$. Nhờ đó kết quả kiểm đồng thời phản ánh độ dài gói và cách đếm nhịp khi hai cổng chạy song song.
-
-\subsection{Kiểm số lần truy cập DDR}
-Một phép kiểm khác bắt đầu từ hình dạng của lớp. Mỗi nhóm lọc đi qua 56 hàng thật, mỗi hàng 448 từ. Khi cửa sổ dịch xuống, hai hàng dùng lại vẫn còn trong vòng nên chỉ cần đọc hàng mới. Sang nhóm lọc thứ hai, bộ điều khiển quay về đầu ảnh. Do đó toàn lớp đọc $2\times56\times448=50.176$ từ đầu vào.
-
-Nhánh tắt có cùng số kênh với đầu ra. Mỗi nhóm lọc chỉ lấy phần kênh tương ứng của nhánh, nên tổng lượng đọc nhánh bằng lượng ghi kết quả. Hai nhóm hệ số chiếm thêm $2\times32=64$ từ. Bảng dưới cộng các nguồn đọc và đặt riêng chiều ghi để tránh đếm hai lần cùng một lần truyền.
-
-\begin{table}[H]\centering\small\caption{Đối chiếu giao dịch L1.1 b của MAC30, \code{random}.}
-\begin{bang}{colspec={lrr},
-  row{Z}={font=\daubang},hline{Y}={0.65pt,black}}
-Nguồn & Từ đọc & Từ ghi\\
-Đầu vào & 50.176 & 0\\
-Nhánh tắt & 25.088 & 0\\
-Trọng số và chỉ số & 2.880 & 0\\
-Hệ số & 64 & 0\\
-Đầu ra & 0 & 25.088\\
-Tổng & 78.208 & 25.088\\
-\end{bang}\end{table}
-
-Bộ đếm giao dịch ghi nhận 4.888 cụm đọc và 1.568 cụm ghi. Chia 78.208 cho 4.888 và 25.088 cho 1.568 đều được 16 từ mỗi cụm. Vì một cụm AXI3 của thiết kế dài tối đa 16 từ, riêng lớp này mọi cụm đều đầy. Kết luận đó dựa vào số cụm của lớp, không mặc định các vùng nhớ khác cũng có độ dài và căn chỉnh thuận lợi như vậy.

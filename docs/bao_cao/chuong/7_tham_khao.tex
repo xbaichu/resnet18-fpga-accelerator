@@ -62,8 +62,56 @@ Tệp & Nội dung cần đối chiếu\\
 
 \muc{Tái lập.} Xem \code{zybo/docs/CHAY\_LAI.md} để chuẩn bị tham số, tệp lệnh và ảnh kiểm riêng. Dùng cùng cấu hình khi đóng gói và mô phỏng. Tài liệu \code{HE\_THONG.md} trong cùng thư mục mô tả cách tạo bitstream và bộ thẻ. Quy trình tự kiểm trên bo nằm trong \code{CHAY\_TREN\_BO.md}. Kho mã không kèm ảnh ImageNet.
 
-\chapter{Nhịp từng lớp của hai mạng còn lại}\label{app:layers}
-Các bảng dùng ảnh 0, mô phỏng RTL với DDR \code{random}. Mỗi nhịp bận của lõi thuộc đúng một cột thành phần theo thứ tự trong bảng~\ref{tab:dem}. Công việc ARM, GAP, điểm cuối, SD và UART nằm ngoài khoảng đếm.
+\chapter{Tham số và nhịp từng lớp}\label{app:layers}
+\section{Tham số}
+Bảng~\ref{tab:params} dùng thứ tự thực thi, độ sâu $D$ theo mục~\ref{sec:luot}. Ký hiệu a và b là hai lớp chập chính của một khối. Cột $s$ là bước trượt. Trong hai nhóm cột bên phải, thứ tự luôn là Dense, MAC20 và MAC30. $N$ là số lượt ở mạch, nên stem ghi ba màu ở cả ba cột. Với FC, xem đầu vào sau GAP như bản đồ 1×1.
+
+\begin{table}[H]\centering\small
+\caption{Tham số và độ sâu một nhóm lọc. Đặc, 20 và 30 lần lượt chỉ Dense, MAC20 và MAC30.}\label{tab:params}
+\begin{bang}{colspec={l X[r] X[r] X[r] c c c c c X[1.2,r] X[1.2,r] X[1.2,r]},
+  cells={font=\chunho},row{1}={font=\dauhep},
+  colsep=5pt,
+  row{2}={font=\dauhep,rowsep=1.6pt},
+  hline{2}={0pt},
+  hline{3}={0.45pt,black},
+  cell{1}{1}={r=2}{m},
+  cell{1}{2}={r=2}{m},
+  cell{1}{3}={r=2}{m},
+  cell{1}{4}={r=2}{m},
+  cell{1}{5}={r=2}{m},
+  cell{1}{6}={r=2}{m},
+  cell{1}{7}={c=3}{c},
+  hline{2}={7-9}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
+  cell{1}{10}={c=3}{c},
+  hline{2}={10-12}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
+  hline{4,8,13,18,23}={0.45pt,black}}
+Lớp & C & F & W & K & s & N & & & D (hàng) & & \\
+ & & & & & & Đặc & 20 & 30 & Đặc & 20 & 30\\
+Stem & 3 & 64 & 224 & 7 & 2 & 3 & 3 & 3 & 84 & 84 & 84\\
+L1.1 a & 64 & 64 & 56 & 3 & 1 & 4 & 4 & 3 & 288 & 288 & 216\\
+L1.1 b & 64 & 64 & 56 & 3 & 1 & 4 & 3 & 2 & 288 & 216 & 144\\
+L1.2 a & 64 & 64 & 56 & 3 & 1 & 4 & 3 & 2 & 288 & 216 & 144\\
+L1.2 b & 64 & 64 & 56 & 3 & 1 & 4 & 3 & 3 & 288 & 216 & 216\\
+L2.1 a & 64 & 128 & 56 & 3 & 2 & 4 & 3 & 3 & 288 & 216 & 216\\
+L2.1 1×1 & 64 & 128 & 56 & 1 & 2 & 4 & 4 & 4 & 32 & 32 & 32\\
+L2.1 b & 128 & 128 & 28 & 3 & 1 & 4 & 3 & 3 & 576 & 432 & 432\\
+L2.2 a & 128 & 128 & 28 & 3 & 1 & 4 & 3 & 3 & 576 & 432 & 432\\
+L2.2 b & 128 & 128 & 28 & 3 & 1 & 4 & 3 & 3 & 576 & 432 & 432\\
+L3.1 a & 128 & 256 & 28 & 3 & 2 & 4 & 4 & 3 & 576 & 576 & 432\\
+L3.1 1×1 & 128 & 256 & 28 & 1 & 2 & 4 & 3 & 3 & 64 & 48 & 48\\
+L3.1 b & 256 & 256 & 14 & 3 & 1 & 4 & 3 & 2 & 1.152 & 864 & 576\\
+L3.2 a & 256 & 256 & 14 & 3 & 1 & 4 & 3 & 2 & 1.152 & 864 & 576\\
+L3.2 b & 256 & 256 & 14 & 3 & 1 & 4 & 3 & 3 & 1.152 & 864 & 864\\
+L4.1 a & 256 & 512 & 14 & 3 & 2 & 4 & 4 & 4 & 1.152 & 1.152 & 1.152\\
+L4.1 1×1 & 256 & 512 & 14 & 1 & 2 & 4 & 4 & 3 & 128 & 128 & 96\\
+L4.1 b & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
+L4.2 a & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
+L4.2 b & 512 & 512 & 7 & 3 & 1 & 4 & 3 & 3 & 2.304 & 1.728 & 1.728\\
+FC & 512 & 1000 & 1 & 1 & 1 & 4 & 4 & 4 & 256 & 256 & 256\\
+\end{bang}\end{table}
+
+\section{Nhịp của Dense và MAC20}
+Hai bảng dưới dùng ảnh 0, mô phỏng RTL với DDR \code{random}. Mỗi nhịp bận của lõi thuộc đúng một cột thành phần theo thứ tự trong bảng~\ref{tab:dem}. Công việc ARM, GAP, điểm cuối, SD và UART nằm ngoài khoảng đếm.
 
 \begin{table}[H]\centering\small
 \caption{Dense, \code{random}. Đơn vị là nhịp.}

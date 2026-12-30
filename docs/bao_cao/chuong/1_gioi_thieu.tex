@@ -50,7 +50,7 @@ Tích hợp hệ xử lý PS7, kiểm ứng dụng ARM cùng RTL & Thời gian A
 Mạng được huấn luyện thêm và đo độ nhạy bằng PyTorch~\cite{pytorch}. Phần logic viết bằng SystemVerilog và mô phỏng bằng Verilator~\cite{verilator}. Vivado tổng hợp, đặt khối và đi dây. Clang biên dịch ứng dụng ARM, còn Bootgen ghép các thành phần khởi động.
 
 \subsection{Phạm vi kế thừa}\label{sec:xuatphat}
-Đồ án kế thừa ý tưởng chọn N riêng của DominoSearch. Phần thử nghiệm cắt dần đo độ nhạy bằng cách thay đổi từng lớp. Kho mã còn giữ một lõi thử nghiệm trước đó trong \code{rtl/}, có dùng mã OpenEye~\cite{openeye}. Báo cáo không dùng số liệu của lõi này. Các khối tính, bộ nhớ và DMA của ZYBO được mô tả riêng trong \code{zybo/rtl/}.
+Đồ án kế thừa ý tưởng chọn N riêng của DominoSearch. Phần thử nghiệm cắt dần đo độ nhạy bằng cách thay đổi từng lớp. Ở giai đoạn đầu, đồ án có thử một lõi cho chip lớn hơn, dùng một phần mã OpenEye~\cite{openeye}. Lõi trên ZYBO không dùng mã này và báo cáo không dùng số liệu của lõi thử nghiệm. Các khối tính, bộ nhớ và DMA của ZYBO được mô tả riêng trong \code{zybo/rtl/}.
 
 \section{Bố cục}
 Chương 2 trình bày phép chập, cắt tỉa và các thành phần của Zynq. Chương 3 chọn N cho từng lớp. Chương 4 chuyển các giá trị N thành lịch tính và cách bố trí dữ liệu trên ZYBO. Chương 5 xét lần lượt năm thay đổi của mạch. Chương 6 đối chiếu kết quả với phần mềm và phân tích thời gian, tài nguyên, công suất. Chương 7 tổng kết những gì còn cần kiểm trên bo.

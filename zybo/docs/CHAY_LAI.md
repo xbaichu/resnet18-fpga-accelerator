@@ -100,6 +100,12 @@ done
 sha256sum -c locked.sha
 ```
 
+## Vẽ lại hình trong báo cáo
+
+`zybo/tools/zybo_waveforms.py` vẽ bốn hình sóng từ tệp VCD. Ba script `elaborate_zybo.tcl`,
+`export_checkpoint.tcl` và `physical_nets.tcl` xuất dữ liệu từ Vivado cho `zybo_diagrams.py`
+và `zybo_maps.py`. `render_zybo.sh` đổi các tệp TikZ thành PDF.
+
 ## Sinh lại tài liệu
 
 Tại gốc kho có thư mục tài liệu hiện tại, dùng Python 3.11 trở lên.

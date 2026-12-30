@@ -54,12 +54,10 @@ docs/
   bao_cao.pdf
   kien_truc_zybo.pdf  Architecture figure, also as PNG
   TOI_UU.md
-  LOI_ZU7EV.md
 tools/r18.py Integer reference and data utilities
-rtl/         Earlier accelerator
-results/     Pruning, accuracy and earlier accelerator data
+results/     Accuracy data and results of the early prototype
 ```
 
-## Earlier design and attribution
+## Acknowledgements
 
-The [XCZU7EV core](docs/LOI_ZU7EV.md) is retained for comparison. Its standalone simulation assumes continuous input. The ZYBO system has fewer multipliers and uses external memory for intermediate maps. The earlier design includes `rtl/af_cluster.v` from [OpenEye](https://github.com/Learning-Chips-Lab/OpenEye) with three changed lines under [SHL-2.1](licenses/OpenEye-SHL-2.1.txt). Layer-specific pruning follows *DominoSearch: Find layer-wise fine-grained N:M sparse schemes from dense neural networks* (NeurIPS 2021).
+Layer-specific pruning follows *DominoSearch: Find layer-wise fine-grained N:M sparse schemes from dense neural networks* (NeurIPS 2021). An early prototype for a larger chip used code from [OpenEye](https://github.com/Learning-Chips-Lab/OpenEye). It is no longer part of this repository, and the ZYBO core does not use OpenEye code.

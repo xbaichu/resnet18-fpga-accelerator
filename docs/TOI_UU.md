@@ -78,4 +78,4 @@ Bước 1 tới bước 5 lần lượt tương ứng với A, B, E, D, C trong 
 
 Ở `random`, giữ MAC30 và đi từ gốc tới bước 5 giảm 27,35% số nhịp và 41,88% thời gian. Giữ nguyên bản sau bước 5 rồi đổi Dense sang MAC30 giảm 25,08% thời gian. Đây là hai phép so khác nhau.
 
-Xem [phân chia nhịp và ba chế độ DDR](../zybo/docs/KET_QUA.md) hoặc [lõi trước dùng đối chiếu](LOI_ZU7EV.md).
+Xem [phân chia nhịp và ba chế độ DDR](../zybo/docs/KET_QUA.md).

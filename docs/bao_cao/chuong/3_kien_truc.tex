@@ -50,7 +50,7 @@ ARM giao một lớp cho lõi ở mỗi lần khởi động. Hai bên trao đ�
 \caption{Đường điều khiển qua GP0 và đường dữ liệu qua hai cổng HP. Mũi tên biểu diễn chiều dữ liệu hữu ích.}
 \end{figure}
 
-PS7 cấp xung FCLK0 cho cả ba cổng, bộ đổi giao thức và lõi. Bộ đổi chỉ nằm trên đường thanh ghi. Hai đường dữ liệu nối trực tiếp bằng AXI3 rộng 64 bit. HP1 dành cho đọc trọng số. HP0 còn đọc ảnh, hệ số, nhánh tắt và ghi đầu ra. Cả hai cùng đi đến một bộ điều khiển DDR~\cite{ug585}.
+Phụ lục~\ref{app:congcu} vẽ lại các kết nối này từ thiết kế Vivado. PS7 cấp xung FCLK0 cho cả ba cổng, bộ đổi giao thức và lõi. Bộ đổi chỉ nằm trên đường thanh ghi. Hai đường dữ liệu nối trực tiếp bằng AXI3 rộng 64 bit. HP1 dành cho đọc trọng số. HP0 còn đọc ảnh, hệ số, nhánh tắt và ghi đầu ra. Cả hai cùng đi đến một bộ điều khiển DDR~\cite{ug585}.
 
 Cấu hình PS7 lấy từ cấu hình bo của Digilent~\cite{preset}. Xung lõi do PS7 tạo. Ứng dụng kiểm các tham số phần cứng trước khi dùng tệp mô tả lớp. Điều này tránh trường hợp cùng một bộ trọng số nhưng cách xếp trong bộ nhớ khác với cách mạch đọc.
 

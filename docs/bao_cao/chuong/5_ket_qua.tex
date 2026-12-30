@@ -24,6 +24,21 @@ Bản kiểm có mã \code{6cd0d06d}, $P=32$ và độ sâu 2.304 hàng. Kết q
 
 \muc{Kết quả.} Cả 30 lượt đều khớp đáp án số nguyên. Phần GAP và tính điểm cuối trong phép kiểm do phần mềm thực hiện như cách phân chia công việc trên ZYBO. Thử nghiệm này xác nhận đường tính trên tập mẫu, chưa kiểm được bộ nhớ DDR vật lý.
 
+\Needspace{10cm}
+\muc{Từ tổng riêng đến byte đầu ra.} Hình~\ref{fig:pair} theo dõi bộ lọc 0 của cặp điểm đầu lớp mở đầu, mạng MAC30. Testbench lấy mẫu trước cạnh lên. Hai tổng đi qua cùng đường hậu xử lý, lần lượt cách nhau 32 nhịp vì mỗi điểm có 32 bộ lọc trong nhóm.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{anh/pair.pdf}
+\caption{Vẽ từ tệp sóng, lược nhịp 1.535 đến 1.590 tại dấu // và chỉ ghi số của bộ lọc 0. Hai tổng 24 bit 25.672 và 2.981 cho hai giá trị INT8 trước gộp là 44 và 13, trùng đáp án số nguyên.}\label{fig:pair}
+\end{figure}
+
+Đoạn log sau lược dòng tên trường ở giữa. Trong 2.100 nhịp ghi sóng, testbench đã so từng tổng với \code{acc.bin} và từng byte trước gộp với \code{pre.bin}.
+\begin{quote}\small\ttfamily
+CONFIG p=32 depth=2304 mode=random seed=5061 fault=none\\
+\textrm{[Lược một dòng]}\\
+CHECKED acc=384 pre=384
+\end{quote}
+
 \section{Độ đúng của mạch và độ chính xác của mạng}
 \begin{table}[H]\centering\small\caption{Chỉ số lớp đứng đầu trên mười ảnh. Các cột mạng là dự đoán.}
 \begin{bang}{colspec={rrrrr}}
@@ -74,6 +89,27 @@ Lỗi ứng dụng & 17 & Lỗi tệp, cấu hình, địa chỉ, quá hạn, ph
 \muc{Khi một cổng lỗi.} Sau khi phát hiện lỗi đọc hoặc ghi, DMA ngừng đưa yêu cầu mới. Địa chỉ đọc đã phát vẫn phải giữ tới khi được nhận. Hai cổng xả các cụm còn mở, không chuyển dữ liệu xả vào dàn nhân. Phần mềm bỏ đầu ra của lớp. Nếu mất phản hồi hoặc mất ranh giới cụm, phải dừng khi quá hạn và đặt lại hệ thống trước khi dùng tiếp.
 
 \muc{Kiểm bộ so.} Nếu sửa một byte đáp án, ứng dụng phải chỉ đúng vị trí sai. Ca này kiểm chính đường báo lỗi. Phép thử cổng đọc còn giữ yêu cầu địa chỉ ở một cổng trong khi cổng kia trả lỗi, để kiểm tình huống hai DMA kết thúc lệch nhau.
+
+\muc{Đọc theo cụm.} Hình~\ref{fig:axi} cho thấy bốn lần bắt tay địa chỉ trước khi nhận xong cụm đầu. Để đọc nhanh địa chỉ, gọi $k$ là số trong ô ARADDR khi địa chỉ hợp lệ. Địa chỉ byte bằng \code{0x10031080} cộng $128k$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{anh/axi.pdf}
+\caption{Vẽ từ tệp sóng HP0. ARLEN bằng 15 ứng với 16 lần truyền mỗi cụm, bộ đếm đạt 4 ở nhịp 126 và giảm sau khi nhận RLAST ở nhịp 154.}\label{fig:axi}
+\end{figure}
+
+\muc{Hai hàng cùng hoàn tất.} Khác với bộ đếm cụm DDR, cờ \code{pending} ở Hình~\ref{fig:hp} chỉ báo một hàng trọng số đang đợi cổng ghi chung. HP1 đọc nửa sau của khối trọng số.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{anh/hp.pdf}
+\caption{Vẽ từ tệp sóng của kho trọng số. Cả hai hàng đều đủ ở nhịp 192, hàng 3 từ HP0 được ghi ở nhịp 193 và hàng 45 từ HP1 ở nhịp 194.}\label{fig:hp}
+\end{figure}
+
+\muc{Nạp hàng kế tiếp.} Trong Hình~\ref{fig:ring}, dữ liệu nhận từ DMA đi qua hàng đợi trước khi vào vòng. Địa chỉ ghi được biểu diễn bằng độ lệch so với ô 784.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{anh/ring.pdf}
+\caption{Vẽ từ tệp sóng, tín hiệu đọc được suy ra từ trạng thái hoạt động, lượt 0 và cổng ghi rỗi. Dàn nhân vẫn cộng dồn khi vòng chuyển từ đọc ở nhịp 1.521 sang ghi ở nhịp 1.522.}\label{fig:ring}
+\end{figure}
 
 \section{Độ trễ lõi với ba mô hình DDR}\label{sec:ddr}
 Mỗi trường hợp dùng ảnh 0. Hai cổng cùng truy cập một vùng nhớ. Mỗi cổng nhận tối đa bốn cụm đọc đang chờ. Tổng số từ 64 bit chuyển trong một nhịp không quá hai, kể cả ghi. Sau khi trả hai từ đọc, nhịp kế tiếp chỉ được trả tối đa một từ. Khi tranh chấp, mô hình đổi bên ưu tiên.
@@ -322,7 +358,28 @@ Hệ thống & 8.221 & 12.535 & 68 & 55\\
 
 BRAM36 là loại gần đầy nhất trong ba loại trên. Hai vùng kho trọng số đã dùng 36 và 9 khối. Điều này giải thích vì sao việc nạp trước phải tận dụng các ô trống trong vòng hàng ảnh.
 
+Hình~\ref{fig:placed} đặt từng ô theo vị trí trên chip. Số ô trong chú giải tính theo tên phân cấp, gồm cả các phần tử có thể dùng chung một vị trí. Chẳng hạn, 10.319 hàm LUT logic dùng 7.927 vị trí. Cộng thêm 294 vị trí LUT làm bộ nhớ thì được 8.221 LUT như trong bảng.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{anh/placed.pdf}
+\caption{Vẽ từ tọa độ ô xuất từ checkpoint đã đi dây. Các dấu lớn cho thấy kho trọng số trải trên nhiều cột BRAM, còn dàn nhân bám theo các cột DSP.}\label{fig:placed}
+\end{figure}
+
+Hình~\ref{fig:routes} chuyển từ vị trí đặt ô sang lưới đi dây. Mỗi dây chỉ được tính một lần trên mỗi ô lưới (tile) mà nó đi qua, kể cả khi có nhiều nhánh trong ô đó.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{anh/routes.pdf}
+\caption{Vẽ từ các nút của toàn bộ 20.425 dây trong checkpoint. Màu biểu thị số dây hiện diện tại mỗi tile, chưa xét sức chứa khác nhau của các tile.}\label{fig:routes}
+\end{figure}
+
 \muc{Đường chậm nhất.} Đã nối 20.425 trên 20.425 đường. Phần dư thiết lập nhỏ nhất WNS là $+0{,}115$ ns, phần dư giữ nhỏ nhất WHS là $+0{,}015$ ns. Đường thiết lập chậm nhất đi từ \code{column\_reg[0]} tới chân \code{ADDRBWRADDR[14]} của \code{buffer\_reg\_1\_1} trong khối tính. Dữ liệu mất 6,883 ns, trong đó dây nối chiếm 48,92\%.
+
+Hình~\ref{fig:wns} đánh số theo thứ tự tín hiệu đi qua chín ô. Hai cặp ô 2–3 và 5–6 dùng liên kết nội bộ trong cùng một vị trí.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{anh/wns.pdf}
+\caption{Phóng to đường có WNS $+0{,}115$ ns từ checkpoint, nối các tile chứa điểm chuyển mạch và lược nhánh ngoài đường xét. Đoạn tím đi từ bộ cộng nhớ số 8 đến chân địa chỉ BRAM số 9.}\label{fig:wns}
+\end{figure}
 
 \muc{Giới hạn.} Kiểm tra sau đi dây còn cảnh báo DPIP-1 và DPOP-2. Khi kiểm sơ đồ hệ thống, các cảnh báo PSU-1 đến PSU-4 liên quan đến trễ âm giữa tín hiệu chốt dữ liệu DDR và xung trong cấu hình bo. Giữ nguyên cấu hình của Digilent. Định thời của PL đạt yêu cầu chưa xác nhận việc khởi tạo DDR thật.
 

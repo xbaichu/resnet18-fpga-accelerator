@@ -20,9 +20,20 @@
 1. **Đo bản hiện tại trên bo.** Chạy cả ba mạng, lưu log cổng nối tiếp. Đây là số "trước tối ưu", và cho biết DDR thật chậm cỡ nào.
 2. **Làm A, B, C, D, từng cái một.** Mỗi cái mô phỏng và ghi số trước, sau. Cái nào không nhanh hơn thì bỏ.
 3. **Làm E sau cùng,** khi mạch đã ổn định.
-4. **Kiểm lại toàn bộ:** ba mạng, hai ảnh, chín ca lỗi, rồi đi dây cả hệ thống và dựng lại thẻ SD.
+4. **Khóa bản cuối và chạy lại toàn bộ số liệu** (mục dưới), rồi dựng lại thẻ SD.
 5. **Đo bản mới trên bo,** cùng ảnh và cùng cách đo với bước 1.
 6. **Sửa báo cáo:** đưa thay đổi báo cáo mới nhất từ `main` sang, viết lại kiến trúc, tối ưu và kết quả theo Zybo. Lõi ZU7EV cũ chỉ còn một mục so sánh ngắn.
+
+## Chạy lại toàn bộ số liệu
+- **Một bản mã duy nhất.** Khóa một commit sau khi A–E xong. Mã mô phỏng, mã đi dây và mã trên thẻ SD phải trùng SHA-256. Sửa RTL sau đó thì chạy lại từ đầu.
+- **Từng bước tối ưu:** bản gốc, thêm A, thêm B, thêm C, thêm D, rồi E. Mỗi bước đủ ba mạng (chưa cắt, MAC20, MAC30), cùng mô hình DDR, để có bảng "mỗi tối ưu bớt bao nhiêu".
+- **Số nhịp bản cuối:** tổng mỗi ảnh, từng lớp, và chia theo nhân, nạp trọng số, nạp ảnh, chờ DDR, phần khác. Chạy ba mức DDR: không trễ, trễ cố định, trễ ngẫu nhiên.
+- **Độ đúng:** mười ảnh thật × ba mạng, so từng giá trị với phần mềm số nguyên, cộng chín ca lỗi.
+- **Phần cứng:** LUT, FF, DSP, BRAM, setup, hold sau đi dây cả hệ thống, và công suất Vivado ước tính theo hoạt động mô phỏng.
+- **So sánh:** tính lại bảng so với bản gốc, CPU, GPU và các bộ tăng tốc khác theo số Zybo.
+- **Không chạy lại:** huấn luyện và Top-1 trên 50.000 ảnh, vì mạng và phép tính không đổi.
+- **Sau khi có số trên bo:** đặt độ trễ DDR của mô phỏng theo số đo rồi chạy lại một lượt, ghi mô phỏng và đo thật ở hai cột riêng.
+- **Bảng do script sinh ra** từ một tệp JSON, báo cáo lấy số từ đó. Số cũ của ZU7EV không để lẫn vào.
 
 ## Mốc đạt
 - Khớp từng byte với bản cũ ở mọi lớp và 1.000 điểm số. Top-1 trên 50.000 ảnh giữ nguyên vì không đổi mạng.

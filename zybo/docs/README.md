@@ -13,6 +13,7 @@ Vivado. Chưa chạy trên bo.
 * [Thiết kế, chứng minh độ rộng và thanh ghi](THIET_KE.md)
 * [Cách dựng, chạy lại và tích hợp PS7](CHAY_LAI.md)
 * [Kết quả, lệnh và SHA-256](KET_QUA.json)
+* [Kế hoạch giảm độ trễ, chưa làm](KE_HOACH_TOI_UU.md)
 
 ## Toàn hệ thống trên xc7z010
 

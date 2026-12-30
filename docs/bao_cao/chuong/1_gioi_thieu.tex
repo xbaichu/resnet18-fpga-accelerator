@@ -1,11 +1,16 @@
-\chapter{Giới thiệu}
+\chapter{Giới thiệu}\label{ch:gioithieu}
 \section{Bài toán}
 Mạng nơ-ron tích chập (CNN)~\cite{lecun} nhận ảnh rất tốt nhưng tốn nhiều phép tính~\cite{sze}. ResNet-18, một mạng cỡ nhỏ, vẫn cần 1,81 tỉ phép nhân cho một ảnh. FPGA cho phép dựng một mạch riêng cho đúng công việc này, với hàng trăm bộ nhân chạy cùng lúc.
 
 Có nhiều bộ nhân chưa đủ. Dữ liệu phải tới kịp từng bộ nhân, kết quả phải được cất kịp, và các phép tính thừa phải được bỏ thật sự chứ không chỉ gán bằng 0. Đồ án này xoay quanh ba việc đó.
 
+\textbf{Vì sao cần cả cắt tỉa lẫn mạch riêng.} Một mạng đã huấn luyện có nhiều trọng số gần 0. Bỏ chúng đi thì số phép nhân giảm mà độ chính xác giảm rất ít. DominoSearch~\cite{domino} đi xa hơn một bước: mỗi lớp được cắt một mức khác nhau, tùy lớp đó chịu được tới đâu. Tuy nhiên, phần mềm trên CPU hay GPU thường vẫn nhân đủ, kể cả với số 0. Số phép nhân bớt được chỉ thành thời gian bớt được khi mạch hiểu mẫu cắt và bỏ qua đúng chỗ. Vì vậy đồ án làm cả hai phần: cắt tỉa mạng và thiết kế mạch chạy mạng đã cắt.
+
+\textbf{Vì sao chọn ResNet-18.} Mạng này đủ nhỏ để chứa hết dữ liệu trung gian trong bộ nhớ của một chip FPGA cỡ vừa. Nó cũng có đủ các thành phần thường gặp: lớp 3×3, lớp 1×1, nhánh tắt, chuẩn hóa và lấy trung bình. Nhiều công trình khác cũng dùng ResNet-18, nên có số liệu để đối chiếu.
+
 \section{Mục tiêu}
 \begin{itemize}[leftmargin=*]
+\item Cắt tỉa ResNet-18 theo mẫu N:4, dựa trên ý tưởng của DominoSearch: mỗi lớp một N, bớt được nhiều phép nhân mà độ chính xác giảm ít.
 \item Thiết kế bằng SystemVerilog một lõi chạy trọn ResNet-18 INT8, từ ảnh tới điểm số cuối.
 \item Khai thác được cắt tỉa N:4: trọng số bị cắt không chiếm lượt tính, và mỗi lớp có thể có N riêng.
 \item Kiểm mọi giá trị trung gian với đáp án tính bằng phần mềm.
@@ -16,13 +21,41 @@ Có nhiều bộ nhân chưa đủ. Dữ liệu phải tới kịp từng bộ n
 \begin{table}[H]\centering\small\caption{Phần đã làm và phần chưa làm.}
 \begin{tabularx}{\textwidth}{@{}YY@{}}\toprule
 Đã làm & Chưa làm\\ \midrule
+Chọn N từng lớp, huấn luyện và chấm trên ImageNet & So với cắt đều trong cùng điều kiện huấn luyện\\
 Lõi RTL chạy đủ mọi lớp & Bộ điều khiển DDR, DMA, phần mềm trên ARM\\
 Mô phỏng và so từng giá trị & Chạy trên bo mạch\\
 Tổng hợp, đặt khối, đi dây lõi đứng riêng & Tạo bitstream\\
 Ước tính công suất bằng Vivado & Đo công suất thật\\ \bottomrule
 \end{tabularx}\end{table}
 
-\section{Điểm xuất phát}\label{sec:xuatphat}
-Dự án bắt đầu từ OpenEye~\cite{openeye}, một bộ tăng tốc CNN mã nguồn mở. Lõi tính sau đó được viết lại. Trong các file RTL hiện nay, chỉ \code{af\_cluster.v} (khối ReLU) là của OpenEye, có sửa ba dòng. Nhiều file vẫn mang tiền tố \code{openeye\_} vì lý do lịch sử. Ý tưởng cho mỗi lớp một N riêng dựa trên DominoSearch~\cite{domino}.
+\section{Cách làm}
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}
+\node[act,minimum width=30mm,minimum height=15mm] (a) at (0,0) {Mạng đã\\huấn luyện};
+\node[newb,minimum width=30mm,minimum height=15mm] (b) at (4.2,0) {Cắt tỉa N:4,\\huấn luyện thêm};
+\node[box,minimum width=30mm,minimum height=15mm] (c) at (8.4,0) {Đổi sang INT8,\\chấm ImageNet};
+\node[mem,minimum width=30mm,minimum height=15mm] (d) at (12.6,0) {Nén trọng số,\\tạo đáp án};
+\node[ctl,minimum width=30mm,minimum height=15mm] (e) at (4.2,-2.6) {Viết RTL};
+\node[cal,minimum width=30mm,minimum height=15mm] (f) at (8.4,-2.6) {Mô phỏng,\\so từng giá trị};
+\node[cal,minimum width=30mm,minimum height=15mm] (g) at (12.6,-2.6) {Đi dây, đo\\tài nguyên, timing};
+\foreach \x/\y in {a/b,b/c,c/d,e/f,f/g} \draw[fl] (\x)--(\y);\draw[fl] (d.south)--++(0,-.55)-|(f.north);
+\draw[flc] (f.south)--++(0,-.6)-|node[pos=.25,below,lab]{sai thì sửa}(e.south);
+\end{tikzpicture}}
+\caption{Các bước của đồ án. Hàng trên là phần mạng, hàng dưới là phần mạch.}
+\end{figure}
+Mỗi tối ưu của mạch được làm theo cùng một trình tự: đo xem thời gian đang mất ở đâu, sửa đúng chỗ đó, kiểm lại mọi giá trị, rồi đo lại số cycle và tài nguyên. Nhờ vậy mỗi tối ưu có số liệu riêng.
 
-\textbf{Bố cục.} Chương 2 trình bày lý thuyết cần dùng. Chương 3 mô tả kiến trúc. Chương 4 đi qua từng tối ưu. Chương 5 nêu cách kiểm và kết quả. Chương 6 kết luận.
+\begin{table}[H]\centering\small\caption{Công cụ dùng trong đồ án.}
+\begin{tabularx}{\textwidth}{@{}l Y@{}}\toprule
+Công cụ & Dùng để\\ \midrule
+PyTorch~\cite{pytorch}, Google Colab với GPU T4 & Cắt tỉa, huấn luyện thêm, chấm trên ImageNet\\
+Python, NumPy & Nén trọng số, tính đáp án bằng số nguyên\\
+SystemVerilog & Viết RTL của lõi\\
+Verilator~\cite{verilator} & Mô phỏng RTL và so với đáp án\\
+Vivado 2025.2 & Tổng hợp, đi dây, đo timing và ước tính công suất\\ \bottomrule
+\end{tabularx}\end{table}
+
+\section{Điểm xuất phát}\label{sec:xuatphat}
+Dự án bắt đầu từ OpenEye~\cite{openeye}, một bộ tăng tốc CNN mã nguồn mở. Lõi tính sau đó được viết lại. Trong các file RTL hiện nay, chỉ \code{af\_cluster.v} (khối ReLU) là của OpenEye, có sửa ba dòng. Nhiều file vẫn mang tiền tố \code{openeye\_} vì lý do lịch sử. Phần cắt tỉa bắt đầu từ mã nguồn của DominoSearch~\cite{domino}. Đồ án giữ ý tưởng mỗi lớp một N, còn cách chọn N được làm lại (mục~\ref{sec:tungbuoc}).
+
+\textbf{Bố cục.} Chương~\ref{ch:lythuyet} trình bày lý thuyết cần dùng. Chương~\ref{ch:cattia} nói về cắt tỉa ResNet-18 dựa trên DominoSearch. Chương~\ref{ch:kientruc} mô tả kiến trúc của lõi. Chương~\ref{ch:toiuu} đi qua từng tối ưu của mạch. Chương~\ref{ch:ketqua} nêu cách kiểm và kết quả. Chương~\ref{ch:ketluan} kết luận.

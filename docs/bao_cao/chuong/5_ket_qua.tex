@@ -1,4 +1,4 @@
-\chapter{Kiểm chứng và kết quả}
+\chapter{Kiểm chứng và kết quả}\label{ch:ketqua}
 \section{Cách kiểm}
 RTL được mô phỏng bằng Verilator~\cite{verilator}. Mỗi giá trị mạch tính ra được so với đáp án của phần mềm.
 \begin{figure}[H]\centering
@@ -25,7 +25,7 @@ Mã & Cycle\\ \midrule
 \end{tabular}\end{table}
 
 \section{Mười ảnh thật qua mạch}
-Để chắc mạch không chỉ đúng với một ảnh, mười ảnh đầu tiên của tập kiểm tra ImageNet (theo thứ tự trong file dữ liệu, không chọn lọc) được chạy qua RTL với cả ba mạng, tổng cộng 30 lượt. Hai mạng MAC20 và MAC30 ở đây là bản đã huấn luyện, dùng để chấm Top-1.
+Để chắc mạch không chỉ đúng với một ảnh, mười ảnh đầu tiên của tập kiểm tra ImageNet (theo thứ tự trong file dữ liệu, không chọn lọc) được chạy qua RTL với cả ba mạng, tổng cộng 30 lượt. Hai mạng MAC20 và MAC30 ở đây là bản đã huấn luyện ở chương~\ref{ch:cattia}.
 \begin{itemize}[leftmargin=*]
 \item Cả 30 lượt khớp với đáp án phần mềm ở mọi giá trị trung gian và ở 1.000 điểm số cuối.
 \item Số cycle không phụ thuộc nội dung ảnh: mọi ảnh đều cần 5.321.531 cycle với mạng chưa cắt, 4.432.884 với MAC20 và 4.086.806 với MAC30.
@@ -75,7 +75,7 @@ Tổng & 5.321.531 & & 4.160.130\\ \bottomrule
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[ybar,width=15.6cm,height=7cm,bar width=6.2pt,ymin=0,ymax=350000,xmin=-.7,xmax=19.7,xtick={0,...,19},xticklabels={{L1.1 a},{L1.1 b},{L1.2 a},{L1.2 b},{L2.1 a},{L2.1 b},{L2.1 1×1},{L2.2 a},{L2.2 b},{L3.1 a},{L3.1 b},{L3.1 1×1},{L3.2 a},{L3.2 b},{L4.1 a},{L4.1 b},{L4.1 1×1},{L4.2 a},{L4.2 b},{FC}},xticklabel style={rotate=60,anchor=east,font=\sffamily\footnotesize},ytick={0,100000,200000,300000},yticklabels={0,100.000,200.000,300.000},ylabel=cycle,ymajorgrids,grid style={gray!25},legend style={at={(0.01,1.02)},anchor=south west,draw=none,legend columns=2,font=\sffamily\small},area legend]
+\begin{axis}[ybar,width=15.2cm,height=7cm,bar width=6.2pt,ymin=0,ymax=350000,xmin=-.7,xmax=19.7,xtick={0,...,19},xticklabels={{L1.1 a},{L1.1 b},{L1.2 a},{L1.2 b},{L2.1 a},{L2.1 b},{L2.1 1×1},{L2.2 a},{L2.2 b},{L3.1 a},{L3.1 b},{L3.1 1×1},{L3.2 a},{L3.2 b},{L4.1 a},{L4.1 b},{L4.1 1×1},{L4.2 a},{L4.2 b},{FC}},xticklabel style={rotate=60,anchor=east,font=\sffamily\chunho},ytick={0,100000,200000,300000},yticklabels={0,100.000,200.000,300.000},ylabel=cycle,ymajorgrids,grid style={gray!25},legend style={at={(0.01,1.02)},anchor=south west,draw=none,legend columns=2,font=\sffamily\chuhinh},area legend]
 \addplot[fill=wt!45,draw=wt] coordinates {(0,231843) (1,231843) (2,231843) (3,231843) (4,122923) (5,235774) (6,51238) (7,235774) (8,235774) (9,132367) (10,240001) (11,54219) (12,240001) (13,240001) (14,160678) (15,306905) (16,65961) (17,306905) (18,306905) (19,65301)};
 \addplot[fill=newe!55,draw=newe] coordinates {(0,174641) (1,119078) (2,119032) (3,175208) (4,122923) (5,176105) (6,51238) (7,176176) (8,176250) (9,132367) (10,120037) (11,54219) (12,120069) (13,171972) (14,160678) (15,192840) (16,65961) (17,199099) (18,193504) (19,65301)};
 \legend{chưa cắt\quad,mã 3223333223333}
@@ -85,8 +85,50 @@ Tổng & 5.321.531 & & 4.160.130\\ \bottomrule
 
 Chia 1.814.073.344 phép nhân cho 5.321.531 cycle được trung bình 340,9 phép nhân mỗi cycle, bằng 66,6\% mức tối đa 512. Phần còn lại mất vào nạp dữ liệu, stem và hậu xử lý.
 
+\muc{Lớp nào dùng tốt dàn nhân?} Bảng~\ref{tab:hieusuat} so số đo của từng lớp với hai mức tính tay. Cột đầu là số cycle nếu cả 512 bộ nhân lúc nào cũng có việc. Cột thứ hai là số cycle để đưa hết trọng số của lớp qua cổng 64 bit.
+
+\begin{table}[H]\centering\footnotesize\caption{Từng lớp của mạng chưa cắt: hai mức tối thiểu tính tay và số đo trên RTL, đơn vị cycle.}\label{tab:hieusuat}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+& Nhân, 512 tích & Nạp, 8 trọng số & Đo được & Mức dùng\\
+& mỗi cycle & mỗi cycle & & dàn nhân\\ \midrule
+\addlinespace[2pt]
+L1.1 a & 225.792 & 4.608 & 231.843 & 97,4\%\\
+L1.1 b & 225.792 & 4.608 & 231.843 & 97,4\%\\
+L1.2 a & 225.792 & 4.608 & 231.843 & 97,4\%\\
+L1.2 b & 225.792 & 4.608 & 231.843 & 97,4\%\\
+\addlinespace[2pt]
+L2.1 a & 112.896 & 9.216 & 122.923 & 91,8\%\\
+L2.1 b & 225.792 & 18.432 & 235.774 & 95,8\%\\
+L2.1 1×1 & 12.544 & 1.024 & 51.238 & 24,5\%\\
+L2.2 a & 225.792 & 18.432 & 235.774 & 95,8\%\\
+L2.2 b & 225.792 & 18.432 & 235.774 & 95,8\%\\
+\addlinespace[2pt]
+L3.1 a & 112.896 & 36.864 & 132.367 & 85,3\%\\
+L3.1 b & 225.792 & 73.728 & 240.001 & 94,1\%\\
+L3.1 1×1 & 12.544 & 4.096 & 54.219 & 23,1\%\\
+L3.2 a & 225.792 & 73.728 & 240.001 & 94,1\%\\
+L3.2 b & 225.792 & 73.728 & 240.001 & 94,1\%\\
+\addlinespace[2pt]
+L4.1 a & 112.896 & 147.456 & 160.678 & 70,3\%\\
+L4.1 b & 225.792 & 294.912 & 306.905 & 73,6\%\\
+L4.1 1×1 & 12.544 & 16.384 & 65.961 & 19,0\%\\
+L4.2 a & 225.792 & 294.912 & 306.905 & 73,6\%\\
+L4.2 b & 225.792 & 294.912 & 306.905 & 73,6\%\\
+\addlinespace[2pt]
+FC & 1.000 & 64.000 & 65.301 & 1,5\%\\
+\midrule Tổng & 3.312.616 & 1.458.688 & 3.928.099 & 84,3\%\\ \bottomrule
+\end{tabular}\end{table}
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{layer1 tới layer3.} Lớp 3×3 stride 1 dùng 94\% tới 97\% dàn nhân. Mỗi trọng số được dùng lại cho nhiều điểm ảnh, nên việc nạp chiếm ít thời gian.
+\item \textbf{layer4.} Bảng chỉ còn 7×7, mỗi trọng số được dùng 49 lần, mà lớp 3×3 có tới 2.359.296 trọng số. Riêng nạp đã cần 294.912 cycle, lâu hơn thời gian nhân. Dàn nhân phải chờ, nên mức dùng còn 73,6\%.
+\item \textbf{Lớp FC.} Mỗi trọng số chỉ dùng một lần. Gần như toàn bộ thời gian là nạp.
+\item \textbf{Lớp 1×1.} Mỗi điểm ảnh ra chỉ cần một vị trí kernel, nên việc cất tổng riêng lâu hơn việc nhân. Ở L2.1, $28\times28\times128=100.352$ tổng được ghi hai số mỗi cycle, đã mất 50.176 cycle. Ba lớp này chiếm ít phép nhân nên ảnh hưởng nhỏ tới cả mạng.
+\end{itemize}
+Bảng này cũng giải thích vì sao cắt tỉa có lợi hai lần. Bớt trọng số làm giảm cả số lượt nhân ở các lớp đầu lẫn số word phải nạp ở các lớp cuối.
+
 \section{Tài nguyên, timing và công suất}
-\begin{table}[H]\centering\small\caption{Sau đi dây bằng Vivado 2025.2, lõi đứng riêng. Lượt ngày 18/12/2026 và lượt đi dây lại từ kho mã ngày 25/12/2026 cho cùng số.}
+\begin{table}[H]\centering\small\caption{Sau đi dây bằng Vivado 2025.2, lõi đứng riêng. Lượt ngày 18/12/2026 và lượt đi dây lại từ kho mã ngày 25/12/2026 cho cùng số.}\label{tab:taynguyen}
 \begin{tabular}{@{}lrrr@{}}\toprule
 & Dùng & Chip có & Tỉ lệ\\ \midrule
 LUT & 26.393 & 230.400 & 11,46\%\\ FF & 19.223 & 460.800 & 4,17\%\\ DSP & 270 & 1.728 & 15,63\%\\ BRAM36 & 79 & 312 & 25,32\%\\ URAM & 38 & 96 & 39,58\%\\ \midrule

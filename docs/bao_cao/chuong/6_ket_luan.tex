@@ -1,15 +1,28 @@
-\chapter{Kết luận}
+\chapter{Kết luận}\label{ch:ketluan}
 \section{Đã đạt được}
 \begin{itemize}[leftmargin=*]
+\item Một cách chọn N cho từng lớp dựa trên ý tưởng của DominoSearch: đo độ nhạy của từng lớp rồi cắt dần. Bản MAC20 bớt 20,00\% phép nhân, Top-1 số thực giảm 0,094 điểm. Bản MAC30 bớt 30,48\% phép nhân, Top-1 giảm 0,334 điểm.
 \item Một lõi SystemVerilog chạy trọn ResNet-18 INT8. Mọi giá trị trung gian khớp với đáp án phần mềm trên mười ảnh ImageNet với cả ba mạng.
 \item Mạch khai thác được cắt tỉa N:4 với N khác nhau giữa các lớp. MAC30 giảm 23,20\% cycle, từ 35,477 ms xuống 27,245 ms một ảnh, Top-1 là 69,254\% so với 69,250\%.
 \item Lõi đạt timing 150 MHz sau đi dây và dùng 270 DSP, 79 BRAM36, 38 URAM. Công suất ước tính là 1,31 W, tương ứng 46,4 mJ một ảnh khi chưa cắt và 35,6 mJ với MAC30.
 \item Chín tối ưu có số đo riêng, kèm phần phải đánh đổi.
 \end{itemize}
 
+\section{Đối chiếu với mục tiêu}
+\begin{table}[H]\centering\small\caption{Mục tiêu đặt ra ở chương~\ref{ch:gioithieu} và kết quả.}
+\begin{tabularx}{\textwidth}{@{}Y Y l@{}}\toprule
+Mục tiêu & Kết quả & Xem\\ \midrule
+Cắt tỉa ResNet-18, mỗi lớp một N & Bớt 20,00\% và 30,48\% phép nhân, Top-1 giảm 0,094 và 0,334 điểm & Bảng~\ref{tab:cattia}\\
+Lõi chạy trọn ResNet-18 INT8 & Chạy từ ảnh tới 1.000 điểm số & Chương~\ref{ch:kientruc}\\
+Khai thác được cắt tỉa N:4 & Bớt 23,20\% cycle với MAC30 & Bảng~\ref{tab:kq}\\
+Kiểm mọi giá trị trung gian & 30 lượt với mười ảnh và ba mạng đều khớp & Bảng~\ref{tab:muoi}\\
+Đạt 150 MHz sau đi dây & WNS $+0{,}091$ ns & Bảng~\ref{tab:taynguyen}\\ \bottomrule
+\end{tabularx}\end{table}
+
 \section{Hạn chế}
 \begin{itemize}[leftmargin=*]
 \item Chưa chạy trên bo mạch. Mô phỏng giả định cổng vào luôn có dữ liệu, nên thời gian thật có thể dài hơn khi nối với bộ nhớ ngoài.
+\item Cách chọn N theo độ nhạy chưa được so với cắt đều trong cùng điều kiện huấn luyện, nên chưa biết riêng cách chọn N đóng góp bao nhiêu.
 \item Công suất là số ước tính của Vivado từ hoạt động ghi khi mô phỏng, chỉ gồm phần lõi.
 \item Chương trình trong mạch viết riêng cho ResNet-18 với ảnh 224×224.
 \item Lớp 1×1 đã cắt chỉ được lợi ở phần nạp, chưa bỏ được lượt tính. Đường 2:4 chỉ có ở layer1 và layer3.
@@ -18,6 +31,7 @@
 \section{Hướng phát triển}
 \begin{itemize}[leftmargin=*]
 \item Nối lõi với DDR và DMA trên bo ZCU104, viết phần mềm trên ARM, rồi đo thời gian và công suất thật.
+\item Huấn luyện bản cắt đều và bản cắt từng bước với cùng số epoch và cùng tốc độ học để so công bằng.
 \item Tạo bảng lệnh tự động để chạy được mạng khác cùng họ.
 \item Bỏ lượt tính cho cả lớp 1×1 đã cắt.
 \end{itemize}

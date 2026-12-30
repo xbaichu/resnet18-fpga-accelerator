@@ -1,4 +1,4 @@
-\chapter{Kiến trúc của lõi}
+\chapter{Kiến trúc của lõi}\label{ch:kientruc}
 \section{Sơ đồ khối}
 Lõi có một cổng vào 64 bit và một cổng ra trả điểm số. Mọi thứ khác nằm trong chip: chương trình, hệ số, ảnh, feature map và tổng riêng. Trọng số được nạp dần theo từng lớp.
 
@@ -44,7 +44,7 @@ Chân & Chiều & Bit & Ý nghĩa\\ \midrule
 \begin{landscape}
 \section{Sơ đồ kiến trúc chi tiết}
 \begin{figure}[H]\centering
-\resizebox{.97\linewidth}{!}{\begin{tikzpicture}[every node/.append style={font=\sffamily\small}]
+\resizebox{.97\linewidth}{!}{\begin{tikzpicture}[every node/.append style={font=\sffamily\chuhinh}]
 \node[ctl,minimum width=36mm,minimum height=16mm] (rx) at (0,9.4) {\textbf{Bộ nhận dữ liệu}\\máy trạng thái nạp\\64 bit mỗi cycle};
 \node[ctl,minimum width=36mm,minimum height=16mm] (prog) at (6.3,9.4) {\textbf{Bộ nhớ chương trình}\\50 lệnh};
 \node[ctl,minimum width=36mm,minimum height=16mm] (coef) at (12.6,9.4) {\textbf{Bộ nhớ hệ số}\\5.744 cặp\\31 bit và 38 bit};
@@ -203,6 +203,21 @@ Mỗi lớp được mô tả bằng một lệnh 1.024 bit: loại phép tính,
 \end{tikzpicture}}
 \caption{Trình tự của bộ điều khiển, rút gọn. Mỗi lần đọc lệnh đi vào một trong bốn việc ở giữa.}
 \end{figure}
+
+\section{Dữ liệu qua cổng vào}
+Mọi dữ liệu vào lõi qua cùng một cổng 64 bit, mỗi cycle nhiều nhất một word. Lõi báo loại dữ liệu đang chờ qua chân \code{in\_kind}, nên bên gửi chỉ cần gửi đúng thứ tự.
+\begin{table}[H]\centering\small\caption{Số word 64 bit đi qua cổng vào cho một ảnh.}\label{tab:congvao}
+\begin{tabular}{@{}lrrr@{}}\toprule
+& Chưa cắt & MAC30 & Phụ thuộc vào\\ \midrule
+Chương trình & 39.264 & 39.264 & mạng\\
+Trọng số stem & 1.344 & 1.344 & mạng\\
+Hệ số $M$, $B$ & 11.616 & 11.616 & mạng\\
+Ảnh & 21.504 & 21.504 & ảnh\\
+Trọng số của 20 lớp & 1.458.688 & 1.012.457 & mạng và mức cắt\\ \midrule
+Tổng & 1.532.416 & 1.086.185 &\\
+Đổi ra byte & 12.259.328 & 8.689.480 &\\ \bottomrule
+\end{tabular}\end{table}
+Trọng số chiếm 95,2\% số word khi chưa cắt. Vì vậy nén trọng số là cách giảm dữ liệu có ích nhất. Với MAC30, tổng số word giảm 29,1\%.
 
 \section{Đi theo một ảnh}
 \begin{figure}[H]\centering

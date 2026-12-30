@@ -1,4 +1,4 @@
-"""Đối chứng: đổi sang hệ số MAC20 trong NPZ thì đáp án phải khác ca mẫu."""
+"""Negative control: with the MAC20 coefficients from the NPZ, the answers must differ from the sample case."""
 
 import argparse
 from pathlib import Path

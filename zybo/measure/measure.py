@@ -1,4 +1,4 @@
-"""Điểm vào cho các bước đo ZYBO."""
+"""Entry point for the ZYBO measurement steps."""
 import argparse
 import json
 import math

@@ -1,4 +1,4 @@
-"""Tạo bản sao testbench để đếm nhịp độc quyền và lấy mẫu SAIF."""
+"""Create a testbench copy that counts exclusive cycles and samples SAIF."""
 from pathlib import Path
 src = Path("zybo/sim/core.cpp").read_text()
 src = src.replace('#include "axi.hpp"', '''#include "axi.hpp"

@@ -1,4 +1,4 @@
-// Bao lõi để nối trực tiếp HP0 và đếm số chu kỳ bận.
+// Wrap the core to connect HP0 directly and count busy cycles.
 module zybo_board_core (
     (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 CLK CLK" *)
     (* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME CLK, ASSOCIATED_BUSIF S_AXI:M_AXI:H_AXI, ASSOCIATED_RESET rst" *)
@@ -203,7 +203,7 @@ module zybo_board_core (
 `endif
 );
     wire [31:0] core_data;
-    // Địa chỉ sai trả SLVERR qua thanh ghi chỉ đọc hoặc địa chỉ trống.
+    // A wrong address returns SLVERR through a read-only register or an empty address.
     wire [5:0] wr_addr = |s_awaddr[11:6] ? 6'h3c : s_awaddr[5:0];
     wire is_cycles = s_araddr == 12'h040;
     wire [5:0] rd_addr = is_cycles ? 6'h00 : |s_araddr[11:6] ? 6'h04 : s_araddr[5:0];
@@ -211,7 +211,7 @@ module zybo_board_core (
     reg [31:0] cycles, snapshot;
     assign s_rdata = select_cycles ? snapshot : core_data;
 
-    // BVALID đầu tiên sau START trùng chu kỳ bận thứ nhất.
+    // The first BVALID after START falls on the first busy cycle.
     always @(posedge clk) begin
         if (rst) begin
             addr_zero <= 0;

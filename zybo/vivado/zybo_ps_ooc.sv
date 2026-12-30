@@ -1,5 +1,5 @@
-// Chỉ đo OOC. Cho AXI cùng FCLK0 với PS7 và chỉ dùng GP0 từng word.
-// Chưa cấu hình chân board, DDR hay phần mềm khởi động PS.
+// For OOC measurement only. AXI and PS7 share FCLK0, and GP0 moves one word at a time.
+// Board pins, DDR and PS boot software are not configured.
 module zybo_ps_ooc #(
     parameter integer P = 32,
     parameter integer DEPTH = 2304

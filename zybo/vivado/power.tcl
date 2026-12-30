@@ -1,4 +1,4 @@
-# Chạy riêng từng mạng để các lần gán hoạt động không ảnh hưởng nhau.
+# Run each network separately so that activity assignments do not affect each other.
 set_param general.maxThreads 4
 set net [lindex $argv 0]
 set base activity/$net

@@ -1,4 +1,4 @@
-"""Dựng và kiểm tra theo từng bước trên PC."""
+"""Build and check step by step on a PC."""
 
 import argparse
 import os

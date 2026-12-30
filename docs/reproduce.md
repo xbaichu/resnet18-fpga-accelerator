@@ -122,8 +122,10 @@ python3 zybo/tools/tables.py --check
 
 The documents and data files were renamed after the measurements. `source_sha256` in the JSON file identifies
 the files of the locked archive, documents included, under their names at that time.
-The observation and table scripts are recorded separately in `measurement_sha256`. No RTL, testbench or
-board source has changed since.
+The observation and table scripts are recorded separately in `measurement_sha256`. The comments in the source
+files were later translated to English, so their SHA-256 values no longer match the recorded ones. Apart from comments, the
+RTL, testbenches and board sources are the same as in the locked revision. Use the `git archive` command above to get
+files that match the recorded values.
 
 | Name in the locked revision or its records | Name now |
 |---|---|

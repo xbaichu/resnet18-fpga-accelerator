@@ -1,4 +1,4 @@
-"""Tích phân các khoảng đo độc lập, cùng điều kiện nguồn và đồng hồ."""
+"""Integrate separate intervals measured with the same supply and meter."""
 import csv
 import math
 from datetime import datetime

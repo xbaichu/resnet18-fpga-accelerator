@@ -1,4 +1,4 @@
-# Neo các cổng OOC cạnh chân tương ứng của HP0 và GP0 trên PS7.
+# Anchor the OOC ports next to the matching HP0 and GP0 pins of PS7.
 proc interface_tile {port} {
     set key [string toupper [string map [list {[} {} {]} {}] $port]]
     switch $key {
@@ -26,7 +26,7 @@ proc interface_tile {port} {
 proc pin_boundary {} {
     set log [open boundary.txt w]
     foreach port [get_ports -filter {NAME != clk}] {
-        # Các trường AXI hằng không có đường từ thanh ghi.
+        # Constant AXI fields have no path from a register.
         if {[regexp {^m_(ar|aw|w)(id|size|burst|prot|lock|cache|qos|strb)\[} $port]} {continue}
         set tile [interface_tile $port]
         puts $log "$port $tile"

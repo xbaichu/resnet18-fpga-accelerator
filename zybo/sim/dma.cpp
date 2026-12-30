@@ -1,4 +1,4 @@
-// Mỗi vị trí trong trang, có cả trường hợp nhận toàn bộ W trước AW.
+// Every position in a page, including the case where all of W is accepted before AW.
 #include "Vzybo_dma.h"
 #include <algorithm>
 #include <cstdint>
@@ -98,7 +98,7 @@ struct Dma {
         throw std::runtime_error("DMA không kết thúc");
     }
 
-    // Mở open burst, chặn AR tiếp theo cho tới sau khi phát hiện lỗi.
+    // Open one burst, then block the next AR until the error has been detected.
     void drain(unsigned open, unsigned target, std::string kind, bool held=true) {
         begin(0x10000000);
         d.rd_addr=d.dst; d.rd_words=held ? 160 : 16*open;

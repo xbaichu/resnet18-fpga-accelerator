@@ -1,4 +1,4 @@
-// Hai lần làm tròn riêng biệt, hòa thì lấy số chẵn.
+// Two separate roundings, ties go to even.
 module zybo_post (
     input  wire clk, rst, valid, relu, add_skip,
     input  wire signed [23:0] acc,
@@ -53,7 +53,7 @@ module zybo_post (
     assign valid_out = v[6];
 endmodule
 
-// Pool sau ReLU. Cạnh vào chẵn, cửa sổ tâm ở hàng và cột chẵn.
+// Pooling after ReLU. The input side is even, windows are centered on even rows and columns.
 module zybo_pool #(
     parameter integer P = 32
 ) (

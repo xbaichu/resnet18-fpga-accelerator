@@ -1,4 +1,4 @@
-"""Tách rõ số đo, mô phỏng và các hiệu tính từ trung vị."""
+"""Keep measured values, simulated values and differences from the median clearly apart."""
 import csv
 import json
 from collections import defaultdict

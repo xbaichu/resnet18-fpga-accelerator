@@ -1,4 +1,4 @@
-// Hai điểm ảnh cùng nhân một trọng số. Miền activation là [-127,127].
+// Two pixels are multiplied by one weight. The activation range is [-127,127].
 module zybo_product (
     input  wire clk,
     input  wire [31:0] xs, ys,
@@ -14,7 +14,7 @@ module zybo_product (
         x <= xs[8*index+:8];
         y <= ys[8*index+:8];
         w0 <= weight;
-        // Trừ 1 ở phần cao khi x âm.
+        // Subtract 1 from the high part when x is negative.
         pair_xy <= {y - {7'd0,x[7]}, {9{x[7]}}, x};
         w1 <= w0;
         mul <= pair_xy * w1;
@@ -35,7 +35,7 @@ module zybo_tile #(
     input  wire [11:0] split_row,
     input  wire valid, first, last,
     input  wire [11:0] row,
-    // Hai cổng đọc line buffer trả dữ liệu sau một cạnh.
+    // The two line buffer read ports return data after one clock edge.
     input  wire [63:0] x_read, y_read,
     output reg ready_pair,
     output wire [24*P-1:0] sum_x, sum_y
@@ -55,7 +55,7 @@ module zybo_tile #(
         ready_pair <= !rst && en[7] && end_pair[7];
     end
     for (genvar f = 0; f < P; f = f+1) begin : filter
-        // Mỗi cặp tổng dùng bản sao riêng của tầng 7, không tăng độ trễ.
+        // Each pair of sums uses its own copy of stage 7, with no added latency.
         (* dont_touch = "yes" *) reg sum_enable, sum_first;
         always @(posedge clk) begin
             sum_enable <= !rst && en[6];

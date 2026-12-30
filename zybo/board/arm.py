@@ -1,4 +1,4 @@
-"""Dựng FSBL và ứng dụng từ XSA và embeddedsw trên PC."""
+"""Build the FSBL and the application on a PC from the XSA and embeddedsw."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
@@ -73,7 +73,7 @@ def build(xsa):
     def compile_one(src):
         extra = ["-std=gnu11"] if src.suffix == ".c" else ["-DSIM_MODE=0"]
         if src.suffix == ".S":
-            # Đổi cách viết của GNU as sang cú pháp ARM thống nhất.
+            # Convert the old GNU as notation to unified ARM syntax.
             asm = re.sub(r"\bmcr\s+15,", "mcr p15,", src.read_text())
             asm = re.sub(r"\bcr([0-9]+)\b", r"c\1", asm.replace("ldrneh", "ldrhne"))
             asm = re.sub(r"(?m)^\.section\s+\.vectors\s*$", '.section .vectors,"ax"', asm)
@@ -85,7 +85,7 @@ def build(xsa):
         if not all(list(pool.map(compile_one, shared+fsbl+app))):
             raise SystemExit("Biên dịch ARM lỗi")
 
-    # FSBL ở OCM. Ứng dụng và stack nằm dưới vùng DMA.
+    # The FSBL is in OCM. The application and stack are below the DMA region.
     template = (FSBL/"lscript.ld").read_text()
     for name, units in [("fsbl", fsbl), ("app", app)]:
         script = template

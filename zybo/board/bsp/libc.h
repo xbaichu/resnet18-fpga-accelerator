@@ -1,4 +1,4 @@
-// Khai báo tối thiểu cho Clang freestanding trên PC không có newlib.
+// Minimal declarations for freestanding Clang on a PC without newlib.
 #ifndef ZYBO_LIBC_H
 #define ZYBO_LIBC_H
 #include <stddef.h>

@@ -1,4 +1,4 @@
-// Duyệt mọi cặp activation và mọi trọng số INT8.
+// Go through every activation pair and every INT8 weight.
 #include "Vzybo_product.h"
 #include <cstdint>
 #include <cstdio>

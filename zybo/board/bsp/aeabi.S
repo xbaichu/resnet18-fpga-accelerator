@@ -1,4 +1,4 @@
-// ABI ARM trả thương trong r0:r1 và dư trong r2:r3.
+// The ARM ABI returns the quotient in r0:r1 and the remainder in r2:r3.
 .syntax unified
 .arm
 .text

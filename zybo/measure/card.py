@@ -1,4 +1,4 @@
-"""So sánh hai cây thư mục, chỉ mở các tệp thường để đọc."""
+"""Compare two directory trees, opening only regular files for reading."""
 import hashlib
 import os
 
@@ -41,7 +41,7 @@ def check(source, card):
     errors = []
     for name in sorted(src.keys() | dst.keys()):
         if name not in src:
-            # Hệ điều hành có thể tự tạo tệp riêng trên thẻ. Bo chỉ đọc đúng tên cần dùng.
+            # An operating system may create its own files on the card. The board reads only the names it needs.
             if name == "INPUT.BIN":
                 errors.append("Thừa " + name)
             else:

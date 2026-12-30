@@ -1,6 +1,6 @@
-// Các burst đọc cùng ID trả về theo thứ tự. Chiều ghi chỉ mở một burst.
+// Read bursts with the same ID return in order. The write side keeps one burst open.
 module zybo_dma #(
-    parameter integer RDEPTH = 4  // 1, 2 hoặc 4
+    parameter integer RDEPTH = 4  // 1, 2 or 4
 ) (
     input wire clk, rst, init, abort_run,
     input wire [31:0] dst,
@@ -77,7 +77,7 @@ module zybo_dma #(
                 rd_left <= rd_left - {11'd0,arcount};
             end
 
-            // Kể cả khi dừng, giữ nguyên AR đã phát tới lúc bắt tay.
+            // Even when stopping, hold an issued AR until its handshake.
             if (ar_fire) begin
                 m_arvalid <= 0;
                 rlen[rtail] <= arcount;
@@ -88,7 +88,7 @@ module zybo_dma #(
             end
 
             rout <= rout + 3'(ar_fire) - 3'(retire);
-            // Khi xả chỉ RLAST đã bắt tay mới kết thúc một burst.
+            // While draining, only an RLAST handshake ends a burst.
             if (retire) begin
                 rhead <= rhead + 1'b1;
                 m_rready <= rout > 1 || ar_fire;
@@ -102,7 +102,7 @@ module zybo_dma #(
         end
     end
 
-    // Chừa 32 word cho các cặp đang qua đường ống.
+    // Leave 32 words for the pairs still in the pipeline.
     (* ram_style = "distributed" *) reg [63:0] fifo [0:63];
     reg [5:0] head, tail;
     reg [6:0] used;

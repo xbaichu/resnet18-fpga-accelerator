@@ -1,4 +1,4 @@
-// AXI4-Lite. Chốt địa chỉ và dữ liệu độc lập.
+// AXI4-Lite. Address and data are latched independently.
 module zybo_regs #(
     parameter integer P = 32,
     parameter integer DEPTH = 1728
@@ -54,7 +54,7 @@ module zybo_regs #(
         cfg[12] > 15 || (flags[3] && (width != 1 || kernel != 1 ||
         filters[0] || flags[2:0] != 0)) || (flags[2] && flags[1:0] != 1);
 
-    // Đọc trạng thái ở 0, cấu hình phần cứng ở 0x3c.
+    // Read the status at 0 and the hardware configuration at 0x3c.
     always @(posedge clk) begin
         start <= 0;
         if (rst) begin

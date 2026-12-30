@@ -3,7 +3,7 @@ foreach name {sum_enable_reg sum_first_reg} {
     puts "ZYBO_REG $name [llength $copies]"
     if {[llength $copies] < 32} {error "Thiếu bản sao $name"}
 }
-# Chỉ xuất bitstream nếu các phép kiểm sau route đều đạt.
+# Write the bitstream only if every check after routing passes.
 report_utilization -file $out/route.util.rpt
 report_utilization -hierarchical -file $out/route.hier.rpt
 report_timing_summary -delay_type min_max -report_unconstrained -max_paths 8 -file $out/route.time.rpt

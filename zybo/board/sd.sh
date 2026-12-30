@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chạy từ gốc thư mục trên PC. Không ghi vào thiết bị khối.
+# Run from the root directory on a PC. Never writes to a block device.
 set -euo pipefail
 REF="$HOME/fpga-runs/thesis-20261225"
 PY="$REF/env/bin/python"

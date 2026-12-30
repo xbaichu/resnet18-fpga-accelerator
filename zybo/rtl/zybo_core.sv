@@ -1,4 +1,4 @@
-// Một lớp mỗi lần ghi START. Địa chỉ byte, little-endian, HP 64 bit.
+// One layer per START write. Byte addresses, little-endian, 64-bit HP.
 module zybo_core #(
     parameter integer P = 32,
     parameter integer DEPTH = 1728,
@@ -130,7 +130,7 @@ module zybo_core #(
         .m_rready(raw_ready), .m_rvalid(m_rvalid && accept_read),
         .init(start), .rd_data(dma_data), .rd_beat(dma_beat),
         .fault(low_fault), .idle(low_idle), .abort_run(abort_run || hp_fault), .*);
-    // HP1 chỉ đọc nửa sau các hàng trọng số của nhóm hiện tại.
+    // HP1 only reads the second half of the weight rows of the current group.
     zybo_dma #(.RDEPTH(RDEPTH)) high (
         .clk(clk), .rst(rst), .init(start), .abort_run(abort_run || low_fault),
         .rd_go(hp_go), .rd_words(hp_words), .rd_addr(hp_addr),
@@ -146,7 +146,7 @@ module zybo_core #(
         .m_wdata(h_wdata), .m_wvalid(h_wvalid), .m_wlast(h_wlast),
         .m_wready(h_wready)
     );
-    // Beat cuối tới cùng rd_done đã đăng ký trong DMA.
+    // The last beat arrives together with rd_done, which is registered in the DMA.
     always @(posedge clk) begin
         rd_beat <= !clear && dma_beat;
         rd_data <= dma_data;

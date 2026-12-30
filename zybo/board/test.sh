@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Biên dịch app.c như mã C, chỉ thay các hàm io_* khi chạy trên PC.
+# Compile app.c as C and replace only the io_* functions when running on a PC.
 set -euo pipefail
 dir="$PWD/build/cosim"
 mkdir -p "$dir"

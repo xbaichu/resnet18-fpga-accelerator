@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Một lần chạy OOC, không dùng chung thư mục tạm.
+# One OOC run that shares no temporary directory.
 set -eu
 top=$1
 part=$2

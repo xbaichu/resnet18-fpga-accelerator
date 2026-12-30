@@ -1,16 +1,16 @@
-"""Đóng gói, tính đáp án và mô phỏng ResNet-18 INT8 trên lõi trong rtl/.
+"""Pack data, compute reference answers and simulate INT8 ResNet-18 on the early core.
 
-    python tools/r18.py vectors REF CODE OUT   # tạo dữ liệu vào và đáp án
-    python tools/r18.py build BUILD            # biên dịch testbench bằng Verilator
-    python tools/r18.py simulate BUILD OUT     # chạy và so từng giá trị
+    python tools/r18.py vectors REF CODE OUT   # create inputs and reference answers
+    python tools/r18.py build BUILD            # compile the testbench with Verilator
+    python tools/r18.py simulate BUILD OUT     # run and compare every value
 
-REF là thư mục chứa mạng INT8 chưa cắt và một ảnh (program, weights, stem-weights,
-stem-coefficients, coefficients, initial-memory, đuôi .hex). Thư mục này không nằm
-trong kho. CODE gồm 13 chữ số 2, 3 hoặc 4: N của 13 lớp 3x3 stride 1 theo thứ tự
-trong mạng. Các lớp khác giữ 4:4.
+REF is a directory with the unpruned INT8 network and one image (program, weights,
+stem-weights, stem-coefficients, coefficients, initial-memory, all .hex). It is not in
+this repository. CODE has 13 digits, each 2, 3 or 4: the N of the 13 3x3 layers with
+stride 1, in network order. The other layers stay at 4:4.
 
-Trọng số được cắt theo độ lớn ngay tại đây và không huấn luyện lại, nên kết quả
-dùng để kiểm mạch và đếm cycle, không dùng để nói về độ chính xác.
+Weights are pruned by magnitude here without retraining, so the results serve to check
+the circuit and count cycles. They say nothing about accuracy.
 """
 
 import argparse
@@ -24,8 +24,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 TOP = "openeye_mac30_filter_parallel_network_tb"
-PROGRAM = 2454  # số lệnh, mỗi lệnh 16 word 64 bit
-HEAD = PROGRAM * 16 + 1344 + 128 + 11488 + 21504  # số word trước trọng số của 20 lớp
+PROGRAM = 2454  # commands, each has 16 words of 64 bits
+HEAD = PROGRAM * 16 + 1344 + 128 + 11488 + 21504  # words before the weights of the 20 layers
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class Layer:
     name: str
     channels: int
     filters: int
-    side: int  # cạnh của đầu ra
+    side: int  # side of the output
     kernel: int = 3
     stride: int = 1
 
@@ -69,7 +69,7 @@ PRUNABLE = [x for x in LAYERS if x.kernel == 3 and x.stride == 1]
 
 
 def parse(code):
-    """N của từng lớp. Mạch chỉ có đường 2:4 ở các lớp có cạnh 56 và 14."""
+    """N of each layer. The circuit has a 2:4 path only for layers with side 56 or 14."""
     if not re.fullmatch("[234]{13}", code):
         raise ValueError("CODE phải gồm 13 chữ số 2, 3 hoặc 4")
     keep = {x: 4 for x in LAYERS} | dict(zip(PRUNABLE, map(int, code), strict=True))
@@ -78,33 +78,33 @@ def parse(code):
     return keep
 
 
-# --- Đọc và ghi hex -----------------------------------------------------------
+# --- Read and write hex -------------------------------------------------------
 
 
 def read(path):
-    """Số nguyên có dấu 64 bit, mỗi dòng một số."""
+    """Signed 64-bit integers, one per line."""
     return np.array([int(x, 16) for x in path.read_text().split()], "u8").view("i8")
 
 
 def rows(values, width):
-    """Mỗi giá trị một dòng, `width` byte, byte cao viết trước."""
+    """One value per line, `width` bytes, high byte first."""
     raw = np.asarray(values).astype(f">i{width}").tobytes().hex().encode()
     text = np.frombuffer(raw, "u1").reshape(-1, 2 * width)
     return np.pad(text, ((0, 0), (0, 1)), constant_values=10).tobytes()
 
 
 def words(data):
-    """Gom byte thành word 64 bit, byte đầu nằm ở bit thấp."""
+    """Pack bytes into 64-bit words, with the first byte in the low bits."""
     return np.frombuffer(np.ascontiguousarray(data).tobytes(), "<u8")
 
 
-# --- Nén trọng số -------------------------------------------------------------
+# --- Weight packing -----------------------------------------------------------
 
 
 def records(kernel):
-    """Xếp trọng số theo thứ tự truyền: mỗi hàng là 16 filter x 4 kênh liền nhau.
+    """Arrange weights in transfer order: each row holds 16 filters x 4 adjacent channels.
 
-    Một trang gồm tối đa 128 filter của một nhóm 64 kênh.
+    One page holds at most 128 filters of one group of 64 channels.
     """
     filters, channels = kernel.shape[:2]
     page = min(filters, 128)
@@ -118,26 +118,26 @@ def restore(split):
 
 
 def prune(kernel, n):
-    """Giữ n trọng số lớn nhất trong mỗi nhóm 4 kênh. Trả về mạng đã cắt và gói nén."""
+    """Keep the n largest weights in each group of 4 channels. Return the pruned network and packed data."""
     split = records(kernel)
     order = np.argsort(-np.abs(split.astype("i2")), axis=-1, kind="stable")
     index = np.sort(order[..., :n], axis=-1)
     value = np.take_along_axis(split, index, -1)
     sparse = np.zeros_like(split)
     np.put_along_axis(sparse, index, value, -1)
-    # (gói, bank 8 filter, lượt, filter)
+    # (packet, bank of 8 filters, pass, filter)
     index, value = (x.reshape(-1, 2, 8, n).swapaxes(2, 3) for x in (index, value))
     return restore(sparse), (pack2 if n == 2 else pack3)(index, value)
 
 
 def pack3(index, value):
-    """3:4. Đầu gói ghi kênh bị bỏ. Bank nào vừa 6 bit thì gửi 2 word thay vì 3."""
+    """3:4. The packet header gives the dropped channel. A bank that fits in 6 bits takes 2 words instead of 3."""
     missing = 6 - index.sum(2).astype("u1")
     short = ((value >= -32) & (value <= 31)).all((2, 3))
     short &= (value[:, :, 2, 0] >= -16) & (value[:, :, 2, 0] <= 15)
     raw = value.view("u1")
     third = raw[:, :, 2]
-    # Bit cao của giá trị thứ ba nằm trong đầu gói, bốn bit thấp nằm cạnh hai giá trị đầu.
+    # The high bit of the third value is in the header, its low four bits sit next to the first two values.
     field = missing | np.where(short[..., None], (third >> 4 & 3) << 2, 0).astype("u1")
     field[:, :, 0] |= short.astype("u1") << 3
     body = raw.copy()
@@ -153,17 +153,17 @@ def pack3(index, value):
     return words(packet[used])
 
 
-PAIRS = (0x3, 0x5, 0x6, 0x9, 0xA, 0xC)  # sáu cách giữ 2 trong 4
+PAIRS = (0x3, 0x5, 0x6, 0x9, 0xA, 0xC)  # the six ways to keep 2 of 4
 
 
 def join(values, step, start=0):
-    """Ghép tám trường nhỏ thành một word, mỗi trường cách nhau `step` bit."""
+    """Join eight small fields into one word, with `step` bits between fields."""
     shift = np.arange(start, start + 8 * step, step, dtype="u8")
     return np.bitwise_or.reduce(values.astype("u8") << shift, -1)
 
 
 def pack2(index, value):
-    """2:4. Cả gói vừa 6 bit thì gửi 4 word, không thì 5 word."""
+    """2:4. A packet takes 4 words if all of it fits in 6 bits, otherwise 5."""
     mask = (1 << index.astype("u1")).sum(2).astype("u1")
     short = ((value >= -32) & (value <= 31)).all((1, 2, 3))
     full = np.empty((len(mask), 5), "u8")
@@ -188,11 +188,11 @@ def pack2(index, value):
     return full[used]
 
 
-# --- Luồng dữ liệu vào --------------------------------------------------------
+# --- Input stream -------------------------------------------------------------
 
 
 def dense_kernels(raw):
-    """Đọc trọng số chưa cắt: nhóm 64 kênh, khối 256 filter, hàng, cột, kênh, filter."""
+    """Read the unpruned weights: group of 64 channels, block of 256 filters, row, column, channel, filter."""
     kernels, pos = {}, 0
     for x in LAYERS:
         out = np.empty((x.filters, x.channels, x.kernel, x.kernel), "i1")
@@ -210,7 +210,7 @@ def dense_kernels(raw):
 
 
 def seven(values):
-    """Bảy byte một word, byte thứ tám bằng 0."""
+    """Seven bytes per word, the eighth byte is 0."""
     return words(np.pad(values.reshape(-1, 7).view("u1"), ((0, 0), (0, 1))))
 
 
@@ -231,13 +231,13 @@ class Network:
             start += x.words
             if n < 4:
                 self.kernels[x], data = prune(self.kernels[x], n)
-            # 32 bit cao của lệnh: có trọng số nén, N, địa chỉ word đầu của lớp.
+            # High 32 bits of a command: packed weights flag, N, first word address of the layer.
             self.program[x.ip] |= 1 << 1023 | n << 1016 | base << 992
             base += len(data)
             self.packed.append(data)
 
     def wire(self):
-        """Toàn bộ luồng 64 bit: lệnh, stem, hệ số, ảnh, trọng số."""
+        """The whole 64-bit stream: commands, stem, coefficients, image, weights."""
         raw = b"".join(x.to_bytes(128, "little") for x in self.program)
         lanes = self.image.reshape(3, 32, 7, 224).transpose(0, 1, 3, 2)
         lanes = np.concatenate((lanes[:, ::2], lanes[:, 1::2]), 1)
@@ -255,13 +255,13 @@ class Network:
         return np.concatenate((head, *self.packed))
 
 
-# --- Ảnh vào ------------------------------------------------------------------
+# --- Input image --------------------------------------------------------------
 
-INPUT_SCALE = 0.020787401574803147  # một đơn vị INT8 của ảnh sau chuẩn hóa
+INPUT_SCALE = 0.020787401574803147  # one INT8 unit of the normalized image
 
 
 def load_image(path):
-    """Cạnh ngắn về 256, cắt giữa 224, chuẩn hóa kiểu ImageNet rồi đổi sang INT8."""
+    """Resize the short side to 256, center crop 224, normalize as for ImageNet, then convert to INT8."""
     from PIL import Image
 
     picture = Image.open(path).convert("RGB")
@@ -272,14 +272,14 @@ def load_image(path):
     pixels = np.asarray(picture, "f4") / np.float32(255)
     pixels = (pixels - np.float32([0.485, 0.456, 0.406])) / np.float32([0.229, 0.224, 0.225])
     image = np.rint(pixels.astype("f8") / INPUT_SCALE).clip(-127, 127)
-    return image.astype("i1").transpose(2, 1, 0)  # mạch đọc ảnh theo cột
+    return image.astype("i1").transpose(2, 1, 0)  # the circuit reads the image by column
 
 
-# --- Đáp án bằng số nguyên ----------------------------------------------------
+# --- Integer reference --------------------------------------------------------
 
 
 def requant(x, relu):
-    """Chia 2^24, làm tròn về số chẵn gần nhất, chặn trong INT8."""
+    """Divide by 2^24, round half to even and clamp to INT8."""
     q, r = x >> 24, x & (1 << 24) - 1
     q = q + ((r > 1 << 23) | (r == 1 << 23) & (q & 1 == 1))
     return np.clip(q, 0 if relu else -127, 127)
@@ -292,7 +292,7 @@ def windows(x, k, stride):
 
 
 def dot(x, w, stride):
-    """Tích chập của một nhóm kênh. Tối đa 576 tích INT8 nên float32 vẫn chính xác."""
+    """Convolution of one channel group. At most 576 INT8 products, so float32 is still exact."""
     view = windows(x, w.shape[-1], stride)
     side = view.shape[1:3]
     flat = view.transpose(0, 3, 4, 1, 2).reshape(-1, side[0] * side[1])
@@ -306,7 +306,7 @@ def scaled(x, pairs):
 
 
 def expected(net, out):
-    """Ghi mọi giá trị trung gian mà testbench so với mạch."""
+    """Write every intermediate value that the testbench compares with the circuit."""
     out.mkdir(parents=True)
     stem = net.stem.reshape(3, 64, 7, 7).transpose(1, 0, 3, 2)
     acc = dot(net.image, stem, 2)
@@ -320,7 +320,7 @@ def expected(net, out):
     main = skip = None
     with (out / "full.hex").open("wb") as full, (out / "psum.hex").open("wb") as psum:
         for ip, (op, _, address, _, base, _, relu) in enumerate(fields):
-            if op in (2, 5):  # lớp chập hoặc FC
+            if op in (2, 5):  # convolution or FC
                 layer = next(layers)
                 source = main if layer.name.endswith("conv2") else x
                 acc = 0
@@ -335,11 +335,11 @@ def expected(net, out):
                     skip = y
                 else:
                     main = y
-            elif op == 3:  # cộng nhánh tắt
+            elif op == 3:  # add the shortcut
                 a, b = scale[base]
                 x = y = requant(main * a + (x if skip is None else skip) * b, True)
                 skip = None
-            elif op == 4:  # trung bình 7x7, 49 lẻ nên không có trường hợp hòa
+            elif op == 4:  # 7x7 average, 49 is odd so there are no ties
                 x = y = (x.sum((1, 2), keepdims=True) + 24) // 49
             else:
                 continue
@@ -352,7 +352,7 @@ def expected(net, out):
     return y
 
 
-# --- Lệnh ---------------------------------------------------------------------
+# --- Commands -----------------------------------------------------------------
 
 
 def vectors(reference, code, out, image=None):

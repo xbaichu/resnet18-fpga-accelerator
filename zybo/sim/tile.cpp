@@ -1,4 +1,4 @@
-// Thử qua biên BRAM, đổi nhóm và ngắt quãng dữ liệu vào.
+// Cross the BRAM boundary, change groups and interrupt the input data.
 #include "Vzybo_tile.h"
 #include <array>
 #include <deque>

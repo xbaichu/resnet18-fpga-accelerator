@@ -1,4 +1,4 @@
-// Từng nhóm P filter. Hàng dày có sẵn chỉ số bằng số lượt.
+// One group of P filters at a time. In dense rows the index equals the pass number.
 module zybo_weights #(
     parameter integer P = 32,
     parameter integer DEPTH = 1728
@@ -21,8 +21,8 @@ module zybo_weights #(
         .clk(clk), .rst(rst), .load(load), .dense(dense), .base(split_row),
         .push(push_high), .data(high_data), .commit(high_valid), .commit_row(high_row), .stage(upper));
 
-    // Mỗi cổng cần ít nhất bốn beat để ghép một hàng. Khi trùng,
-    // lùi hàng trên một nhịp. Chỉ word đầu có thể đã bị thay thế.
+    // Each port needs at least four beats to build a row. If both finish together,
+    // one row is delayed by a cycle. Only its first word may already be replaced.
     reg pending, commit;
     reg [63:0] saved;
     reg [11:0] commit_row;
@@ -38,7 +38,7 @@ module zybo_weights #(
 `endif
     end
 
-    // Phần chính dùng cổng 18 bit, sâu 2.048. Phần dư dùng cổng rộng.
+    // The main part uses an 18-bit port, 2,048 deep. The rest uses a wide port.
     (* ram_style = "block" *) reg [20*P-1:0] mem [0:2047];
     reg [20*P-1:0] lo;
     always @(posedge clk) begin

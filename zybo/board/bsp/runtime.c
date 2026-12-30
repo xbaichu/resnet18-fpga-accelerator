@@ -1,4 +1,4 @@
-// Các hàm mà BSP và FatFs dùng khi không có newlib.
+// Functions that the BSP and FatFs need when newlib is absent.
 #include "libc.h"
 #include "xparameters.h"
 #include "xuartps_hw.h"

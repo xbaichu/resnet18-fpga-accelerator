@@ -1,4 +1,4 @@
-// Xuất một giá trị mỗi nhịp. Chỉ giữ cặp vừa tính xong.
+// Output one value per cycle. Holds only the pair that was just finished.
 module zybo_stream #(
     parameter integer P = 32
 ) (

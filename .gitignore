@@ -1,4 +1,4 @@
-# Dữ liệu, bản dựng và log không đưa vào kho
+# Data, build output and logs stay out of the repository
 *.hex
 *.npz
 *.log

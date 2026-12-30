@@ -1,4 +1,4 @@
-"""Tạo DDR, thanh ghi và đáp án cho lõi INT8 trên ZYBO.
+"""Create the DDR data, registers and reference answers for the INT8 core on ZYBO.
 
     python zybo/tools/zybo.py nets cases out --net mac30 --p 32 --image 0
     python zybo/tools/zybo.py nets cases out --net small --p 16
@@ -47,14 +47,14 @@ def ceildiv(x, n):
 
 
 def exposure(p, depth, n, side, length, segments, delay):
-    """Phần nạp thêm chưa che được, tính từ cạnh RUN của lớp 1×1."""
-    # Các lớp 3×3 bước 1 và stem có thời gian nhân dài hơn nạp.
-    # RUN, FILL, SEGMENT, rd_go, lập AR, nhận AR, rồi mới có R.
+    """Load time that is still exposed, counted from the RUN edge of the 1×1 layer."""
+    # In the 3×3 layers with stride 1 and in the stem, multiplying takes longer than loading.
+    # RUN, FILL, SEGMENT, rd_go, set up AR, accept AR, and only then R.
     pairs = ceildiv(side, 2)
     interval = max(2*p, depth)
     work = (pairs-1)*interval + depth
     done = work + (p if side % 2 else 2*p) + 21
-    # Một beat qua thanh ghi rồi tới FIFO. Lượt 0 và lúc tạm ngừng giữ cổng x.
+    # One beat goes through a register to the FIFO. Pass 0 and stalls keep the x port busy.
     used = pending = 0
     t = 1
     next_beat = 6 + delay
@@ -76,7 +76,7 @@ def exposure(p, depth, n, side, length, segments, delay):
 
 
 def timing(d, p):
-    """Số nhịp trước khi trừ các lần nhận đồng thời từ hai cổng HP."""
+    """Cycle count before subtracting the cycles in which both HP ports receive data."""
     r = d["regs"]
     w, k, s = r["W"], r["K"], r["stride"]
     side = ceildiv(w, s)
@@ -90,7 +90,7 @@ def timing(d, p):
         first = min(length, (4096 - addr % 4096) // 8)
         bursts += ceildiv(first, 16) + ceildiv(length - first, 16)
 
-    # Mỗi đoạn đọc liên tiếp chia theo biên 4 KiB và 16 beat.
+    # Each contiguous read is split at 4 KiB boundaries and at 16 beats.
     line_step = s if k == 1 else 1
     real = range(0, w, line_step)
     planes = ceildiv(r["C"], p)
@@ -113,23 +113,23 @@ def timing(d, p):
             for y in range(side):
                 read(r["skip"] + (group * side + y) * side * p, side * p // 8)
 
-    # Bốn burst gối nhau, chỉ trả chi phí lập AR và trễ đầu cho mỗi lệnh.
+    # Four overlapping bursts pay the AR setup and first latency only once per command.
     loads = k + (side-1) * (1 if k == 1 else s)
     segments = len(real) * planes
     cmds = 1 + int(not raw) + segments + int(add) * side
     dma = beats + 4*cmds*g
-    # Cặp cuối mỗi hàng phải xả đủ một hoặc hai điểm.
+    # The last pair of each row must drain one or two whole points.
     pairs = ceildiv(side, 2)
     compute = (pairs-1)*max(2*p, d["rows"]) + d["rows"]
     serial = p if side % 2 else 2*p
-    # 5 nhịp khởi động, 26 nhịp điều khiển và đường ống mỗi hàng.
+    # 5 start cycles, then 26 control and pipeline cycles per row.
     core = 5 + g * (1 + 2*loads + segments + side*(26 + compute + serial))
-    # FC còn 4 word. Các lớp còn lại kết thúc bằng burst đủ 16 word.
+    # FC has 4 words left. The other layers end with a full 16-word burst.
     tail = d["output_bytes"] // 8 % 16
     check((raw and tail == 4) or (not raw and tail == 0), "Đuôi ngoài mô hình ResNet")
     drain = tail + 4 if raw else 16 + 2*int(pool)
     fast = core + dma + drain
-    # Chỉ xét 21 lớp của ba mạng. Đếm cả bước qua hàng đệm.
+    # Covers only the 21 layers of the three networks. Steps over padding rows are counted too.
     step = 1 if k == 1 else s
     stem = d["name"] == "stem" and r["C"] == 3 and k == 7
     line = ceildiv(w, 2) if stem else w * ceildiv(r["C"], 8)
@@ -148,7 +148,7 @@ def timing(d, p):
 
 
 def groups(x, p):
-    """[C,H,W] -> [nhóm,H,W,P], đệm nhóm cuối bằng 0."""
+    """[C,H,W] -> [group,H,W,P], with the last group padded with 0."""
     x = np.pad(x, ((0, -len(x) % p), (0, 0), (0, 0)))
     return np.ascontiguousarray(x.reshape(-1, p, *x.shape[1:]).transpose(0, 2, 3, 1))
 
@@ -166,11 +166,11 @@ def pack_image(image):
 
 
 def pack(w, p, n):
-    """Mỗi hàng chứa 2P byte rồi đến 2P chỉ số 2 bit nếu N < 4."""
+    """Each row holds 2P bytes, then 2P indices of 2 bits if N < 4."""
     s = split(w, p)
     if n == 4:
         return s.transpose(0, 1, 2, 3, 6, 4, 5).tobytes()
-    # Điền chỗ trống bằng kênh 0 giá trị, giữ nguyên tất cả trọng số khác 0.
+    # Fill empty places with zero-valued channels and keep every nonzero weight.
     check(1 <= n < 4 and np.count_nonzero(s, -1).max() <= n, "N làm mất trọng số")
     ix = np.argsort(s == 0, kind="stable", axis=-1)[..., :n].astype("u1")
     ix.sort(axis=-1)
@@ -182,10 +182,10 @@ def pack(w, p, n):
 
 
 def pack_stem(w, p):
-    """Stem riêng. Mỗi hàng là một hàng kernel, một cặp cột và một kênh."""
+    """Stem only. Each row is one kernel row, one column pair and one channel."""
     f, c, k, _ = w.shape
     check(c == 3 and k == 7 and f % p == 0, "Sai hình stem")
-    # Thêm cột 0 ở trái rồi ghép hai cột vào hai nhóm bốn kênh.
+    # Add a zero column on the left, then pack two columns into two groups of four channels.
     pairs = np.pad(w, ((0, 0), (0, 0), (0, 0), (1, 0)))
     values = pairs.reshape(-1, p, c, k, (k+1)//2, 2).transpose(0, 3, 4, 2, 1, 5)
     values = values.reshape(-1, 2*p).view("u1")
@@ -194,7 +194,7 @@ def pack_stem(w, p):
 
 
 def unpack(data, shape, p, n):
-    """Đọc ngược đúng thứ tự byte ghi xuống DDR, kể cả phần đệm."""
+    """Read back in the exact byte order written to DDR, padding included."""
     f, c, k, _ = shape
     rows = np.frombuffer(data, "u1").reshape(-1, 2 * p + (p // 2 if n < 4 else 0))
     shape1 = (ceildiv(f, p), k, k, ceildiv(c, 8), n, p, 2)
@@ -213,7 +213,7 @@ def unpack(data, shape, p, n):
 
 
 def unpack_stem(data, shape, p):
-    """Giải mã từng hàng DDR theo địa chỉ và chỉ số mà tile dùng."""
+    """Decode each DDR row with the addresses and indices that the tile uses."""
     f, c, k, _ = shape
     rows = np.frombuffer(data, "u1").reshape(-1, 5*p//2)
     out = np.zeros(shape, "i1")
@@ -233,7 +233,7 @@ def unpack_stem(data, shape, p):
 
 
 def load(nets, case, name, mac20_coeff):
-    # Luồng cũ chỉ cấp ảnh, lệnh và hệ số theo ca mẫu.
+    # The old stream supplies only the image, commands and coefficients of the sample case.
     wire = r18.read(case / "wire.hex")
     lines = wire[:P0].reshape(-1, 16)
     program = [int.from_bytes(row.tobytes(), "little") for row in lines]
@@ -278,7 +278,7 @@ class Layer:
 
 
 def convolve(x, w, stride):
-    # Giới hạn mỗi lần gọi dot như trong r18.expected.
+    # Limit each dot call as in r18.expected.
     acc = 0
     for c in range(0, len(x), 64):
         acc = acc + r18.dot(x[c:c+64], w[:, c:c+64], stride)
@@ -286,7 +286,7 @@ def convolve(x, w, stride):
 
 
 def reference(net):
-    """Lấy cả đầu ra trước khi cộng nhánh tắt và trước pool."""
+    """Take the output before the shortcut is added and before pooling."""
     stem = net.stem.reshape(3, 64, 7, 7).transpose(1, 0, 3, 2)
     acc = convolve(net.image, stem, 2)
     pre = r18.requant(r18.scaled(acc, net.stem_scale), True)
@@ -311,7 +311,7 @@ def reference(net):
             part = Layer(x.name, src, w, x.stride, pairs, flags, acc, y, acc if op == 5 else y)
             if "downsample" in x.name:
                 skip = x.name
-                # Nhánh tắt sẵn sàng trước khi conv2 phát luồng.
+                # The shortcut is ready before conv2 starts its stream.
                 layers.insert(-1, part)
             else:
                 layers.append(part)
@@ -337,7 +337,7 @@ def reference(net):
 
 
 def check_expected(net, layers, events, case, out, compare_sample):
-    """So từng trường hex với hàm gốc. Kiểm chéo các tệp mẫu cùng mạng."""
+    """Compare each hex field with the original function. Cross-check the sample files of the same network."""
     paths = ["prepool.hex", "actual-stem.hex", "full.hex", "actual-output.hex", "psum.hex"]
     with TemporaryDirectory(dir=out) as scratch:
         tmp = Path(scratch) / "expected"
@@ -397,7 +397,7 @@ class DDR:
         readback = self.image[waddr-BASE:waddr-BASE + len(w)]
         decoded = unpack_stem(readback, x.kernel.shape, p) if stem_pair else unpack(readback, x.kernel.shape, p, n)
         check(np.array_equal(decoded, x.kernel), x.name)
-        # Chặn cả tổng trung gian, cho mọi x trong [-127,127].
+        # Bound the partial sums as well, for every x in [-127,127].
         bound = 127 * int(np.abs(x.kernel.astype("i8")).reshape(f, -1).sum(1).max())
         check(bound < 2**23 and np.abs(x.acc).max() <= bound, f"Tràn 24 bit {x.name}")
         check(max(abs(x.a), abs(x.b)) < 2**25, "Tràn hệ số nhánh")
@@ -477,7 +477,7 @@ def network(args):
 
 
 def small(args):
-    # Ca đơn lẻ để thử cả lớp có ít hơn P kênh và nhóm cuối thiếu filter.
+    # Single cases for layers with fewer than P channels and a last group that lacks filters.
     for p in args.p:
         dest = args.out / f"small-p{p}"
         dest.mkdir(exist_ok=True)

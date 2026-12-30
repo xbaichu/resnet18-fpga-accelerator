@@ -1,4 +1,4 @@
-# Không nhận run cũ hoặc chỉ xong một phần.
+# Reject an old run or one that is only partly finished.
 proc check_run {name step} {
     set run [get_runs $name]
     set status [get_property STATUS $run]
@@ -7,7 +7,7 @@ proc check_run {name step} {
     set dir [get_property DIRECTORY $run]
     set marker [expr {$step eq "synth_design" ? "vivado" : $step}]
     puts "RUN $name $step status=$status progress=$progress stale=$stale"
-    # Khi đi dây xong nhưng trượt định thời, vẫn lấy báo cáo trước khi chặn bitstream.
+    # If routing finished but missed timing, still write the reports before blocking the bitstream.
     set routed [expr {$step eq "route_design" && $status eq "route_design Complete, Failed Timing!"}]
     if {(!$routed && $status ne "$step Complete!") || $progress ne "100%" || $stale ||
         ![file exists $dir/.$marker.end.rst] || [file exists $dir/.$marker.error.rst]} {

@@ -1,4 +1,4 @@
-// Quét một hàng đầu ra. Hai cổng đọc dùng cho hai điểm cùng hàng.
+// Scan one output row. The two read ports serve two points of the same row.
 module zybo_compute #(
     parameter integer P = 32,
     parameter integer DEPTH = 1728
@@ -27,7 +27,7 @@ module zybo_compute #(
     reg [6:0] pause_count;
     reg [10:0] line, pixel, column;
     reg signed [9:0] iy, ix, x_start;
-    // Riêng stem đếm ngang theo word hai điểm, chiều dọc vẫn đếm theo hàng.
+    // Only the stem counts two-point words horizontally. Vertically it still counts rows.
     wire [2:0] kx_last = stem_pair ? kernel >> 1 : kernel - 1'b1;
     wire signed [9:0] pad = stem_pair ? 10'sd2 : {8'd0,kernel[2:1]};
     wire signed [9:0] step = stem_pair ? 10'sd1 : {8'd0,stride};
@@ -43,8 +43,8 @@ module zybo_compute #(
     wire ok_y = in_line && ix+step >= 0 && ix+step < x_limit;
     (* ram_style = "block" *) reg [63:0] buffer [0:2047];
     reg [63:0] x_read, y_read;
-    // Chỉ đọc ở lượt đầu. Các lượt sau dùng lại đầu ra đã chốt của RAM.
-    // FIFO chừa chỗ cho beat đang qua thanh ghi sau DMA.
+    // Read only in the first pass. Later passes reuse the latched RAM outputs.
+    // The FIFO leaves room for the beat inside the register after the DMA.
     (* ram_style = "distributed" *) reg [74:0] fills [0:7];
     reg [2:0] head, tail;
     reg [3:0] used;

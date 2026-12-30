@@ -1,4 +1,4 @@
-# Chạy tại thư mục chứa zybo/, vendor/ và build/ trên PC.
+# Run on a PC in the directory that holds zybo/, vendor/ and build/.
 set_param general.maxThreads 4
 set here [file dirname [file normalize [info script]]]
 set out [file normalize build/hw]
@@ -25,11 +25,11 @@ proc net {args} {
     connect_bd_net {*}$pins
 }
 
-# Digilent vivado-boards, zybo/B.4, preset ps7_preset của bo đời đầu.
+# Digilent vivado-boards, zybo/B.4, ps7_preset of the original board.
 set ps [ip ps processing_system7:5.5]
 apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config \
     {make_external "FIXED_IO, DDR" apply_board_preset "1" Master "Disable" Slave "Disable"} $ps
-# Không có WP trên microSD. Bỏ EMIO của USB và TTC không dùng.
+# microSD has no WP. Turn off the unused EMIO of USB and TTC.
 set_property -dict [list CONFIG.PCW_SD0_GRP_WP_ENABLE 0 \
     CONFIG.PCW_USB0_PERIPHERAL_ENABLE 0 CONFIG.PCW_TTC0_PERIPHERAL_ENABLE 0 \
     CONFIG.PCW_USE_M_AXI_GP0 1 CONFIG.PCW_USE_S_AXI_HP0 1 CONFIG.PCW_USE_S_AXI_HP1 1 CONFIG.PCW_S_AXI_HP1_DATA_WIDTH 64 \
@@ -89,7 +89,7 @@ generate_target all $bd
 add_files -norecurse [make_wrapper -files $bd -top]
 set_property top system_wrapper [current_fileset]
 update_compile_order -fileset sources_1
-# Dùng run của dự án để XSA chứa đúng bitstream đã kiểm.
+# Use the project run so that the XSA holds exactly the checked bitstream.
 add_files -fileset utils_1 -norecurse $here/threads.tcl
 foreach {run step} {synth_1 SYNTH_DESIGN impl_1 OPT_DESIGN impl_1 WRITE_BITSTREAM} {
     set_property STEPS.$step.TCL.PRE $here/threads.tcl [get_runs $run]

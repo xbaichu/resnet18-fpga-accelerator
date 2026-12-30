@@ -1,2 +1,2 @@
-# Mỗi tiến trình con của Vivado có tham số riêng.
+# Every Vivado child process has its own parameters.
 set_param general.maxThreads 4

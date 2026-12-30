@@ -1,4 +1,4 @@
-// Số nguyên có dấu và cả hai dấu của trường hợp hòa.
+// Signed integers and ties of both signs.
 #include "Vzybo_post.h"
 #include <algorithm>
 #include <cstdint>
@@ -23,7 +23,7 @@ int main(int argc, char **argv) {
     for (int batch=0; batch<4; batch++)
     for (int flags=0; flags<4; flags++) {
         d.relu=flags&1; d.add_skip=flags>>1;
-        // a, b là thanh ghi cố định cho cả lớp.
+        // a and b are registers that stay fixed for the whole layer.
         int a=batch==0 ? (1<<23) : int(rng()%67108864)-(1<<25);
         int z=batch==0 ? (1<<24) : int(rng()%67108864)-(1<<25);
         for (int i=-2;i<50012;i++) {

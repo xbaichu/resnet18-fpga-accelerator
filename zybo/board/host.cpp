@@ -1,4 +1,4 @@
-// Mô phỏng GP0 sau bộ đổi giao thức và HP0 dùng chung ảnh DDR với C.
+// Model GP0 after the protocol converter, and HP0 sharing the DDR image with C.
 #include "app.h"
 #include "../sim/axi.hpp"
 #include <filesystem>
@@ -35,7 +35,7 @@ struct Model {
         d.clk=0;
         bus.drive(d);
         if (fault=="timeout") d.m_rvalid=0;
-        // Giữ AR của cổng kia qua lỗi, sau đó phải nhận rồi xả.
+        // Hold AR of the other port across the error. It must then be accepted and drained.
         if ((fault=="hold0" || fault=="hold1") && (!bus.injected || stall<6)) {
             if (fault=="hold0") d.m_arready=0;
             else d.h_arready=0;
@@ -138,7 +138,7 @@ uint32_t io_read(uint32_t a) {
     return v;
 }
 uint64_t io_time() {
-    // Ép hết hạn sớm khi cố tình giữ RVALID ở 0.
+    // Force an early timeout when RVALID is held at 0 on purpose.
     return fault=="timeout" ? model->ticks*1000000 : model->ticks*TICKS_PER_US/FCLK_MHZ;
 }
 void io_flush(uint32_t a,uint32_t len) {

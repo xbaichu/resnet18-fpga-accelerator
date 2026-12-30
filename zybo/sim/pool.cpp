@@ -1,4 +1,4 @@
-// So với cửa sổ 3x3 có đệm 0.
+// Compare with a zero-padded 3x3 window.
 #include "Vzybo_pool.h"
 #include <algorithm>
 #include <cstdio>

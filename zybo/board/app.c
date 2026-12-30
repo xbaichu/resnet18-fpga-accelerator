@@ -1,4 +1,4 @@
-// Cùng một đường chạy trên Cortex-A9 và mô hình Verilator.
+// The same code path runs on the Cortex-A9 and on the Verilator model.
 #include "app.h"
 
 enum { SRC, WEIGHTS, COEFF, SKIP, DST, C, F, W, K, STRIDE, N, FLAGS, A, B, REGS };
@@ -68,7 +68,7 @@ static int load(const char *dir, const char *file, void *buf, uint32_t cap, uint
     return OK;
 }
 
-// Chỉ cho phép DMA trong ảnh DDR, đúng đơn vị byte của từng vùng.
+// Allow DMA only inside the DDR image, in the byte units of each region.
 static int span(uint32_t addr, uint32_t len, uint32_t size) {
     return !(addr & 127) && addr >= DDR_BASE + 128 && len <= size &&
            addr - DDR_BASE <= size - len;
@@ -150,7 +150,7 @@ static int compare(const char *name, int code, const uint8_t *data,
 }
 
 static void gap(const uint8_t *src, uint8_t *dst) {
-    // Sau ReLU, mỗi kênh có 49 số không âm.
+    // After ReLU, each channel has 49 nonnegative values.
     for (unsigned c = 0; c < GAP_BYTES; ++c) {
         unsigned sum = 0;
         for (unsigned j = 0; j < 49; ++j) sum += src[(c/32*49+j)*32+c%32];
@@ -163,7 +163,7 @@ static void affine(const uint8_t *src) {
         int32_t acc;
         __builtin_memcpy(&acc, src+4*i, 4);
         scores[i] = (int64_t)acc*mb[i][0] + mb[i][1];
-        // Hòa điểm thì lớp có chỉ số nhỏ hơn đứng trước.
+        // On equal scores, the smaller class index comes first.
         unsigned j = i < 5 ? i : 5;
         while (j && scores[i] > scores[top5[j-1]]) {
             if (j < 5) top5[j] = top5[j-1];

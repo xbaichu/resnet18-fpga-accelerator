@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gọi ở gốc dự án. Tối đa bốn luồng biên dịch cho mỗi lần gọi.
+# Call from the project root. At most four compile jobs per call.
 set -eu
 target=$1
 p=${2:-32}

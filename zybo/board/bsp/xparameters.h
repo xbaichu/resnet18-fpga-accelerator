@@ -1,4 +1,4 @@
-// Tham số PS7 kiểm từ XSA. Địa chỉ cố định theo UG585.
+// PS7 parameters checked against the XSA. Fixed addresses follow UG585.
 #ifndef XPARAMETERS_H
 #define XPARAMETERS_H
 #define XPAR_CPU_ID 0
@@ -32,7 +32,7 @@
 #define XPAR_XSDPS_0_HAS_EMIO 0
 #define XPAR_XSDPS_0_SLOT_TYPE 0
 #define XPAR_XSDPS_0_IS_CACHE_COHERENT 0
-// Các tap này chỉ dùng cho SD trên đời chip sau.
+// These taps are used only for SD on later chip families.
 #define XPAR_XSDPS_0_CLK_50_SDR_ITAP_DLY 0
 #define XPAR_XSDPS_0_CLK_50_SDR_OTAP_DLY 0
 #define XPAR_XSDPS_0_CLK_50_DDR_ITAP_DLY 0

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Đọc lại checkpoint synth đã có, không ghi đè kết quả cũ.
+# Reopen an existing synthesis checkpoint without overwriting old results.
 set -eu
 in=$(realpath "$1/synth.dcp")
 script=$(realpath zybo/vivado/route_ports.tcl)

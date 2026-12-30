@@ -1,4 +1,4 @@
-// Nạp lần lượt trọng số, hệ số, các hàng mới và nhánh tắt.
+// Load the weights, coefficients, new rows and shortcut in turn.
 module zybo_control #(
     parameter integer P = 32,
     parameter integer DEPTH = 1728

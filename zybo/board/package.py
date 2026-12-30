@@ -1,4 +1,4 @@
-"""Kiểm dữ liệu, báo cáo Vivado, ảnh khởi động và bản sao FAT32."""
+"""Check the data, Vivado reports, boot image and FAT32 copy."""
 import hashlib
 from array import array
 import json
@@ -121,7 +121,7 @@ def boot():
         parts.append((addr, entry, 4*pos, 4*n, flags & 0x30))
     check(3 <= len(parts) < 14 and parts[0][:2] == (0, 0) and parts[1][4] == 32 and
           parts[2][:2] == (0x1000000, 0x1000000), parts)
-    # Bootgen bỏ đầu .bit, đảo byte từng word và đệm cuối.
+    # Bootgen removes the .bit header, swaps the bytes of each word and pads the end.
     bit = (HW/"zybo.bit").read_bytes()
     start = bit.index(b"\xff"*32)
     check(int.from_bytes(bit[start-4:start], "big") == len(bit)-start, "Đầu .bit")

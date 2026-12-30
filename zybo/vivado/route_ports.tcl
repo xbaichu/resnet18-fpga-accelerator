@@ -1,4 +1,4 @@
-# Đặt lại từ checkpoint tổng hợp, không đổi chu kỳ hay trễ I/O.
+# Place again from the synthesis checkpoint with the same period and I/O delays.
 if {[llength $argv] != 1} {error "Cần đường dẫn đến synth.dcp"}
 set_param general.maxThreads 4
 open_checkpoint [lindex $argv 0]

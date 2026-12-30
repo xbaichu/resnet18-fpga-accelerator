@@ -1,4 +1,4 @@
-"""Đổi tên phân cấp Verilator sang tên sau tổng hợp trong system_wrapper."""
+"""Rename the Verilator hierarchy to the post-synthesis names in system_wrapper."""
 import re
 from pathlib import Path
 
@@ -9,7 +9,7 @@ def adapt(name):
     header = lines[1:lines.index(" (INSTANCE TOP")]
     duration = int(next(l for l in header if l.startswith("(DURATION ")).split()[1][:-1])
     assert "(TIMESCALE 1ns)" in header
-    # Vivado yêu cầu đủ các trường nhận dạng và khoảng cách trước đơn vị.
+    # Vivado requires all identification fields and a space before the unit.
     header[3:] = ['(DESIGN)', '(DATE "2026-12-30")', '(VENDOR "Veripool")',
                   '(PROGRAM_NAME "Verilator")', '(VERSION "5.054")',
                   '(DIVIDER / )', '(TIMESCALE 1 ns)', f'(DURATION {duration})']

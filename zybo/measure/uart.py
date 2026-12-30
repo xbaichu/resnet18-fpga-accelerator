@@ -1,4 +1,4 @@
-"""Thu UART 115200 8N1, không dùng điều khiển luồng."""
+"""Capture UART at 115200 8N1 without flow control."""
 import json
 import os
 import select

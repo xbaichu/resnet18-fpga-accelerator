@@ -1,4 +1,4 @@
-// Cortex-A9 không có lệnh chia số nguyên.
+// The Cortex-A9 has no integer divide instruction.
 #include <stdint.h>
 
 uint64_t divide64(uint64_t n, uint64_t d, uint64_t *rem) {

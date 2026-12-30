@@ -1,4 +1,4 @@
-"""Thử trên Linux bằng PTY và đầu ra thật của app.c với phần cứng giả."""
+"""Test on Linux with a PTY and real app.c output from simulated hardware."""
 import csv
 import json
 import os

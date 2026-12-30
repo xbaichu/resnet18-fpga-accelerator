@@ -1,4 +1,4 @@
-"""Tạo INPUT.BIN cho cả ba mạng, giữ đúng chiều ảnh của r18."""
+"""Create INPUT.BIN for all three networks, keeping the image orientation of r18."""
 import argparse
 import sys
 from pathlib import Path

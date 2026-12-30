@@ -17,7 +17,7 @@ enum Result {
     WRONG_LAYER, WRONG_GAP, WRONG_SCORE
 };
 
-// Mỗi nền tảng cung cấp các hàm này.
+// Each platform supplies these functions.
 uint8_t *io_ddr(void);
 int io_file(const char *path, void *buf, uint32_t cap, uint32_t *size);
 void io_print(const char *s);

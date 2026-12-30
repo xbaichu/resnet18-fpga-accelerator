@@ -1,4 +1,4 @@
-"""Máy trạng thái cho đúng một phiên tự kiểm app.c, dùng cả khi thu và đọc lại."""
+"""State machine for exactly one app.c self-test session, used for capture and for rereading."""
 import json
 import re
 from pathlib import Path
@@ -32,8 +32,8 @@ def timing(line, prefix, keys):
 def check_sum(layers, image):
     if sum(t["core_cycles"] for t in layers) != image["core_cycles"]:
         raise ValueError("Sai tổng core_cycles của 21 lớp")
-    # 24 số nguyên trước khi chia cho 325. Tổng phần dư tạo thêm 0..23 us.
-    # Ba phần dư prep, GAP, affine dùng chung cho cả hai tổng.
+    # 24 integers before the division by 325. Their remainders add 0..23 us in total.
+    # The three remainders of prep, GAP and affine are shared by both sums.
     low, high = 0, 3 * 324
     for key in TIME[1:]:
         delta = image[key] - sum(t[key] for t in layers) - sum(image[k] for k in EXTRA)
@@ -55,7 +55,7 @@ class Reader:
         self.noise = 0
 
     def clean(self, data):
-        """Bỏ nhiễu lúc bật nguồn. Quá 64 byte lạ trước banner thì coi là sai baud."""
+        """Drop power-on noise. More than 64 stray bytes before the banner means a wrong baud rate."""
         kept = bytes(c for c in data if c in (10, 13) or 32 <= c <= 126)
         self.noise += len(data) - len(kept)
         return kept if self.noise <= 64 else data
@@ -73,7 +73,7 @@ class Reader:
         self.state = "error"
 
     def feed(self, raw):
-        """Nhận một dòng có LF. Trả True đúng khi xong một lượt hợp lệ."""
+        """Take one line ending in LF. Return True exactly when a valid round is complete."""
         self.line += 1
         if not raw.endswith(b"\n"):
             self.fail("Cắt giữa dòng, thiếu LF")
@@ -113,7 +113,7 @@ class Reader:
         if self.state == "banner":
             if s.startswith(("BEGIN", "LAYER", "IMAGE", "READY", "ZYBO", "ALL ")):
                 raise ValueError("Thiếu hoặc sai banner FCLK")
-            # FSBL có thể in phiên bản và thông tin khởi động.
+            # The FSBL may print its version and boot information.
             return False
         if self.state == "SD0 OK":
             if s != "SD0 OK":
@@ -126,7 +126,7 @@ class Reader:
                 self.state = "BEGIN" if self.mhz else "banner"
             return False
         if not s:
-            return False  # zynq.c in CRLF ngay trước banner khi bo reset
+            return False  # zynq.c prints CRLF just before the banner when the board resets
         if self.current is None:
             self.start()
         images = self.current["images"]

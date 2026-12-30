@@ -1,4 +1,4 @@
-// Mô hình DDR theo chu kỳ, nhận AW và W độc lập.
+// Cycle-level DDR model that accepts AW and W independently.
 #pragma once
 #include "Vzybo_core.h"
 #include <algorithm>
@@ -166,8 +166,8 @@ public:
         d.h_arready=high_reads.size()<depth && grant();
         bool low=!d.m_rvalid && !pending_reads.empty() && t>=pending_reads.front().ready_at && allow();
         bool high=!d.h_rvalid && !high_reads.empty() && t>=high_reads.front().ready_at && grant();
-        // Một DDR, tối đa hai word/nhịp kể cả ghi. Sau nhịp cấp hai word đọc,
-        // nhịp kế chỉ cấp một. Đổi ưu tiên mỗi lần tranh chấp.
+        // One DDR, at most two words per cycle, writes included. After a cycle with two read words,
+        // the next cycle grants only one. The priority changes after each conflict.
         if (low && high && (double_read || (d.m_wvalid && d.m_wready))) {
             low=!prefer_high;
             high=prefer_high;
@@ -199,7 +199,7 @@ public:
             d.m_bid=(!injected && error=="bid") ? 1 : 0;
         }
     }
-    // Lấy mẫu tại cạnh lên. Chỉ đổi ngõ vào sau khi RTL đã chốt chúng.
+    // Sample at the rising edge. Change the inputs only after the RTL has latched them.
     void sample(Vzybo_core &d, Stats &st) {
         if (d.h_awvalid || d.h_wvalid) throw std::runtime_error("HP1 ghi");
         U64 key=(U64(d.h_araddr)<<4)|d.h_arlen;

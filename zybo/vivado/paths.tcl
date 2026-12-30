@@ -1,4 +1,4 @@
-# Đối chứng trên checkpoint, giữ nguyên ràng buộc gốc.
+# Cross-check on the checkpoint with the original constraints unchanged.
 set_param general.maxThreads 4
 open_checkpoint route.dcp
 set regs [all_registers]

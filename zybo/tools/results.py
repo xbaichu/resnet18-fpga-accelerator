@@ -1,4 +1,4 @@
-"""Đọc log và đối chiếu từng lớp. Không chạy lại mô phỏng hay Vivado."""
+"""Read the logs and check them layer by layer. Runs neither simulation nor Vivado."""
 
 import argparse
 import json
@@ -202,7 +202,7 @@ def pin_control():
 
 
 def check_summary(path):
-    """So dòng tổng với từng lớp hợp lệ khi gặp lớp quá sâu."""
+    """Compare the total line with the valid layers when a layer is too deep."""
     rows = path.read_text().splitlines()
     fields = rows[1].split()[1:]
     data = [dict(zip(fields, map(int, row.split()[1:]), strict=True))
@@ -263,7 +263,7 @@ def main():
     parser.add_argument("--out", type=Path, default=BUILD / "ooc.json")
     args = parser.parse_args()
     checks = summarize()
-    # Các log cổng hở được giữ riêng với kết quả nối PS7.
+    # Logs with open ports are kept apart from the results connected to PS7.
     controls = []
     for p,d in CONFIGS:
         controls.extend(ooc("zybo_core","010",p,d))

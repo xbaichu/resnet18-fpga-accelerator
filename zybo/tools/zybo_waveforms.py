@@ -72,7 +72,7 @@ def wave(name, ticks, rows, highlights):
     dx = 130 / len(ticks)
     tex = [r'\begin{tikzpicture}[x=1mm,y=1mm,font=\fontsize{9}{10}\selectfont,inner sep=0pt]',
            r'\node[anchor=east] at (-2,0) {Nhịp};']
-    # Thước nhịp. Số và vạch dài nằm ở đầu nhịp, dải vàng có số riêng phía trên.
+    # Cycle ruler. Numbers and long ticks mark the start of a cycle, yellow bands have their own number above.
     foot = -7*len(rows)-3
     width = len(ticks)*dx
     marked = sorted(ticks.index(i) for i in highlights)
@@ -88,7 +88,7 @@ def wave(name, ticks, rows, highlights):
     for j,i in enumerate(ticks):
         x = j*dx
         if i%5==0:
-            # Bỏ số quá gần nhãn vàng. Hình dày nhịp chỉ ghi số tròn chục.
+            # Drop numbers too close to a yellow label. Dense figures show only multiples of ten.
             near = any(abs(x-(ticks.index(h)+.5)*dx)<3 for h in highlights)
             if not near and (dx>3 or i%10==0):
                 tex.append(fr'\node at ({x},.3) {{{i}}};')
@@ -122,7 +122,7 @@ def wave(name, ticks, rows, highlights):
                     tex.append(fr'\draw[soft!60] ({x},{y})--({z},{y});')
                 else:
                     if name=='pair':
-                        # Một nhịp quá hẹp để ghi số, nên vẽ ô đặc và ghép nhãn sát cạnh.
+                        # A cycle too narrow for a number gets a solid cell, and adjacent labels are merged.
                         tex.append(fr'\fill[mp] ({x},{y-2.4}) rectangle ({z},{y+2.4});')
                         anchor, xpos = ('east',x) if k>len(values)-4 else ('west',z)
                         text = values[j] if values[j]!='' else f'$x$: {pair[0]}, $y$: {pair[1]}'

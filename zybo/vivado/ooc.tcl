@@ -1,4 +1,4 @@
-# Mỗi lần dùng thư mục kết quả riêng.
+# Use a separate result directory for each run.
 if {[llength $argv] != 7} {
     error "ooc.tcl top part P depth period_ns synth|route out"
 }

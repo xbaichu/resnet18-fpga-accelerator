@@ -1,4 +1,4 @@
-// Chạy đúng các giao dịch Lite của ARM và thay ARM làm GAP, FC.
+// Run the exact AXI4-Lite transactions of ARM and do GAP and FC in its place.
 #include "axi.hpp"
 #include <limits>
 #include <sstream>
@@ -172,7 +172,7 @@ class Bench {
             addr=o.skip;
             mask=127;
         } else if ((fault=="index" || fault=="weight") && o.n<4) {
-            // Vị trí tâm để tránh nhân với phần đệm.
+            // Center position, to avoid multiplying by padding.
             unsigned row=o.paired() ? (o.k/2*ceildiv(o.k,2)+2)*o.n :
                                      (o.k*o.k/2)*ceildiv(o.c,8)*o.n;
             unsigned offset=o.w+row*5*P/2;

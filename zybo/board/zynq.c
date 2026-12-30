@@ -1,5 +1,5 @@
 #include "fclk.h"
-// Trình điều khiển PS7, SD0 chỉ đọc, UART1 do ps7_init thiết lập.
+// PS7 drivers, read-only SD0, UART1 set up by ps7_init.
 #include "app.h"
 #include "ff.h"
 #include "xil_cache.h"
@@ -82,7 +82,7 @@ int main(void) {
             do { key = XUartPs_RecvByte(STDIN_BASEADDRESS); } while (key != 'r' && key != 'R');
         }
     }
-    // Nếu DMA treo, không nạp ảnh tiếp theo.
+    // If the DMA hangs, do not load the next image.
     io_print("STOP power off before removing SD\r\n");
     for (;;) __asm__ volatile ("wfe");
 }

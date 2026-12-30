@@ -260,7 +260,7 @@ def summarize():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=ROOT / "docs/KET_QUA.json")
+    parser.add_argument("--out", type=Path, default=BUILD / "ooc.json")
     args = parser.parse_args()
     checks = summarize()
     # Các log cổng hở được giữ riêng với kết quả nối PS7.

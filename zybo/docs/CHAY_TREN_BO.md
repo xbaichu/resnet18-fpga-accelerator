@@ -1,7 +1,6 @@
 # Chạy ResNet-18 trên ZYBO rev. B
 
-Dùng bo **ZYBO đời đầu, XC7Z010**. Bộ thẻ đã chuẩn bị trên máy dựng mạch, trong
-`~/fpga-runs/zybo-board-20261229/sd/`. Không cần mở Vivado hoặc cài Linux trên bo.
+Dùng bo **ZYBO đời đầu, XC7Z010**. Dùng thư mục `sd/` do [quy trình dựng thẻ](HE_THONG.md) tạo. Không cần mở Vivado hoặc cài Linux trên bo.
 Các dòng dưới đây là dấu hiệu cần tìm khi chạy lần đầu. Chưa thử trên bo thật.
 
 ## 1. Chép thẻ
@@ -54,12 +53,11 @@ READY press R to repeat
 Trên PC, thay đường dẫn JPG trong lệnh sau. Tệp xuất ở thư mục làm việc, tách khỏi bộ tự kiểm.
 
 ```sh
-cd ~/fpga-runs/zybo-board-20261229
-~/fpga-runs/thesis-20261225/env/bin/python -B zybo/board/picture.py anh.jpg INPUT.BIN
+python3 -B zybo/board/picture.py anh.jpg INPUT.BIN
 ```
 
 Tắt SW4, tháo thẻ rồi chép `INPUT.BIN` vào gốc thẻ. Dùng 200.704 byte
-với bản ghép cột. Thẻ gốc dùng 1.605.632 byte và cần `picture.py` bản gốc. Giữ nguyên các tệp khác.
+cho ảnh ghép cột. Giữ nguyên các tệp khác.
 Tháo thẻ an toàn, cắm lại, bật bo. Mỗi mạng in `INFERENCE OK`, cuối cùng là `ALL OK runs=3`.
 Ảnh mới không có đáp án mẫu. Muốn tự kiểm lại, tắt nguồn và lấy `INPUT.BIN` ra khỏi thẻ.
 Không tháo thẻ khi bo còn điện.

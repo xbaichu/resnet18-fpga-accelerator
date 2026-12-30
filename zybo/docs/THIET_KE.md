@@ -13,7 +13,7 @@ DDR và bộ mô tả. P được hỗ trợ là 16 và 32.
   của từng filter. Với nhóm thiếu phần tử, chọn thêm phần tử có giá trị 0 để đủ N.
   Không xếp hạng theo độ lớn. Mỗi mạng được kiểm vòng đủ 11.678.912 phần tử,
   kể cả phần tử 0. Bộ giải nén cũng kiểm phần đệm và thứ tự chỉ số.
-* Ảnh số 0 và các lệnh gốc lấy từ `cases/<mạng>-0/wire.hex`. Chiều ảnh
+* Ảnh và lệnh gốc lấy từ `cases/<mạng>-<ảnh>/wire.hex`. Chiều ảnh
   giữ nguyên như `r18.expected`. Với dense, hệ số trong NPZ trùng
   với luồng. MAC20 và MAC30 dùng hệ số của luồng như cách tạo đáp án mẫu. Có
   125 hệ số stem và 10.488 hệ số còn lại khác NPZ của MAC20. Chọn `--mac20-coeff npz`
@@ -35,7 +35,7 @@ Chỉ `ddr.bin`, hệ số FC và bộ mô tả là dữ liệu chạy. Các t�
 * Feature map INT8 xếp theo `[nhóm P][hàng][cột][P]`, đệm phần còn thiếu
   trong nhóm bằng 0. Riêng đầu vào stem (C=3, K=7, W=224, bước 2, N=3)
   dùng word 64 bit gồm RGB0 của cột chẵn rồi RGB0 của cột lẻ, mỗi hàng
-  112 word. Ảnh dài 200.704 byte thay cho 1.605.632 byte ở P=32.
+  112 word. Ảnh dài 200.704 byte ở P=32.
 * Với tâm x chẵn, bốn word bắt đầu ở x−4, x−2, x, x+2. Cặp trọng số
   tương ứng là (0,w−3), (w−2,w−1), (w0,w1), (w2,w3). Do đó mỗi cột
   của cửa sổ đóng góp đúng một lần. Tâm 0 dùng các word −2, −1, 0, 1,
@@ -163,16 +163,15 @@ Chỉ đếm nhịp có tín hiệu phát việc. Nếu D nhỏ hơn 2P, các c�
 phải cách nhau ít nhất 2P nhịp để khối ra kịp chuyển từng giá trị. Ở P = 32,
 lớp chiếu của khối 2 dùng D = 32. Phần chênh 32 nhịp mỗi cặp cho
 4 × 28 × 14 cặp bằng 50.176 nhịp. Lớp chiếu của khối 3 trong MAC20 và
-MAC30 dùng D = 48, thêm 16 × 8 × 14 × 7 = 12.544 nhịp. Cộng phần chênh
-này vào nhịp nhân sau stem cho đúng hai dự báo 13.763.584 và 9.588.224.
+MAC30 dùng D = 48, thêm 16 × 8 × 14 × 7 = 12.544 nhịp.
 Trên P = 16, mọi lớp trong ba mạng có D đủ lớn. Cặp cuối hàng được xả trước
 khi thay hàng. Thời gian xả và chờ DMA còn phải tính riêng.
 
-Stem có D = 7 × 4 × 3 = 84 thay cho 147. Hai nhóm filter ở P = 32
-cho 2 × 112 × 56 × 84 = 1.053.696 nhịp thay cho 1.843.968. Nhóm cuối
+Stem có D = 7 × 4 × 3 = 84. Hai nhóm filter ở P = 32
+cho 2 × 112 × 56 × 84 = 1.053.696 nhịp. Nhóm cuối
 FC được đệm tới 1.024 filter ở P = 32 hoặc 1.008 ở P = 16, nên nạp thêm
 1.536 hoặc 512 word so với lưu tròn 1.000 filter. Số word tính trong tổng
-bao gồm 1.680 word của stem thay cho 2.940. Mỗi word tải thành công là một nhịp truyền
+bao gồm 1.680 word của stem. Mỗi word tải thành công là một nhịp truyền
 trên HP 64 bit, thời gian chờ word được đếm riêng.
 
 `timing()` trong `zybo.py` đếm cả số lần chia burst, số hàng cần nạp,
@@ -200,12 +199,13 @@ Nếu tranh chấp thì đổi bên ưu tiên. Ở 125 MHz, trần đọc dài h
 * `stress` thêm khoảng chặn W kéo dài 2.700 nhịp trong mỗi 3.200 nhịp.
   Dùng cho ca nhỏ để ép FIFO đầy tới ngưỡng dừng.
 
-Trường `memory_extra` trong JSON là hiệu hai lần đo của cùng lớp mạng với
-chế độ đang xét và `fast`. Nhờ vậy không tính hai lần phần ghi chồng lên
-nhân. Hai beat trọng số cùng nhịp chỉ chiếm một nhịp.
-`other` gồm các nhịp còn lại trong `fast` sau khi trừ MAC, stem và các beat
-trọng số, trong đó có nạp ảnh, hệ số, skip, điều khiển và xả dữ liệu.
-Các độ trễ giả định này không đo hiệu năng DDR3 trên bo.
+Trong [bảng nhịp](KET_QUA.md), mỗi nhịp busy thuộc đúng một nhóm theo
+thứ tự ưu tiên. Tín hiệu phát MAC đứng trước nạp trọng số (một hoặc hai
+beat), rồi nạp ảnh (gồm nhánh tắt), rồi chờ đọc hoặc ghi do DMA báo khi
+không nạp hệ số. Phần còn lại gồm hệ số, điều khiển, đường ống và xả.
+Nạp trước trùng MAC được tính cho MAC. Số chờ là số nhịp thỏa điều kiện
+trên, có thể còn việc nội bộ cùng lúc. Không suy ra số chờ bằng cách trừ
+hai chế độ DDR.
 
 ## Nạp trước hàng
 
@@ -233,4 +233,4 @@ Mỗi filter có hai thanh ghi riêng lấy từ tầng 6 của tín hiệu cho 
 bắt đầu. Chúng thay tầng 7 trên đường cộng. Giữ cả 32 cặp sau tổng hợp.
 Chốt dữ liệu và tín hiệu beat hợp lệ ngay sau DMA để cắt đường từ phản hồi
 HP0 tới kho trọng số. Beat cuối được ghi cùng cạnh xử lý rd_done. Bộ điều
-khiển không thêm trạng thái chờ. Chín lượt toàn mạng giữ nguyên số nhịp.
+khiển không thêm trạng thái chờ. Tín hiệu cho phép không tăng số tầng của đường cộng.

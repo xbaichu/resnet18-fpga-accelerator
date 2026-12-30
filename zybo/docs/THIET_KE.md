@@ -47,7 +47,7 @@ Chỉ `ddr.bin`, hệ số FC và bộ mô tả là dữ liệu chạy. Các t�
   `W × ceil(C/8)` word. Đầu mỗi nhóm filter, đọc lại các hàng cần thiết.
   Ngoài stem, nạp lần lượt `ceil(C/P)` đoạn dài `W × P` byte.
   Địa chỉ trong vòng là `slot + cột × ceil(C/8) + nhóm_8`. Bộ điều khiển
-  thay hàng cũ sau khi cặp cuối đã xả. Lớp 1×1 stride 2 bỏ qua hàng không dùng.
+  giữ riêng vị trí đầu cửa sổ và vị trí ghi. Lớp 1×1 bước 2 bỏ qua hàng không dùng.
   Hàng và cột ngoài ảnh có giá trị 0.
 * Thứ tự tính là nhóm P filter, hàng, cặp điểm cùng hàng, hàng và cột kernel,
   nhóm 8 kênh, lượt r. Cặp cuối hàng lẻ chỉ xuất điểm thứ nhất. Mỗi filter dùng
@@ -125,7 +125,7 @@ Ghi khi đang chạy, địa chỉ lệch hoặc không hợp lệ trả SLVERR.
 | 0x34, 0x38 | a, b | Hệ số nhánh theo lớp |
 | 0x3c | cấu hình | 16 bit cao DEPTH, 16 bit thấp P |
 
-Một cổng AXI3 master 64 bit kết nối HP0, không chuyển đổi giao thức trên đường
+Hai cổng AXI3 master 64 bit nối HP0 và HP1, không chuyển đổi giao thức trên đường
 dữ liệu. ID 6 bit bằng 0, INCR, tối đa 16 beat, không vượt 4 KiB, mọi địa chỉ
 DDR chia hết cho 8. Chiều ghi mở một burst. Chiều đọc dùng RDEPTH
 bằng 1, 2 hoặc 4 (mặc định 4), FIFO giữ độ dài theo thứ tự AR. Khi AR và
@@ -140,6 +140,14 @@ chuyển dữ liệu lỗi hoặc dữ liệu xả cho lõi tính. Chỉ kiểm 
 Nếu mất RLAST hoặc mất phản hồi, phần mềm dừng khi quá hạn. Phải đặt
 lại hệ thống trước khi dùng lại DMA nếu mất ranh giới burst. Đầu ra của lớp bị lỗi
 không được sử dụng. IRQ mức cao giữ tới khi ARM xác nhận hoặc khởi động lớp mới.
+
+HP0 đọc ceil(D/2) hàng trọng số đầu của mỗi nhóm, HP1 đọc phần còn lại.
+Mỗi cổng có DMA, hàng đợi burst và thanh ghi ghép hàng riêng. Hai cổng
+dùng chung một cổng ghi BRAM. Nếu hai hàng hoàn tất cùng nhịp, ghi HP0
+trước. Giữ word đầu của HP1 vì word này có thể bị beat sau thay thế.
+Mỗi hàng gồm ít nhất bốn beat nên nhịp kế chắc chắn ghi được hàng HP1.
+Chờ cả hai xong trước khi đổi loại dữ liệu. Lỗi ở một cổng buộc cả hai
+xả, giữ AR đang bị chặn và chỉ báo lỗi khi cả hai đã rảnh.
 
 ## Chu kỳ
 
@@ -169,20 +177,24 @@ trên HP 64 bit, thời gian chờ word được đếm riêng.
 
 `timing()` trong `zybo.py` đếm cả số lần chia burst, số hàng cần nạp,
 các nhịp chuẩn bị và kết thúc DMA, xả từng hàng, burst cuối, theo đúng máy
-trạng thái. Hàm này áp dụng cho hình dạng của 21 lớp thực tế. Mọi lớp được
-so với bộ đếm RTL ở hai chế độ `fast` và `fixed`. Chế độ ngẫu nhiên dùng
+trạng thái. Hàm này áp dụng cho hình dạng của 21 lớp thực tế. Trừ số nhịp hai cổng cùng nhận word trọng số
+khỏi tổng tuần tự trước khi so với RTL ở hai chế độ `fast` và `fixed`. Chế độ ngẫu nhiên dùng
 số đo Verilator. Khoảng đo từ busy đến khi hạ busy, gồm cả đợi B cuối.
 Không tính thời gian ARM lập trình thanh ghi, xử lý ngắt, GAP và điểm số.
 
 Mô hình nhận tối đa `DDR_DEPTH` burst (1, 2, 4 hoặc 8, mặc định 4).
 AR bắt tay ở t, trễ d nhịp trống thì R sớm nhất ở t+1+d. Từng burst
-tính trễ độc lập, chỉ đầu hàng được trả, tối đa một beat mỗi nhịp.
+tính trễ độc lập, chỉ đầu hàng được trả, tối đa một beat mỗi nhịp trên mỗi cổng.
+Hai cổng dùng chung một ảnh. Giả định tổng tối đa hai word 64 bit mỗi
+nhịp kể cả ghi. Sau khi cấp hai word đọc, nhịp sau chỉ cấp tối đa một.
+Nếu tranh chấp thì đổi bên ưu tiên. Ở 125 MHz, trần đọc dài hạn là
+1,5 GB/s. Đây là giả định để so sánh, chưa hiệu chuẩn theo DDR trên bo.
 
 * `fast` nhận địa chỉ và dữ liệu ngay khi hợp lệ, không chèn nhịp chờ.
   Vẫn có nhịp bắt tay, giới hạn burst, điều khiển và truyền dữ liệu.
 * `fixed` chèn 8 nhịp trống sau AR trước R đầu và 4 nhịp trống sau khi nhận
-  đủ AW, WLAST trước B. Các beat tiếp theo liên tiếp, không chặn địa chỉ, W.
-* `random` dùng mt19937, seed 5061. Mỗi burst chèn 0 đến 15 nhịp trước R và
+  đủ AW, WLAST trước B. Không chặn địa chỉ hoặc W. Đọc vẫn chịu giới hạn chung.
+* `random` dùng mt19937, seed 5061 cho HP0 và 5062 cho HP1. Mỗi burst chèn 0 đến 15 nhịp trước R và
   0 đến 7 nhịp trước B, chọn đều. Mỗi nhịp đủ điều kiện, xác suất cho qua
   AR, AW, W và phát beat R mới là 3/4 cho từng kênh. Giữ R, B tới bắt tay.
 * `stress` thêm khoảng chặn W kéo dài 2.700 nhịp trong mỗi 3.200 nhịp.
@@ -190,7 +202,35 @@ tính trễ độc lập, chỉ đầu hàng được trả, tối đa một bea
 
 Trường `memory_extra` trong JSON là hiệu hai lần đo của cùng lớp mạng với
 chế độ đang xét và `fast`. Nhờ vậy không tính hai lần phần ghi chồng lên
-nhân. Với `fixed`, hiệu này bằng tổng nhịp chờ đọc và chờ ghi không che được.
+nhân. Hai beat trọng số cùng nhịp chỉ chiếm một nhịp.
 `other` gồm các nhịp còn lại trong `fast` sau khi trừ MAC, stem và các beat
 trọng số, trong đó có nạp ảnh, hệ số, skip, điều khiển và xả dữ liệu.
 Các độ trễ giả định này không đo hiệu năng DDR3 trên bo.
+
+## Nạp trước hàng
+
+Gọi L là số word một hàng, S là số hàng thay sau mỗi bước dọc (S = 1
+với K = 1). Khi N ≥ 2 và (K + S) × L ≤ 2.048, cấp K + S ô vòng.
+Tại RUN, K ô bắt đầu từ oldest chứa cửa sổ hiện tại. Con trỏ ghi cursor
+đứng ngay sau K ô này. Chỉ tiến S lần, kể cả hàng đệm, nên không gặp ô
+đang dùng. Sau khi xả xong hàng ra và FIFO nạp rỗng, dịch đầu cửa sổ S ô.
+Khi đó cursor lại cách đầu mới K ô theo modulo K + S. Hàng ngoài ảnh
+không cần ghi. Kiểm tọa độ trước khi dùng dữ liệu.
+
+Lượt 0 đọc x và y. Các lượt 1 đến N−1 giữ đầu ra RAM, cổng x ghi được
+một word mỗi nhịp. Khi mảng ngừng hẳn, ghi nốt dữ liệu còn lại. FIFO
+8 phần tử trong LUT giữ địa chỉ và word. Hạ RREADY khi có 6 phần tử
+để chừa chỗ cho beat đã chốt. Không tăng số BRAM. Khi lỗi, xóa FIFO
+và mở lại cổng nhận để xả. Không nạp trước nhánh tắt.
+
+Stem dùng 9 × 112 = 1.008 word. Lớp 3×3 bước 1 dùng 4 × 448 = 1.792.
+Lớp 3×3 bước 2 cần 5 × 448 = 2.240 nên vẫn dùng 3 ô và nạp tuần tự.
+Với lớp chiếu, `exposure()` tính riêng phần chờ nạp sau khi mảng xong.
+
+## Định thời tại 125 MHz
+
+Mỗi filter có hai thanh ghi riêng lấy từ tầng 6 của tín hiệu cho phép và
+bắt đầu. Chúng thay tầng 7 trên đường cộng. Giữ cả 32 cặp sau tổng hợp.
+Chốt dữ liệu và tín hiệu beat hợp lệ ngay sau DMA để cắt đường từ phản hồi
+HP0 tới kho trọng số. Beat cuối được ghi cùng cạnh xử lý rd_done. Bộ điều
+khiển không thêm trạng thái chờ. Chín lượt toàn mạng giữ nguyên số nhịp.

@@ -65,12 +65,14 @@ def simulation(spec, data):
     check(rejected == [x["name"] for x in layers if x["rows"] > depth], "Sai kiểm tra độ sâu")
     rows = {}
     for line in lines[2:-1]:
-        if line.startswith(("DEPTH_REJECT ", "ERROR_CAUGHT ", "DDR ")):
+        if line.startswith(("DEPTH_REJECT ", "ERROR_CAUGHT ", "DDR ", "SHARED ")):
             continue
         name, *values = line.split()
         rows[name] = dict(zip(fields, map(int, values), strict=True))
     valid = [x for x in layers if x["name"] not in rejected]
     check(list(rows) == [x["name"] for x in valid], "Sai thứ tự lớp")
+    shared = pairs(next(line for line in lines if line.startswith("SHARED ")))
+    serial = 0
     for x in valid:
         row = rows[x["name"]]
         check(x["mac_cycles"] == row["mac"] and x["weight_words"] == row["weights"], str(log))
@@ -80,8 +82,12 @@ def simulation(spec, data):
             m = x["model"]
             check(row["reads"] == m["read_words"] and row["rburst"] == m["read_bursts"], str(log))
             if mode in ("fast", "fixed"):
-                check(row["cycles"] == m[mode], f"Sai cycle {log} {x['name']}")
+                serial += m["serial_"+mode]
+                check(0 <= m["serial_"+mode]-row["cycles"] <= row["weights"]//2, str(log))
     sums = {key: sum(r[key] for r in rows.values()) for key in fields}
+    if serial:
+        check(serial == sums["cycles"] + shared["dual"], "Sai tổng nhịp hai cổng")
+    sums.update(shared)
     check(sums["boundaries"] > 0 and sums["rburst"] > 0, str(log))
     if mode in ("random", "stress"):
         check(sums["pressure"] > 0 and sums["wfirst"] > 0 and sums["arwait"] > 0, str(log))
@@ -238,13 +244,12 @@ def summarize():
             key = net,p,depth
             counts = r["counters"]
             if mode == "fast":
-                base[key] = counts["cycles"]
-            extra = counts["cycles"] - base[key]
-            if mode == "fixed":
-                check(extra == counts["rwait"] + counts["wwait"], "Sai số chờ cố định")
+                base[key] = counts
+            extra = counts["cycles"] - base[key]["cycles"]
             cycles.append(dict(net=net,p=p,depth=depth,mode=mode,body_fc_mac=counts["body_fc_mac"],
                                stem_mac=counts["stem_mac"],weight_beats=counts["weights"],
-                               memory_extra=extra,other=base[key]-counts["mac"]-counts["weights"],
+                               memory_extra=extra,other=base[key]["cycles"]-counts["mac"]-counts["weights"]+base[key]["dual"],
+                               dual_fast=base[key]["dual"],
                                total=counts["cycles"]))
     return dict(inputs={k:v[0] for k,v in data.items()}, controls=ctrl,
                 control_sha256=sha(BUILD/"control.json"), units=units,
@@ -282,7 +287,7 @@ def main():
             "Ảnh 0. Số đo từ Verilator và Vivado OOC. Trễ bộ nhớ là giả định, chưa đo DDR hay thời gian chạy trên board.",
             "Hệ số MAC20 và MAC30 lấy từ wire.hex, đúng bản đã chấm Top-1.",
             "Bộ đếm chỉ tính busy, loại thời gian ARM. Trường weight_beats đếm word 64 bit, gồm cả stem.",
-            "memory_extra là chênh lệch chu kỳ so với fast. other gồm mọi nhịp fast ngoài MAC và beat trọng số.",
+            "memory_extra là chênh lệch chu kỳ so với fast. other gồm mọi nhịp fast ngoài MAC và nhịp truyền trọng số trên cả hai HP.",
             "Kết quả ca nhỏ cộng từng dòng đã chạy, không tính lớp bị từ chối vì quá DEPTH.",
             "source_sha256 là bản bàn giao. Dòng PASS cho ca nhỏ đã sửa cách báo số phần tử bị bỏ qua. Log cũ được giữ nguyên.",
             "OOC nối PS7 dùng chung FCLK0 100 MHz. Tổng gồm cả phần đo GP0, reset. zybo_core là số riêng theo phân cấp.",

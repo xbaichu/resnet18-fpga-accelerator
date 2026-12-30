@@ -17,12 +17,13 @@ struct Model {
     uint32_t rd=0, resp=0, size=0, written=0;
     bool aw=false, w=false, b=false, ar=false, r=false;
     unsigned order=0, layer=0;
+    unsigned stall=0;
     bool flushed=false, gap_flushed=false, started=false;
     std::vector<Op> ops;
     explicit Model(const fs::path &path) : bus(path.string(),"random",5061) {
         bus.mem.assign(DDR_CAP,0);
         d.s_awvalid=d.s_wvalid=d.s_arvalid=d.s_bready=d.s_rready=0;
-        d.m_rvalid=d.m_bvalid=0;
+        d.h_rvalid=d.h_bvalid=d.h_awready=d.h_wready=d.m_rvalid=d.m_bvalid=0;
         d.rst=1;
         for (int j=0;j<6;++j) tick();
         d.rst=0;
@@ -34,6 +35,15 @@ struct Model {
         d.clk=0;
         bus.drive(d);
         if (fault=="timeout") d.m_rvalid=0;
+        // Giữ AR của cổng kia qua lỗi, sau đó phải nhận rồi xả.
+        if ((fault=="hold0" || fault=="hold1") && (!bus.injected || stall<6)) {
+            if (fault=="hold0") d.m_arready=0;
+            else d.h_arready=0;
+            if (bus.injected) {
+                check(fault=="hold0" ? d.m_arvalid : d.h_arvalid,"Mất AR khi dừng");
+                ++stall;
+            }
+        }
         d.eval();
         aw=d.s_awvalid && d.s_awready;
         w=d.s_wvalid && d.s_wready;
@@ -42,12 +52,14 @@ struct Model {
         r=d.s_rvalid && d.s_rready;
         if (r) {rd=d.s_rdata; resp=d.s_rresp;}
         if (b) resp=d.s_bresp;
+        bool high=d.h_rvalid && d.h_rready;
         bool rt=d.m_rvalid && d.m_rready, bt=d.m_bvalid && d.m_bready;
         if (!d.rst) {
             bus.sample(d,st);
             busy+=d.sim_busy;
         }
         d.clk=1; d.eval();
+        if (high) d.h_rvalid=0;
         if (rt) d.m_rvalid=0;
         if (bt) d.m_bvalid=0;
     }
@@ -78,7 +90,7 @@ struct Model {
         } else if (v==1) {
             check(written==14 && flushed,"Thiếu thanh ghi hoặc flush");
             if (layer==LAYERS-1) check(gap_flushed,"Chưa flush GAP");
-            bus.plan(ops.at(layer),fault);
+            bus.plan(ops.at(layer),fault=="hold0" ? "rid1" : fault=="hold1" ? "rid" : fault);
             started=true;
             busy=written=0;
         }
@@ -127,7 +139,7 @@ uint32_t io_read(uint32_t a) {
 }
 uint64_t io_time() {
     // Ép hết hạn sớm khi cố tình giữ RVALID ở 0.
-    return fault=="timeout" ? model->ticks*1000000 : model->ticks*13/4;
+    return fault=="timeout" ? model->ticks*1000000 : model->ticks*TICKS_PER_US/FCLK_MHZ;
 }
 void io_flush(uint32_t a,uint32_t len) {
     if (a==BASE) {
@@ -177,7 +189,7 @@ int io_file(const char *name, void *p, uint32_t cap, uint32_t *size) {
 }
 
 int main(int argc,char **argv) try {
-    check(argc==5,"test SD NET IMAGE none|timeout|rresp|bresp|rid|bid|gold|descriptor|short|id");
+    check(argc==5,"test SD NET IMAGE none|custom|fault");
     Verilated::threadContextp()->threads(1);
     root=argv[1]; fault=argv[4];
     std::string net=argv[2];
@@ -203,6 +215,7 @@ int main(int argc,char **argv) try {
         else if (fault=="gold") check(rc==WRONG_LAYER && output.find("layer=layer1.0.conv1 byte=7")
                                      !=std::string::npos,"Sai tên lớp đầu tiên");
         else check(rc==HW_ERROR && model->bus.injected,"Không bắt lỗi AXI");
+        if (fault=="hold0" || fault=="hold1") check(model->stall==6,"Chưa giữ AR");
         std::cout<<"CAUGHT "<<fault<<" code="<<rc<<std::endl;
     }
     model->d.final();

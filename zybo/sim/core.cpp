@@ -37,16 +37,17 @@ class Bench {
         r=d.s_rready && d.s_rvalid;
         if (r) {rdata=d.s_rdata; resp=d.s_rresp;}
         if (b) resp=d.s_bresp;
+        bool high=d.h_rvalid && d.h_rready;
         bool rt=d.m_rvalid && d.m_rready, bt=d.m_bvalid && d.m_bready;
         if (!d.rst) {
             bus.sample(d,st);
             if (d.sim_busy) {
                 st.cycles++;
-                st.mac+=d.sim_mac; st.weights+=d.sim_weight;
+                st.mac+=d.sim_mac; st.weights+=d.sim_weight+d.sim_high;
                 st.skips+=d.sim_skip; st.coeff+=d.sim_coeff;
                 st.rwait+=d.sim_wait_read;
-                st.arwait+=d.m_arvalid && !d.m_arready;
-                st.rdatawait+=d.m_rready && !d.m_rvalid;
+                st.arwait+=(d.m_arvalid && !d.m_arready) || (d.h_arvalid && !d.h_arready);
+                st.rdatawait+=(d.m_rready && !d.m_rvalid) || (d.h_rready && !d.h_rvalid);
                 st.wwait+=d.sim_wait_write && !d.sim_wait_read && !d.sim_mac && !rt;
             }
             if (inspect && d.sim_acc_valid) {
@@ -62,6 +63,7 @@ class Bench {
             }
         }
         d.clk=1; d.eval();
+        if (high) d.h_rvalid=0;
         if (rt) d.m_rvalid=0;
         if (bt) d.m_bvalid=0;
     }
@@ -190,7 +192,7 @@ public:
           gold(load(folder+"/gold.bin")),mb(load(folder+"/fc_coeff.bin")),
           logits(load(folder+"/logits.bin")),dir(folder) {
         d.rst=1;
-        d.m_rvalid=d.m_bvalid=d.s_awvalid=d.s_wvalid=d.s_arvalid=d.s_rready=d.s_bready=0;
+        d.h_rvalid=d.h_bvalid=d.h_awready=d.h_wready=d.m_rvalid=d.m_bvalid=d.s_awvalid=d.s_wvalid=d.s_arvalid=d.s_rready=d.s_bready=0;
         for (int i=0;i<5;i++) tick();
         d.rst=0; tick();
         check(read(0)==0 && read(60)==((ROWS<<16)|P),"Sai cấu hình");
@@ -258,6 +260,7 @@ public:
         check(fault=="none" || fault=="errors","Kiểm âm không bị bắt");
         check(ia*4==acc.size() && ip==pre.size() && ig==gold.size(),"Chưa so hết tensor");
         check(fc*8==logits.size() && fc*16==mb.size(),"Chưa so hết FC");
+        std::cout<<"SHARED high="<<bus.high_words<<" dual="<<bus.dual<<" limited="<<bus.limited<<std::endl;
         std::cout<<"DDR depth="<<bus.depth<<" peak="<<bus.peak<<" simultaneous="<<bus.simultaneous<<std::endl;
         std::cout<<"PASS layers="<<layers<<" output_bytes="<<ig-omitted_bytes
                  <<" acc="<<ia-omitted_acc<<" pre="<<ip-omitted_pre

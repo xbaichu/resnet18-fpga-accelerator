@@ -46,8 +46,37 @@ def ceildiv(x, n):
     return (x + n - 1) // n
 
 
+def exposure(p, depth, n, side, length, segments, delay):
+    """Phần nạp thêm chưa che được, tính từ cạnh RUN của lớp 1×1."""
+    # Các lớp 3×3 bước 1 và stem có thời gian nhân dài hơn nạp.
+    # RUN, FILL, SEGMENT, rd_go, lập AR, nhận AR, rồi mới có R.
+    pairs = ceildiv(side, 2)
+    interval = max(2*p, depth)
+    work = (pairs-1)*interval + depth
+    done = work + (p if side % 2 else 2*p) + 21
+    # Một beat qua thanh ghi rồi tới FIFO. Lượt 0 và lúc tạm ngừng giữ cổng x.
+    used = pending = 0
+    t = 1
+    next_beat = 6 + delay
+    left = length
+    while segments or pending or used:
+        pop = used and (t > work or (t-1) % interval < depth and (t-1) % interval % n != 0)
+        beat = segments and t >= next_beat and used < 6
+        used += pending - pop
+        pending = beat
+        if beat:
+            left -= 1
+            if left == 0:
+                segments -= 1
+                left = length
+                next_beat = t + 6 + delay
+                ready = t + 4
+        t += 1
+    return max(0, max(ready, t) - done)
+
+
 def timing(d, p):
-    """Số nhịp START tới DONE cho các lớp ResNet-18, kể cả DMA và xả hàng."""
+    """Số nhịp trước khi trừ các lần nhận đồng thời từ hai cổng HP."""
     r = d["regs"]
     w, k, s = r["W"], r["K"], r["stride"]
     side = ceildiv(w, s)
@@ -67,7 +96,11 @@ def timing(d, p):
     planes = ceildiv(r["C"], p)
     weight = d["weight_words"] // g
     for group in range(g):
-        read(r["weights"] + group * weight * 8, weight)
+        upper = (d["rows"] // 2) * (weight // d["rows"])
+        addr = r["weights"] + group * weight * 8
+        read(addr, weight - upper)
+        if upper:
+            read(addr + (weight - upper)*8, upper)
         if not raw:
             read(r["coeff"] + group * p * 8, p)
         for y in real:
@@ -96,7 +129,22 @@ def timing(d, p):
     check((raw and tail == 4) or (not raw and tail == 0), "Đuôi ngoài mô hình ResNet")
     drain = tail + 4 if raw else 16 + 2*int(pool)
     fast = core + dma + drain
-    return dict(read_words=beats, read_bursts=bursts, fast=fast, fixed=fast + 8*cmds*g + 4)
+    # Chỉ xét 21 lớp của ba mạng. Đếm cả bước qua hàng đệm.
+    step = 1 if k == 1 else s
+    stem = d["name"] == "stem" and r["C"] == 3 and k == 7
+    line = ceildiv(w, 2) if stem else w * ceildiv(r["C"], 8)
+    length = line if stem else w * p // 8
+
+    def hidden(delay):
+        if side == 1 or r["N"] < 2 or line*(k+step) > 2048:
+            return 0
+        saved = 2*(side-1)*step + (len(real)-ceildiv(k,2))*planes*(length+5+delay)
+        if k == 1:
+            saved -= (side-1)*exposure(p, d["rows"], r["N"], side, length, planes, delay)
+        return g*saved
+
+    return dict(read_words=beats, read_bursts=bursts, serial_fast=fast-hidden(0),
+                serial_fixed=fast + 8*cmds*g + 4-hidden(8))
 
 
 def groups(x, p):

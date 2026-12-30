@@ -30,7 +30,9 @@ module zybo_tile #(
 ) (
     input  wire clk, rst,
     input  wire load, dense, push,
-    input  wire [63:0] data,
+    input  wire [63:0] data, high_data,
+    input  wire push_high,
+    input  wire [11:0] split_row,
     input  wire valid, first, last,
     input  wire [11:0] row,
     // Hai cổng đọc line buffer trả dữ liệu sau một cạnh.
@@ -41,17 +43,24 @@ module zybo_tile #(
     wire [20*P-1:0] w;
     zybo_weights #(.P(P), .DEPTH(DEPTH)) weights (.*,.q(w));
 
-    reg [7:0] en, start_pair, end_pair;
+    reg [7:0] en, end_pair;
+    reg [6:0] start_pair;
     reg [63:0] x, y;
     always @(posedge clk) begin
         x <= x_read;
         y <= y_read;
         en <= rst ? 0 : {en[6:0],valid};
-        start_pair <= {start_pair[6:0],first};
+        start_pair <= {start_pair[5:0],first};
         end_pair <= {end_pair[6:0],last};
         ready_pair <= !rst && en[7] && end_pair[7];
     end
     for (genvar f = 0; f < P; f = f+1) begin : filter
+        // Mỗi cặp tổng dùng bản sao riêng của tầng 7, không tăng độ trễ.
+        (* dont_touch = "yes" *) reg sum_enable, sum_first;
+        always @(posedge clk) begin
+            sum_enable <= !rst && en[6];
+            sum_first <= start_pair[6];
+        end
         wire signed [15:0] ax [0:1], ay [0:1];
         for (genvar g = 0; g < 2; g = g+1) begin : quartet
             localparam integer I = 2*f+g;
@@ -66,9 +75,9 @@ module zybo_tile #(
         always @(posedge clk) begin
             dx <= ax[0] + ax[1];
             dy <= ay[0] + ay[1];
-            if (en[7]) begin
-                sx <= (start_pair[7] ? 24'sd0 : sx) + 24'(dx);
-                sy <= (start_pair[7] ? 24'sd0 : sy) + 24'(dy);
+            if (sum_enable) begin
+                sx <= (sum_first ? 24'sd0 : sx) + 24'(dx);
+                sy <= (sum_first ? 24'sd0 : sy) + 24'(dy);
             end
         end
         assign sum_x[24*f+:24] = sx;

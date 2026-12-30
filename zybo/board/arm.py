@@ -6,6 +6,7 @@ import shlex
 import subprocess
 import sys
 import zipfile
+from xml.etree import ElementTree as ET
 
 HERE = Path("zybo/board")
 OUT = Path("build/arm")
@@ -37,6 +38,9 @@ def build(xsa):
     with zipfile.ZipFile(xsa) as archive:
         for name in ("ps7_init.c", "ps7_init.h", "system.hwh"):
             (OUT/name).write_bytes(archive.read(name))
+    params = ET.parse(OUT/"system.hwh").iter("PARAMETER")
+    mhz = float(next(p.get("VALUE") for p in params if p.get("NAME") == "PCW_ACT_FPGA0_PERIPHERAL_FREQMHZ"))
+    (OUT/"fclk.h").write_text(f'#define FCLK_MHZ "{mhz:g}"\n')
     for name in ("ctype", "stdlib", "stdio", "string", "math"):
         (OUT/(name+".h")).write_text('#include "libc.h"\n')
     (OUT/"bspconfig.h").write_text("#define FPU_HARD_FLOAT_ABI_ENABLED 1\n")

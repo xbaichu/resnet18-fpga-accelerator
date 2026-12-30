@@ -44,6 +44,7 @@ int main(int argc, char **argv) {
             pairs++;
         }
     };
+    d.push_high=0; d.split_row=D;
     d.valid=d.load=d.push=0; d.rst=1; tick(); tick(); d.rst=0;
     for (int n=1;n<=4;n++) {
         d.dense=n==4; d.load=1; tick(); d.load=0;

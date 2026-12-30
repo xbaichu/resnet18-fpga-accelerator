@@ -1,3 +1,4 @@
+#include "fclk.h"
 // Trình điều khiển PS7, SD0 chỉ đọc, UART1 do ps7_init thiết lập.
 #include "app.h"
 #include "ff.h"
@@ -69,7 +70,7 @@ uint32_t io_read(uint32_t offset) {
 
 int main(void) {
     XTime_SetTime(0);
-    io_print("\r\nZYBO B R18 P=32 DEPTH=2304 FCLK=100MHz\r\n");
+    io_print("\r\nZYBO B R18 P=32 DEPTH=2304 FCLK=" FCLK_MHZ "MHz\r\n");
     FRESULT rc = f_mount(&volume, "0:", 1);
     if (rc != FR_OK) {
         xil_printf("ERROR mount SD0 rc=%d\r\n", (int)rc);

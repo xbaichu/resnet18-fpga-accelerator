@@ -1,7 +1,7 @@
 // Bao lõi để nối trực tiếp HP0 và đếm số chu kỳ bận.
 module zybo_board_core (
     (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 CLK CLK" *)
-    (* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME CLK, ASSOCIATED_BUSIF S_AXI:M_AXI, ASSOCIATED_RESET rst, FREQ_HZ 100000000" *)
+    (* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME CLK, ASSOCIATED_BUSIF S_AXI:M_AXI:H_AXI, ASSOCIATED_RESET rst" *)
     input wire clk,
     (* X_INTERFACE_INFO = "xilinx.com:signal:reset:1.0 RST RST" *)
     (* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME RST, POLARITY ACTIVE_HIGH" *)
@@ -44,7 +44,7 @@ module zybo_board_core (
     output wire s_rvalid,
     (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 S_AXI RDATA" *)
     output wire [31:0] s_rdata,
-    (* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME M_AXI, PROTOCOL AXI3, ID_WIDTH 6, DATA_WIDTH 64, ADDR_WIDTH 32, MAX_BURST_LENGTH 16, NUM_READ_OUTSTANDING 1, NUM_WRITE_OUTSTANDING 1" *)
+    (* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME M_AXI, PROTOCOL AXI3, ID_WIDTH 6, DATA_WIDTH 64, ADDR_WIDTH 32, MAX_BURST_LENGTH 16, NUM_READ_OUTSTANDING 4, NUM_WRITE_OUTSTANDING 1" *)
     (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 M_AXI ARADDR" *)
     output wire [31:0] m_araddr,
     (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 M_AXI AWADDR" *)
@@ -120,7 +120,84 @@ module zybo_board_core (
     (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 M_AXI WLAST" *)
     output wire m_wlast,
     (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 M_AXI WREADY" *)
-    input wire m_wready
+    input wire m_wready,
+    (* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME H_AXI, PROTOCOL AXI3, ID_WIDTH 6, DATA_WIDTH 64, ADDR_WIDTH 32, MAX_BURST_LENGTH 16, NUM_READ_OUTSTANDING 4, NUM_WRITE_OUTSTANDING 4" *)
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARADDR" *)
+    output wire [31:0] h_araddr,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWADDR" *)
+    output wire [31:0] h_awaddr,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARLEN" *)
+    output wire [3:0] h_arlen,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWLEN" *)
+    output wire [3:0] h_awlen,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARSIZE" *)
+    output wire [2:0] h_arsize,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWSIZE" *)
+    output wire [2:0] h_awsize,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARPROT" *)
+    output wire [2:0] h_arprot,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWPROT" *)
+    output wire [2:0] h_awprot,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARBURST" *)
+    output wire [1:0] h_arburst,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWBURST" *)
+    output wire [1:0] h_awburst,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARLOCK" *)
+    output wire [1:0] h_arlock,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWLOCK" *)
+    output wire [1:0] h_awlock,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARCACHE" *)
+    output wire [3:0] h_arcache,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWCACHE" *)
+    output wire [3:0] h_awcache,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARQOS" *)
+    output wire [3:0] h_arqos,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWQOS" *)
+    output wire [3:0] h_awqos,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARID" *)
+    output wire [5:0] h_arid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWID" *)
+    output wire [5:0] h_awid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI WID" *)
+    output wire [5:0] h_wid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI WSTRB" *)
+    output wire [7:0] h_wstrb,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARVALID" *)
+    output wire h_arvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWVALID" *)
+    output wire h_awvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI ARREADY" *)
+    input wire h_arready,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI AWREADY" *)
+    input wire h_awready,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI RDATA" *)
+    input wire [63:0] h_rdata,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI RRESP" *)
+    input wire [1:0] h_rresp,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI BRESP" *)
+    input wire [1:0] h_bresp,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI RID" *)
+    input wire [5:0] h_rid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI BID" *)
+    input wire [5:0] h_bid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI RLAST" *)
+    input wire h_rlast,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI RVALID" *)
+    input wire h_rvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI BVALID" *)
+    input wire h_bvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI RREADY" *)
+    output wire h_rready,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI BREADY" *)
+    output wire h_bready,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI WDATA" *)
+    output wire [63:0] h_wdata,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI WVALID" *)
+    output wire h_wvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI WLAST" *)
+    output wire h_wlast,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 H_AXI WREADY" *)
+    input wire h_wready
 `ifdef VERILATOR
     ,output wire sim_busy
 `endif
@@ -180,9 +257,22 @@ module zybo_board_core (
         .m_bid(m_bid), .m_rlast(m_rlast), .m_rvalid(m_rvalid),
         .m_bvalid(m_bvalid), .m_rready(m_rready), .m_bready(m_bready),
         .m_wdata(m_wdata), .m_wvalid(m_wvalid), .m_wlast(m_wlast),
-        .m_wready(m_wready)
+        .m_wready(m_wready),
+        .h_araddr(h_araddr), .h_awaddr(h_awaddr), .h_arlen(h_arlen),
+        .h_awlen(h_awlen), .h_arsize(h_arsize), .h_awsize(h_awsize),
+        .h_arprot(h_arprot), .h_awprot(h_awprot), .h_arburst(h_arburst),
+        .h_awburst(h_awburst), .h_arlock(h_arlock), .h_awlock(h_awlock),
+        .h_arcache(h_arcache), .h_awcache(h_awcache), .h_arqos(h_arqos),
+        .h_awqos(h_awqos), .h_arid(h_arid), .h_awid(h_awid),
+        .h_wid(h_wid), .h_wstrb(h_wstrb), .h_arvalid(h_arvalid),
+        .h_awvalid(h_awvalid), .h_arready(h_arready), .h_awready(h_awready),
+        .h_rdata(h_rdata), .h_rresp(h_rresp), .h_bresp(h_bresp),
+        .h_rid(h_rid), .h_bid(h_bid), .h_rlast(h_rlast),
+        .h_rvalid(h_rvalid), .h_bvalid(h_bvalid), .h_rready(h_rready),
+        .h_bready(h_bready), .h_wdata(h_wdata), .h_wvalid(h_wvalid),
+        .h_wlast(h_wlast), .h_wready(h_wready)
 `ifdef VERILATOR
-        ,.sim_busy(sim_busy), .sim_mac(), .sim_weight(), .sim_wait_read(),
+        ,.sim_busy(sim_busy), .sim_mac(), .sim_weight(), .sim_high(), .sim_wait_read(),
         .sim_wait_write(), .sim_acc_valid(), .sim_pre_valid(), .sim_line(),
         .sim_coeff(), .sim_skip(), .sim_acc(), .sim_pre()
 `endif

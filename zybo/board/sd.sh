@@ -58,7 +58,7 @@ if [[ "$mode" == all ]]; then
         done) &
         pids+=("$!")
     done
-    for fault in id short descriptor timeout rresp bresp rid bid gold; do
+    for fault in id short descriptor timeout rresp bresp rid bid gold rresp1 rid1 early0 early1 late0 late1 hold0 hold1; do
         build/cosim/test sd MAC30 0 "$fault" >"build/checks/$fault.log" 2>&1
     done
     for pid in "${pids[@]}"; do wait "$pid"; done

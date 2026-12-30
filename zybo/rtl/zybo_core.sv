@@ -31,9 +31,26 @@ module zybo_core #(
     output wire m_rready, m_bready,
     output wire [63:0] m_wdata,
     output wire m_wvalid, m_wlast,
-    input wire m_wready
+    input wire m_wready,
+    output wire [31:0] h_araddr, h_awaddr,
+    output wire [3:0] h_arlen, h_awlen,
+    output wire [2:0] h_arsize, h_awsize, h_arprot, h_awprot,
+    output wire [1:0] h_arburst, h_awburst, h_arlock, h_awlock,
+    output wire [3:0] h_arcache, h_awcache, h_arqos, h_awqos,
+    output wire [5:0] h_arid, h_awid, h_wid,
+    output wire [7:0] h_wstrb,
+    output wire h_arvalid, h_awvalid,
+    input wire h_arready, h_awready,
+    input wire [63:0] h_rdata,
+    input wire [1:0] h_rresp, h_bresp,
+    input wire [5:0] h_rid, h_bid,
+    input wire h_rlast, h_rvalid, h_bvalid,
+    output wire h_rready, h_bready,
+    output wire [63:0] h_wdata,
+    output wire h_wvalid, h_wlast,
+    input wire h_wready
 `ifdef VERILATOR
-    ,output wire sim_mac, sim_weight, sim_wait_read, sim_wait_write, sim_busy,
+    ,output wire sim_mac, sim_weight, sim_high, sim_wait_read, sim_wait_write, sim_busy,
     output wire sim_acc_valid, sim_pre_valid, sim_line, sim_coeff, sim_skip,
     output wire [23:0] sim_acc,
     output wire [7:0] sim_pre
@@ -56,6 +73,23 @@ module zybo_core #(
     assign m_wid = 0;
     assign m_wstrb = 8'hff;
 
+    assign h_arsize = 3;
+    assign h_awsize = 3;
+    assign h_arburst = 1;
+    assign h_awburst = 1;
+    assign h_arprot = 0;
+    assign h_awprot = 0;
+    assign h_arlock = 0;
+    assign h_awlock = 0;
+    assign h_arcache = 0;
+    assign h_awcache = 0;
+    assign h_arqos = 0;
+    assign h_awqos = 0;
+    assign h_arid = 0;
+    assign h_awid = 0;
+    assign h_wid = 0;
+    assign h_wstrb = 8'hff;
+
     wire [31:0] src, weights, coeff, skip, dst, rd_addr;
     wire [9:0] channels;
     wire [10:0] filters, write_pos, oldest, line_words, last_slot, remaining;
@@ -68,10 +102,12 @@ module zybo_core #(
     wire signed [9:0] first_y;
     wire [11:0] rows;
     wire [15:0] rd_words;
-    wire [63:0] rd_data, wr_data;
+    wire [63:0] dma_data, wr_data;
+    reg [63:0] rd_data;
+    reg rd_beat;
     wire [24*P-1:0] sum_x, sum_y;
     wire stem_pair, start, busy, invalid, finish, failed, abort_run;
-    wire rd_go, rd_beat, rd_done, wr_push, flush, room, idle, fault, drained;
+    wire rd_go, dma_beat, rd_done, wr_push, flush, room, idle, fault, drained;
     wire group_start, row_start, start_row, row_finished, put_weight, put_coeff, put_line, put_skip;
     wire ready_pair, single_pixel, last_pair, issued, acc_valid, pre_valid;
     wire signed [23:0] acc;
@@ -79,7 +115,44 @@ module zybo_core #(
     wire clear = rst || start || abort_run;
 
     zybo_regs #(.P(P), .DEPTH(DEPTH)) regs (.*);
-    zybo_dma #(.RDEPTH(RDEPTH)) dma (.init(start), .*);
+    wire lines_empty, accept_read, raw_ready;
+    assign m_rready = raw_ready && accept_read;
+    wire hp_go, hp_done, hp_beat, hp_idle, hp_fault, low_idle, low_fault;
+    wire [15:0] hp_words;
+    wire [31:0] hp_addr;
+    wire [63:0] hp_data;
+    wire unused_room, unused_drained;
+    reg put_high;
+    reg [63:0] high_data;
+    assign idle = low_idle && hp_idle;
+    assign fault = low_fault || hp_fault;
+    zybo_dma #(.RDEPTH(RDEPTH)) dma (
+        .m_rready(raw_ready), .m_rvalid(m_rvalid && accept_read),
+        .init(start), .rd_data(dma_data), .rd_beat(dma_beat),
+        .fault(low_fault), .idle(low_idle), .abort_run(abort_run || hp_fault), .*);
+    // HP1 chỉ đọc nửa sau các hàng trọng số của nhóm hiện tại.
+    zybo_dma #(.RDEPTH(RDEPTH)) high (
+        .clk(clk), .rst(rst), .init(start), .abort_run(abort_run || low_fault),
+        .rd_go(hp_go), .rd_words(hp_words), .rd_addr(hp_addr),
+        .rd_data(hp_data), .rd_beat(hp_beat), .rd_done(hp_done),
+        .fault(hp_fault), .idle(hp_idle), .room(unused_room), .drained(unused_drained),
+        .wr_push(1'b0), .wr_data(64'd0), .flush(1'b0), .dst(32'd0),
+        .m_araddr(h_araddr), .m_awaddr(h_awaddr), .m_arlen(h_arlen),
+        .m_awlen(h_awlen), .m_arvalid(h_arvalid), .m_awvalid(h_awvalid),
+        .m_arready(h_arready), .m_awready(h_awready), .m_rdata(h_rdata),
+        .m_rresp(h_rresp), .m_bresp(h_bresp), .m_rid(h_rid),
+        .m_bid(h_bid), .m_rlast(h_rlast), .m_rvalid(h_rvalid),
+        .m_bvalid(h_bvalid), .m_rready(h_rready), .m_bready(h_bready),
+        .m_wdata(h_wdata), .m_wvalid(h_wvalid), .m_wlast(h_wlast),
+        .m_wready(h_wready)
+    );
+    // Beat cuối tới cùng rd_done đã đăng ký trong DMA.
+    always @(posedge clk) begin
+        rd_beat <= !clear && dma_beat;
+        rd_data <= dma_data;
+        put_high <= !clear && hp_beat;
+        high_data <= hp_data;
+    end
     zybo_control #(.P(P), .DEPTH(DEPTH)) control (.*);
     zybo_compute #(.P(P), .DEPTH(DEPTH)) compute (.rst(clear), .data(rd_data), .*);
     zybo_stream #(.P(P)) stream (.rst(clear), .data(rd_data), .width(out_width), .*);
@@ -87,8 +160,10 @@ module zybo_core #(
 `ifdef VERILATOR
     assign sim_mac = issued;
     assign sim_weight = put_weight;
+    assign sim_high = put_high;
     assign sim_busy = busy;
-    assign sim_wait_read = (m_arvalid && !m_arready) || (m_rready && !m_rvalid);
+    assign sim_wait_read = (h_arvalid && !h_arready) || (h_rready && !h_rvalid) ||
+                           (m_arvalid && !m_arready) || (m_rready && !m_rvalid);
     assign sim_wait_write = (!room || (flush && !drained)) &&
         ((m_awvalid && !m_awready) || (m_wvalid && !m_wready) || (m_bready && !m_bvalid));
     assign sim_acc_valid = acc_valid;

@@ -77,9 +77,14 @@ struct ReadBurst {uint32_t addr, words; U64 ready_at;};
 
 class Axi {
     std::mt19937 rng;
+    std::mt19937 high_rng;
+    bool double_read=false, prefer_high=false;
     bool random, stress, fast;
     uint32_t delay_b=0;
-    std::deque<ReadBurst> pending_reads;
+    std::deque<ReadBurst> pending_reads, high_reads;
+    std::deque<Span> high_plan;
+    bool held_high=false;
+    U64 old_high=0;
     uint32_t awaddr=0, awlen=0, wn=0;
     bool aw=false, last=false, response=false;
     std::array<U64,16> wbuf{};
@@ -103,17 +108,18 @@ public:
     Bytes mem;
     bool injected=false;
     unsigned depth=4, peak=0;
-    U64 simultaneous=0;
+    U64 simultaneous=0, dual=0, limited=0, high_words=0;
     Axi(const std::string &dir, const std::string &mode, uint32_t seed)
-        : rng(seed), random(mode=="random" || mode=="stress"), stress(mode=="stress"),
+        : rng(seed), high_rng(seed+1), random(mode=="random" || mode=="stress"), stress(mode=="stress"),
           fast(mode=="fast"), mem(load(dir+"/ddr.bin")) {
         if (auto value=std::getenv("DDR_DEPTH")) depth=std::stoul(value);
         check(depth==1 || depth==2 || depth==4 || depth==8,"Sai độ sâu DDR");
         check(random || fast || mode=="fixed","Chế độ bộ nhớ không hợp lệ");
     }
-    bool quiet() const {return pending_reads.empty() && !aw && !wn && !response && !held_ar && !held_aw && !held_w;}
+    bool quiet() const {return high_reads.empty() && !held_high && pending_reads.empty() && !aw && !wn && !response && !held_ar && !held_aw && !held_w;}
     void plan(const Op &o,const std::string &fault="") {
         check(quiet(),"DMA chưa xong");
+        high_plan.clear();
         reads.clear(); ri=0;
         error=fault;
         injected=false;
@@ -124,7 +130,10 @@ public:
         uint32_t row=stem_pair ? ((o.width+1)/2)*8 : o.width*P;
         uint32_t screen=o.width*row;
         for (unsigned group=0;group<o.groups();group++) {
-            reads.push_back({w,o.weight_words()});
+            unsigned upper=(o.rows()/2)*(o.weight_words()/o.rows());
+            unsigned lower=o.weight_words()-upper;
+            reads.push_back({w,lower});
+            if (upper) high_plan.push_back({w+8*lower,upper});
             w+=o.weight_words()*8;
             if (!(o.flags&8)) {
                 reads.push_back({mb,P});
@@ -146,20 +155,44 @@ public:
         }
     }
     void verify() const {
-        check(quiet() && ri==reads.size() && next_write==end_write,"Luồng DMA thiếu dữ liệu");
+        check(quiet() && high_plan.empty() && ri==reads.size() && next_write==end_write,"Luồng DMA thiếu dữ liệu");
     }
     void drive(Vzybo_core &d) {
         t++;
         d.m_arready=pending_reads.size() < depth && allow();
         d.m_awready=!aw && !response && allow();
         d.m_wready=!last && !response && allow() && (!stress || (t%3200>=2700));
-        if (!d.m_rvalid && !pending_reads.empty() && t >= pending_reads.front().ready_at && allow()) {
-            d.m_rvalid=1;
-            d.m_rdata=get<U64>(mem,pending_reads.front().addr-BASE);
-            d.m_rlast=pending_reads.front().words==1;
-            d.m_rresp=(!injected && error=="rresp") ? 2 : 0;
-            d.m_rid=(!injected && error=="rid") ? 1 : 0;
+        auto grant=[&](){return !random || (high_rng()&3)!=0;};
+        d.h_arready=high_reads.size()<depth && grant();
+        bool low=!d.m_rvalid && !pending_reads.empty() && t>=pending_reads.front().ready_at && allow();
+        bool high=!d.h_rvalid && !high_reads.empty() && t>=high_reads.front().ready_at && grant();
+        // Một DDR, tối đa hai word/nhịp kể cả ghi. Sau nhịp cấp hai word đọc,
+        // nhịp kế chỉ cấp một. Đổi ưu tiên mỗi lần tranh chấp.
+        if (low && high && (double_read || (d.m_wvalid && d.m_wready))) {
+            low=!prefer_high;
+            high=prefer_high;
+            prefer_high=!prefer_high;
+            limited++;
         }
+        double_read=low && high;
+        dual+=double_read;
+        auto issue=[&](ReadBurst &b,auto &valid,auto &data,auto &last,auto &resp,auto &id,bool hp) {
+            valid=1;
+            data=get<U64>(mem,b.addr-BASE);
+            if (!injected && b.words==2 && error==(hp?"early1":"early0")) {
+                b.words=1;
+                injected=true;
+            } else if (!injected && b.words==1 && error==(hp?"late1":"late0")) {
+                b.words=2;
+                b.addr-=8;
+                injected=true;
+            }
+            last=b.words==1;
+            resp=(!injected && error==(hp?"rresp1":"rresp")) ? 2 : 0;
+            id=(!injected && error==(hp?"rid1":"rid")) ? 1 : 0;
+        };
+        if (low) issue(pending_reads.front(),d.m_rvalid,d.m_rdata,d.m_rlast,d.m_rresp,d.m_rid,false);
+        if (high) issue(high_reads.front(),d.h_rvalid,d.h_rdata,d.h_rlast,d.h_rresp,d.h_rid,true);
         if (!d.m_bvalid && response && !delay_b) {
             d.m_bvalid=1;
             d.m_bresp=(!injected && error=="bresp") ? 2 : 0;
@@ -168,6 +201,33 @@ public:
     }
     // Lấy mẫu tại cạnh lên. Chỉ đổi ngõ vào sau khi RTL đã chốt chúng.
     void sample(Vzybo_core &d, Stats &st) {
+        if (d.h_awvalid || d.h_wvalid) throw std::runtime_error("HP1 ghi");
+        U64 key=(U64(d.h_araddr)<<4)|d.h_arlen;
+        if (held_high && (!d.h_arvalid || key!=old_high)) throw std::runtime_error("AR1 đổi khi chờ");
+        held_high=d.h_arvalid && !d.h_arready;
+        old_high=key;
+        if (d.h_arvalid && d.h_arready) {
+            unsigned count=d.h_arlen+1;
+            validate(d.h_araddr,count,d.h_arsize,d.h_arburst,d.h_arid);
+            check(!high_plan.empty() && high_plan.front().addr==d.h_araddr &&
+                  count<=high_plan.front().words,"HP1 sai đoạn");
+            auto &span=high_plan.front();
+            span.addr+=8*count;
+            span.words-=count;
+            if (!span.words) high_plan.pop_front();
+            unsigned delay=fast ? 0 : random ? high_rng()%16 : 8;
+            high_reads.push_back({d.h_araddr,count,t+1+delay});
+            st.rburst++;
+            if ((d.h_araddr&4095)+count*8==4096) st.boundaries++;
+        }
+        if (d.h_rvalid && d.h_rready) {
+            if (high_reads.empty()) throw std::runtime_error("R1 không có AR");
+            if (d.h_rresp || d.h_rid) injected=true;
+            high_reads.front().addr+=8;
+            if (!--high_reads.front().words) high_reads.pop_front();
+            st.reads++;
+            high_words++;
+        }
         U64 arkey=(U64(d.m_araddr)<<4)|d.m_arlen;
         U64 awkey=(U64(d.m_awaddr)<<4)|d.m_awlen;
         if (held_aw && (!d.m_awvalid || awkey!=old_aw)) throw std::runtime_error("AW đổi khi chờ");

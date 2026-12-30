@@ -11,13 +11,15 @@ module zybo_control #(
     input wire [2:0] kernel, n,
     input wire [1:0] stride,
     input wire [3:0] flags,
-    input wire rd_beat, rd_done, row_finished,
+    input wire lines_empty, hp_done, rd_beat, rd_done, row_finished,
     output wire stem_pair, finish, failed, flush, abort_run,
     output wire group_start, row_start, start_row,
     output wire put_weight, put_coeff, put_line, put_skip,
     output reg rd_go,
     output reg [31:0] rd_addr,
-    output reg [15:0] rd_words,
+    output wire hp_go,
+    output reg [15:0] hp_words, rd_words,
+    output reg [31:0] hp_addr,
     output reg [10:0] write_pos, remaining, oldest,
     output reg signed [9:0] first_y,
     output reg [6:0] c8,
@@ -35,10 +37,20 @@ module zybo_control #(
     state_t state;
     reg [13:0] line_size;
     reg [16:0] ring;
+    reg prefetch, loading, row_done;
+    reg [10:0] cursor, next_window;
+    wire skip_one = kernel == 1 && stride == 2;
+    wire [2:0] step_rows = skip_one ? 3'd1 : {1'b0,stride};
+    wire [16:0] extra = stride == 2 && kernel != 1 ? {2'd0,line_size,1'b0} : {3'd0,line_size};
+    wire fits = n >= 2 && ring + extra <= 2048;
+    wire [10:0] after_cursor = cursor == last_slot ? 11'd0 : cursor + line_words;
     reg [8:0] turns;
     reg [5:0] taps;
     reg [14:0] count;
-    reg [15:0] weight_words;
+    reg [15:0] weight_words, low_words;
+    reg low_done, high_done;
+    assign hp_go = state == WEIGHT && rd_go && hp_words != 0;
+    wire [14:0] lower_rows = (count + 1'b1) >> 1;
     reg [15:0] plane;
     reg [31:0] weight_addr, coeff_addr, skip_addr, line_addr, segment_addr;
     reg [7:0] y;
@@ -46,7 +58,6 @@ module zybo_control #(
     reg [2:0] needed;
     reg [6:0] first_channel;
     reg [L-4:0] beat;
-    wire skip_one = kernel == 1 && stride == 2;
     assign stem_pair = channels == 3 && kernel == 7 && width == 224 && stride == 2 && n == 3;
     wire [6:0] pairs = width[7:1];
     wire signed [9:0] pad = {8'd0,kernel[2:1]};
@@ -74,6 +85,8 @@ module zybo_control #(
 
     always @(posedge clk) begin
         rd_go <= 0;
+        if (row_finished) row_done <= 1;
+        if (start_row || rst) row_done <= 0;
         if (rst) state <= OFF;
         else if (fault && state != OFF && state != ABORT && state != ERROR && !start)
             state <= ABORT;
@@ -101,6 +114,9 @@ module zybo_control #(
                 state <= CHECK;
             end
             CHECK: begin
+                prefetch <= fits;
+                if (fits) ring <= ring + extra;
+                low_words <= n == 4 ? 16'(lower_rows) * 16'(P/4) : 16'(lower_rows) * 16'(5*P/16);
                 weight_words <= n == 4 ? 16'(count) * 16'(P/4) : 16'(count) * 16'(5*P/16);
                 if (invalid || ring > 2048 || count > 15'(DEPTH) ||
                     (flags[1] && skip_bytes > 4096) ||
@@ -110,24 +126,35 @@ module zybo_control #(
             GROUP: begin
                 y <= 0;
                 oldest <= 0;
+                cursor <= 0;
+                next_window <= 0;
+                loading <= 0;
                 needed <= kernel;
                 first_y <= -pad;
                 load_y <= -pad;
                 line_addr <= src;
                 rd_addr <= weight_addr;
-                rd_words <= weight_words;
+                rd_words <= low_words;
+                hp_words <= weight_words - low_words;
+                hp_addr <= weight_addr + {13'd0,low_words,3'd0};
+                low_done <= 0;
+                high_done <= weight_words == low_words;
                 rd_go <= 1;
                 weight_addr <= weight_addr + {13'd0,weight_words,3'd0};
                 state <= WEIGHT;
             end
-            WEIGHT: if (rd_done) begin
-                if (flags[3]) state <= NEW_ROW;
-                else begin
-                    rd_go <= 1;
-                    rd_addr <= coeff_addr;
-                    rd_words <= 16'(P);
-                    coeff_addr <= coeff_addr + 32'(8*P);
-                    state <= COEFF;
+            WEIGHT: begin
+                if (rd_done) low_done <= 1;
+                if (hp_done) high_done <= 1;
+                if ((low_done || rd_done) && (high_done || hp_done)) begin
+                    if (flags[3]) state <= NEW_ROW;
+                    else begin
+                        rd_go <= 1;
+                        rd_addr <= coeff_addr;
+                        rd_words <= 16'(P);
+                        coeff_addr <= coeff_addr + 32'(8*P);
+                        state <= COEFF;
+                    end
                 end
             end
             COEFF: if (rd_done) state <= NEW_ROW;
@@ -135,7 +162,7 @@ module zybo_control #(
             FILL: begin
                 first_channel <= 0;
                 segment_addr <= line_addr;
-                if (needed == 0) state <= RESIDUAL;
+                if (needed == 0) state <= loading ? COMPUTE : RESIDUAL;
                 else if (real_row) state <= SEGMENT;
                 else state <= ADVANCE;
             end
@@ -143,7 +170,7 @@ module zybo_control #(
                 rd_go <= 1;
                 rd_addr <= segment_addr;
                 rd_words <= stem_pair ? 16'(pairs) : 16'(width) << (L-3);
-                write_pos <= oldest + 11'(first_channel);
+                write_pos <= cursor + 11'(first_channel);
                 beat <= 0;
                 state <= LINE;
             end
@@ -165,7 +192,9 @@ module zybo_control #(
             ADVANCE: begin
                 if (real_row) line_addr <= line_addr + (skip_one ? row_bytes << 1 : row_bytes);
                 load_y <= load_y + (skip_one ? 10'sd2 : 10'sd1);
-                oldest <= oldest == last_slot ? 11'd0 : oldest + line_words;
+                cursor <= after_cursor;
+                if (!prefetch) oldest <= after_cursor;
+                if (loading) next_window <= next_window == last_slot ? 11'd0 : next_window + line_words;
                 needed <= needed - 1'b1;
                 state <= FILL;
             end
@@ -179,8 +208,14 @@ module zybo_control #(
                 end else state <= RUN;
             end
             SKIP: if (rd_done) state <= RUN;
-            RUN: state <= COMPUTE;
-            COMPUTE: if (row_finished) state <= NEXT;
+            RUN: begin
+                if (prefetch && y != out_width-1'b1) begin
+                    needed <= step_rows;
+                    loading <= 1;
+                    state <= FILL;
+                end else state <= COMPUTE;
+            end
+            COMPUTE: if ((row_finished || row_done) && lines_empty) state <= NEXT;
             NEXT: begin
                 if (y == out_width-1'b1) begin
                     if (remaining <= 11'(P)) state <= FLUSH;
@@ -191,7 +226,9 @@ module zybo_control #(
                 end else begin
                     y <= y + 1'b1;
                     first_y <= first_y + $signed({8'd0,stride});
-                    needed <= skip_one ? 3'd1 : {1'b0,stride};
+                    loading <= 0;
+                    if (prefetch) oldest <= next_window;
+                    needed <= prefetch ? 3'd0 : step_rows;
                     state <= NEW_ROW;
                 end
             end

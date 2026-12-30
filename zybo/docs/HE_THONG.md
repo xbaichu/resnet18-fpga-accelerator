@@ -11,7 +11,16 @@ Các số đi dây và bộ thẻ trong JSON thuộc bản gốc trước A và 
 - [Preset ps7_preset](https://github.com/Digilent/vivado-boards/blob/d8d43ed9f3f7e367ee3de82782ed601d88305677/new/board_files/zybo/B.4/preset.xml) cấp toàn bộ tham số PS7 của bo, gồm PLL, MIO, mức áp, tốc độ cạnh, điện trở kéo, DDR, SD và UART. Các tham số khác giữ mặc định của IP processing_system7 5.5. Tất cả thay đổi sau preset nằm trong [board.tcl](../board/board.tcl). Bản dựng ghi giá trị thực áp dụng vào `build/hw/ps.tsv`. Các chân PS chuyên dụng đi thẳng qua DDR và FIXED_IO. Không dùng clock PL 125 MHz hay gán MIO bằng XDC.
 - Theo preset, PS_CLK 50 MHz, CPU 650 MHz, DDR3 x32 một rank 512 MiB ở 525 MHz. Tài liệu liệt kê cả MT41J128M16JT-125 và MT41K128M16JT-125. Bo khai báo hai chip J. Vivado 2025.2 không có đúng chuỗi J JT-125 trong danh sách PS7 nên giữ lựa chọn K JT-125 của Digilent. Các trễ đường bo theo lane 0 đến 3 lần lượt là 0,176 / 0,159 / 0,162 / 0,187 ns. DQS so với CLK là −0,073 / −0,034 / −0,030 / −0,082 ns. Bật cả write leveling, read gate và data eye như preset. Vivado cảnh báo **PSU-1 đến PSU-4** khi kiểm BD do bốn giá trị âm. Giữ nguyên cảnh báo này. DRC sau route đánh giá thiết kế FPGA, chưa xác nhận được DDR vật lý.
 - Theo bảng chân và preset, SD0 50 MHz qua MIO 40–45, phát hiện thẻ MIO 47. Tắt đầu WP qua EMIO vì khe microSD không có công tắc chống ghi. Tắt USB0 và TTC0 không dùng. UART1 dùng MIO 48–49, clock 100 MHz, 115200 8N1. Cầu UART USB tại J11 hoạt động độc lập với USB0 của PS.
-- Theo yêu cầu tích hợp, FCLK0 100 MHz cấp cả hai bus, bộ đổi giao thức và lõi. FCLK_RESET0_N vào proc_sys_reset 5.0, cực tính do Vivado suy ra và kiểm lại bằng Tcl. Dùng peripheral_reset cùng clock cho lõi và peripheral_aresetn cho bộ đổi. dcm_locked buộc 1 vì lấy FCLK trực tiếp. GP0 qua axi_protocol_converter 2.1 từ AXI3 sang AXI4-Lite, vùng 4 KiB tại `0x43C00000`. HP0 nối thẳng AXI3 64 bit, tối đa 16 beat, DDR thấp qua địa chỉ 0 đến 0x1fffffff. IRQ mức cao vào IRQ_F2P[0]. Phần mềm dùng polling bit done và xóa bằng ghi 2, không cần bật ngắt GIC.
+- FCLK0 125 MHz (IO PLL 1.000 MHz chia 8) cấp GP0, HP0, HP1, bộ đổi giao thức và lõi. FCLK_RESET0_N vào proc_sys_reset 5.0, cực tính do Vivado suy ra và kiểm lại bằng Tcl. Dùng peripheral_reset cùng clock cho lõi và peripheral_aresetn cho bộ đổi. dcm_locked buộc 1 vì lấy FCLK trực tiếp. GP0 qua axi_protocol_converter 2.1 từ AXI3 sang AXI4-Lite, vùng 4 KiB tại `0x43C00000`. HP0 và HP1 nối thẳng AXI3 64 bit, tối đa 16 beat, DDR thấp qua địa chỉ 0 đến 0x1fffffff. HP1 chỉ đọc trọng số. IRQ mức cao vào IRQ_F2P[0]. Phần mềm dùng polling bit done và xóa bằng ghi 2, không cần bật ngắt GIC.
+
+## Xung lõi
+
+[DS187, bảng 44 và 47](https://www.bdtic.com/DataSheet/XILINX/DS187.pdf#page=23)
+ghi 150 MHz là mức điển hình của GP master và HP slave. Đây không phải
+bảo đảm định thời. [Bảng 62](https://www.bdtic.com/DataSheet/XILINX/DS187.pdf#page=38)
+ghi 464 MHz cho DSP48E1 loại −1 khi dùng đủ thanh ghi. Kiểm cả đường đi
+thực của hệ thống bằng Vivado. Đọc tần số từ PCW_ACT_FPGA0_PERIPHERAL_FREQMHZ
+trong XSA, đối chiếu chu kỳ sau đi dây và in lên UART.
 
 ## Mã ARM
 
@@ -28,7 +37,6 @@ PC có Clang và LLD, thiếu Vitis, arm-none-eabi-gcc và newlib. [arm.py](../b
 Chép `tools/r18.py`, `zybo/rtl`, `zybo/sim`, `zybo/tools` và `zybo/board` từ cùng bản mã vào đúng cấu trúc thư mục trên PC. Không đồng bộ lại các tệp nguồn trong khi Vivado đang chạy.
 
 ```sh
-cd ~/fpga-runs/zybo-board-20261229
 bash zybo/board/sd.sh
 ```
 
@@ -36,7 +44,7 @@ Script kiểm SHA-256 nguồn Digilent và AMD, dùng Vivado và Bootgen 2025.2,
 
 ## Phạm vi kiểm tra
 
-- Sáu ca dùng cùng mã C trên PC, thanh ghi nối vào Verilator sau bộ chuyển GP0, dùng chung bộ nhớ với mô hình HP0. Độ trễ đọc ngẫu nhiên 0–15, phản hồi ghi 0–7 chu kỳ, backpressure ngẫu nhiên, seed 5061. Chế độ cố định 8 nhịp đọc ở giai đoạn 1 là giả định mô phỏng. Chưa đo PS7 hoặc DDR3.
-- Chín ca lỗi gồm ID cấu hình, tệp ngắn, địa chỉ sai, timeout, RRESP, BRESP, RID, BID và sửa byte đáp án. Ca timeout giữ RVALID thấp và tăng tốc đồng hồ giả. Ca sửa đáp án phải báo layer1.0.conv1 byte 7.
+- Sáu ca dùng cùng mã C trên PC, thanh ghi nối vào Verilator sau bộ chuyển GP0, dùng chung bộ nhớ với mô hình HP0 và HP1. Độ trễ đọc ngẫu nhiên 0–15, phản hồi ghi 0–7 chu kỳ, backpressure ngẫu nhiên, seed 5061. Chế độ cố định 8 nhịp đọc ở giai đoạn 1 là giả định mô phỏng. Chưa đo PS7 hoặc DDR3.
+- Chín ca lỗi ban đầu gồm ID cấu hình, tệp ngắn, địa chỉ sai, timeout, RRESP, BRESP, RID, BID và sửa byte đáp án. Thử thêm RRESP, RID của HP1, RLAST sớm và muộn của từng cổng, giữ AR tại mỗi cổng khi cổng kia báo lỗi. Ca timeout giữ RVALID thấp và tăng tốc đồng hồ giả. Ca sửa đáp án phải báo layer1.0.conv1 byte 7.
 - Kiểm đường ảnh mới bằng cách lấy phần ảnh 3 làm INPUT.BIN giả lập và chạy cả ba mạng của bộ ảnh 0. Kiểm tệp XSA chứa cùng bitstream, bảng phân vùng và các đoạn ELF trong BOOT.BIN, rồi chép vào ảnh FAT32 và đọc lại so SHA-256.
 - **Chưa thử trên bo** gồm BootROM và FSBL, DDR và training, cache và DMA thật, SD, UART, ngắt, timer, nguồn, thời gian từng lớp và toàn ảnh. Trường `board_measurements` để null tới khi đo.

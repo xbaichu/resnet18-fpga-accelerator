@@ -2,7 +2,7 @@
 
 ## So sánh A và B
 
-Dùng thư mục mới riêng cho từng cấu hình. Giữ cùng `axi.hpp`, `core.cpp`,
+Dùng bản mã trước khi thêm HP1 để so sánh A và B. Dùng thư mục mới riêng cho từng cấu hình. Giữ cùng `axi.hpp`, `core.cpp`,
 seed 5061, ảnh 0, P=32 và DEPTH=2304. Mặc định DDR_DEPTH=4.
 Với RTL gốc và A, dùng dữ liệu gốc và đặt `ZYBO_LEGACY=1` để kiểm đúng
 bố trí stem cũ. A thay DMA và truyền tham số RDEPTH qua zybo_core,
@@ -25,6 +25,13 @@ bash zybo/vivado/run.sh zybo_core xc7z010clg400-1 32 2304 10.000 synth
 Chỉ cộng cột cycles của 21 lớp khi dòng cuối là PASS. Dòng DDR cho biết
 số burst mở tối đa và số lần AR trùng RLAST. Cột rwait đếm hợp hai
 khoảng chờ AR và R vì chúng có thể trùng nhau.
+
+## Hai cổng HP
+
+Trong log, SHARED ghi số word HP1, số nhịp cấp hai beat đọc và số lần
+bị giới hạn chung. Kiểm thêm RRESP, RID, RLAST sớm và muộn ở từng cổng,
+cùng ca giữ AR của một cổng suốt khi cổng kia báo lỗi. Dùng `sd.sh`
+để kiểm các ca này qua ứng dụng C.
 
 ## Chuẩn bị
 
@@ -117,7 +124,7 @@ Các lệnh sau dùng `synth_design -mode out_of_context` rồi `opt_design`,
 `place_design`, `route_design`. Mỗi lần có báo cáo tài nguyên, phân cấp,
 setup, hold, DRC, trạng thái đi dây và checkpoint tổng hợp, sau route.
 Bản `zybo_ps_ooc` để đo đường đồng bộ gồm lõi, phần tử PS7, BUFG, hai
-thanh ghi đồng bộ reset và thanh ghi trả ID của GP0. HP0 nối thẳng vào AXI3.
+thanh ghi đồng bộ reset và thanh ghi trả ID của GP0. HP0 và HP1 nối thẳng vào AXI3.
 Các trường SIZE hằng bằng 3, dùng hai bit thấp của cổng phần cứng PS7.
 Không chèn bộ đổi giao thức trên đường HP. Cấu hình đo giả định GP0 truy
 cập từng word, không giải mã vùng địa chỉ và không xử lý burst GP0. Cần
@@ -131,7 +138,7 @@ bash zybo/vivado/run.sh zybo_ps_ooc xc7z020clg400-1 32 2304
 bash zybo/vivado/run.sh zybo_ps_ooc xc7z020clg400-1 32 1728
 ```
 
-Clock 10 ns đặt ngay tại FCLKCLK[0] của PS7. Lõi và hai cổng AXI cùng
+Clock 10 ns đặt ngay tại FCLKCLK[0] của PS7. Lõi và ba cổng AXI cùng
 dùng clock qua BUFG. Báo cáo `*.from_ps.*` và `*.to_ps.*` kiểm riêng các
 đường đi từ và đến PS. Dùng số tổng `route.util.rpt` khi tính ngân sách.
 Số riêng của lõi trong `route.hier.rpt` được ghi ở khóa `zybo_core` trong JSON.
@@ -146,7 +153,7 @@ không thay ràng buộc, kiểm từng điểm cuối vi phạm. Mọi đườn
 đi từ cổng vào. Đường thanh ghi nội bộ có WHS dương. Lần thử
 `HD.PARTPIN_LOCS` ở P = 32, sâu 2.304 vẫn có 219 net báo lỗi và WHS âm.
 Không dùng lần đó làm kết quả đạt. Khi nối PS7, Vivado tính cả clock
-đầu phát và đầu nhận, có các chân thật của GP0 và HP0. Không đặt
+đầu phát và đầu nhận, có các chân thật của GP0, HP0 và HP1. Không đặt
 false path hoặc multicycle để bỏ qua vi phạm.
 
 Muốn tái tạo cả phần đối chứng trong JSON, chạy thêm các lệnh sau.

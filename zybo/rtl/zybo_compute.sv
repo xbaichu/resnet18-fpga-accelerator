@@ -12,8 +12,10 @@ module zybo_compute #(
     input wire [10:0] oldest, line_words, last_slot,
     input wire signed [9:0] first_y,
     input wire [63:0] data,
-    input wire put_weight, put_line,
+    input wire [63:0] high_data,
+    input wire put_high, put_weight, put_line,
     input wire [10:0] write_pos,
+    output wire lines_empty, accept_read,
     output wire ready_pair, single_pixel, last_pair, issued,
     output wire [24*P-1:0] sum_x, sum_y
 );
@@ -41,12 +43,44 @@ module zybo_compute #(
     wire ok_y = in_line && ix+step >= 0 && ix+step < x_limit;
     (* ram_style = "block" *) reg [63:0] buffer [0:2047];
     reg [63:0] x_read, y_read;
+    // Chỉ đọc ở lượt đầu. Các lượt sau dùng lại đầu ra đã chốt của RAM.
+    // FIFO chừa chỗ cho beat đang qua thanh ghi sau DMA.
+    (* ram_style = "distributed" *) reg [74:0] fills [0:7];
+    reg [2:0] head, tail;
+    reg [3:0] used;
+    assign lines_empty = used == 0;
+    assign accept_read = used < 6;
+    wire take = !lines_empty && (!active || turn != 0);
+    wire [10:0] fill_pos = fills[head][74:64];
     always @(posedge clk) begin
-        if (put_line) buffer[write_pos] <= data;
-        else x_read <= ok_x ? buffer[x_addr] : 64'd0;
+        if (put_line) fills[tail] <= {write_pos,data};
+        if (rst) begin
+            head <= 0;
+            tail <= 0;
+            used <= 0;
+        end else begin
+            if (put_line) tail <= tail + 1'b1;
+            if (take) head <= head + 1'b1;
+            used <= used + 4'(put_line) - 4'(take);
+        end
     end
-    always @(posedge clk) y_read <= ok_y ? buffer[y_addr] : 64'd0;
+    always @(posedge clk) begin
+        if (take) buffer[fill_pos] <= fills[head][63:0];
+        else if (turn == 0) x_read <= ok_x ? buffer[x_addr] : 64'd0;
+    end
+    always @(posedge clk) if (turn == 0) y_read <= ok_y ? buffer[y_addr] : 64'd0;
 
+`ifdef VERILATOR
+    always @(posedge clk) if (!rst) begin
+        assert (used <= 7);
+        if (start_row) assert (lines_empty);
+        if (take && active) begin
+            assert (turn != 0);
+            assert (!(ok_x && fill_pos == x_addr));
+            assert (!(ok_y && fill_pos == y_addr));
+        end
+    end
+`endif
     wire final_row = row == rows-1'b1;
     wire final_pair = col + 8'd2 >= out_width;
     wire single_col = col == out_width-1'b1;
@@ -116,13 +150,14 @@ module zybo_compute #(
 
     zybo_tile #(.P(P), .DEPTH(DEPTH)) tile (
         .clk(clk), .rst(rst), .load(group_start), .dense(n == 4),
-        .push(put_weight), .data(data), .valid(issued), .first(row == 0), .last(final_row),
+        .push(put_weight), .push_high(put_high), .high_data(high_data),
+        .split_row((rows >> 1) + 12'(rows[0])), .data(data), .valid(issued), .first(row == 0), .last(final_row),
         .row(row), .x_read(x_read), .y_read(y_read), .ready_pair(ready_pair),
         .sum_x(sum_x), .sum_y(sum_y)
     );
 `ifdef VERILATOR
     always @(posedge clk) if (!rst && issued) begin
-        assert (!put_line && row < 12'(DEPTH));
+        assert (row < 12'(DEPTH));
         assert (final_row == (turn == n-1 && c == c8-1 && kx == kx_last && ky == kernel-1));
     end
 `endif

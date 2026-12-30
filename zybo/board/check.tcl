@@ -1,3 +1,8 @@
+foreach name {sum_enable_reg sum_first_reg} {
+    set copies [get_cells -hier -filter "NAME =~ */*$name* && REF_NAME =~ FD*"]
+    puts "ZYBO_REG $name [llength $copies]"
+    if {[llength $copies] < 32} {error "Thiếu bản sao $name"}
+}
 # Chỉ xuất bitstream nếu các phép kiểm sau route đều đạt.
 report_utilization -file $out/route.util.rpt
 report_utilization -hierarchical -file $out/route.hier.rpt

@@ -29,7 +29,7 @@ Xem [hướng dẫn ZYBO của Digilent, hình 1, 2, 4 và mục 3.1, 5, 6](http
 ```text
 Xilinx First Stage Boot Loader
 Boot mode is SD
-ZYBO B R18 P=32 DEPTH=2304 FCLK=100MHz
+ZYBO B R18 P=32 DEPTH=2304 FCLK=125MHz
 SD0 OK
 BEGIN net=DENSE image=0
 ```

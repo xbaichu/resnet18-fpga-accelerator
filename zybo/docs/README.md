@@ -17,7 +17,20 @@ Vivado. Chưa chạy trên bo.
 
 ## Phiên bản
 
-Mã hiện tại có A và B. DMA đọc gối tối đa bốn burst, stem ghép hai cột.
+Mỗi DMA đọc gối tối đa bốn burst. Stem ghép hai cột. HP0 và HP1 cùng
+đọc trọng số. Khi bộ đệm còn chỗ, nạp hàng kế tiếp trong lúc tính.
+Bản này đi dây cả PS7 ở 125 MHz, dùng 8.221 LUT, 12.535 FF, 68 DSP,
+55 BRAM36. WNS +0,115 ns, WHS +0,015 ns. Mô phỏng ảnh 0 ở P=32,
+DEPTH=2.304, DDR sâu 4, chung băng thông và seed gốc 5061 cho kết quả sau.
+
+| Mạng | fast | fixed | random |
+|---|---:|---:|---:|
+| Dense | 16.528.023 | 16.593.365 | 16.930.828 |
+| MAC20 | 13.569.615 | 13.634.950 | 13.966.275 |
+| MAC30 | 12.291.615 | 12.356.566 | 12.684.675 |
+
+## Mốc so sánh
+
 Cần tạo lại dữ liệu và ứng dụng cùng RTL. Các bảng từ mục toàn hệ thống và hai JSON
 giữ số **bản gốc** trước A và B, gồm cả kết quả đi dây hệ thống.
 

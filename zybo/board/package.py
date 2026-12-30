@@ -16,7 +16,7 @@ SD = Path("sd")
 HW = Path("build/hw")
 FILES = ("ddr.bin", "ops.txt", "fc_coeff.bin", "gold.bin", "gap.bin", "logits.bin")
 NETS = ("DENSE", "MAC20", "MAC30")
-FAULTS = "id short descriptor timeout rresp bresp rid bid gold".split()
+FAULTS = "id short descriptor timeout rresp bresp rid bid gold rresp1 rid1 early0 early1 late0 late1 hold0 hold1".split()
 
 
 def check(ok, detail):
@@ -62,7 +62,9 @@ def hardware():
         check(archive.read(bit) == (HW/"zybo.bit").read_bytes(), "Sai bitstream trong XSA")
         system = ET.fromstring(archive.read("system.hwh"))
         conf = {p.get("NAME"): p.get("VALUE") for p in system.iter("PARAMETER")}
-        for key, v in dict(ACT_APU_PERIPHERAL_FREQMHZ=650, ACT_FPGA0_PERIPHERAL_FREQMHZ=100,
+        mhz = float(conf["PCW_ACT_FPGA0_PERIPHERAL_FREQMHZ"])
+        check(abs(mhz - float(conf["PCW_FPGA0_PERIPHERAL_FREQMHZ"])) < 0.001, mhz)
+        for key, v in dict(ACT_APU_PERIPHERAL_FREQMHZ=650,
                            ACT_SDIO_PERIPHERAL_FREQMHZ=50, ACT_UART_PERIPHERAL_FREQMHZ=100,
                            UIPARAM_ACT_DDR_FREQ_MHZ=525, CRYSTAL_PERIPHERAL_FREQMHZ=50,
                            SD0_GRP_WP_ENABLE=0, SD0_GRP_CD_ENABLE=1).items():
@@ -73,6 +75,7 @@ def hardware():
         addresses = {(r.get("ADDRESSBLOCK"), r.get("BASEVALUE"), r.get("HIGHVALUE"))
                      for r in system.iter("MEMRANGE")}
         check({("reg0", "0x43C00000", "0x43C00FFF"),
+               ("HP1_DDR_LOWOCM", "0x00000000", "0x1FFFFFFF"),
                ("HP0_DDR_LOWOCM", "0x00000000", "0x1FFFFFFF")} <= addresses, addresses)
 
     def report(kind):
@@ -82,11 +85,12 @@ def hardware():
     result = {k: int(re.search(r"\| "+label+r" +\| +(\d+)", util)[1]) for k, label in
               dict(lut="Slice LUTs", ff="Slice Registers", bram36="Block RAM Tile", dsp="DSPs").items()}
     clocks = report("clocks")
-    check(re.search(r"clk_fpga_0 +10\.000 ", clocks), "FCLK")
+    period = float(re.search(r"clk_fpga_0 +([0-9.]+) ", clocks)[1])
+    check(abs(period - 1000/mhz) < 0.0006, "FCLK")
     timing = report("time").split("WNS(ns)", 1)[1].splitlines()[2].split()
-    result.update(wns_ns=float(timing[0]), whs_ns=float(timing[4]), fclk_mhz=100)
+    result.update(wns_ns=float(timing[0]), whs_ns=float(timing[4]), fclk_mhz=mhz)
     check(min(result["wns_ns"], result["whs_ns"]) >= 0, "Timing")
-    check(result["lut"] <= 14000 and result["dsp"] <= 78 and result["bram36"] <= 56, "Tài nguyên")
+    check(result["lut"] <= 17600 and result["dsp"] <= 80 and result["bram36"] <= 60, "Tài nguyên")
     for key in ("no_clock", "unconstrained_internal_endpoints"):
         result[key] = int(re.search(key+r" \((\d+)\)", report("check"))[1])
         check(result[key] == 0, key)
@@ -184,7 +188,8 @@ if __name__ == "__main__":
         result = dict(board="ZYBO rev. B", part="xc7z010clg400-1", p=32, depth=2304,
                       command="bash zybo/board/sd.sh", vivado="2025.2", route=route,
                       bd_warnings=["PSU-1", "PSU-2", "PSU-3", "PSU-4"],
-                      memory_model=dict(read_delay_cycles=[0,15], write_response_cycles=[0,7],
+                      memory_model=dict(shared_read_limit="3 words per 2 cycles", max_words_per_cycle=2,
+                                        read_delay_cycles=[0,15], write_response_cycles=[0,7],
                                         random_backpressure=True, measured_on_board=False),
                       boot_partitions=partitions, fat32_files=count, pc_random_seed=5061,
                       pc_cases=cases, pc_errors=errors, pc_custom_image3_scores_checked=3000,

@@ -50,8 +50,7 @@ Năm bước theo thứ tự thực hiện tương ứng với A, B, E, D, C tro
 \caption{Bước 1 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
 \begin{bang}{colspec={llrrrrr},
   cells={font=\chunho},row{1}={font=\dauhep},
-  hline{5,8}={0.4pt,kephan},
-  row{5-7}={bg=dongnhat}}
+  hline{5,8}={0.4pt,black}}
 Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 19.319.441 & 18.960.657 & 358.784 & 189,607 & 3,588\\
 Dense & \code{fixed} & 20.892.229 & 19.098.309 & 1.793.920 & 190,983 & 17,939\\
@@ -93,8 +92,7 @@ Tại tâm 0, mạch yêu cầu các từ có chỉ số $-2,-1,0,1$. Hai chỉ 
 \caption{Bước 2 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
 \begin{bang}{colspec={llrrrrr},
   cells={font=\chunho},row{1}={font=\dauhep},
-  hline{5,8}={0.4pt,kephan},
-  row{5-7}={bg=dongnhat}}
+  hline{5,8}={0.4pt,black}}
 Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 18.960.657 & 17.817.893 & 1.142.764 & 178,179 & 11,428\\
 Dense & \code{fixed} & 19.098.309 & 17.955.545 & 1.142.764 & 179,555 & 11,428\\
@@ -142,8 +140,7 @@ MAC30 & 14.511.000 & 145,110 & 116,088\\
 \caption{Bước 3 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
 \begin{bang}{colspec={llrrrrr},
   cells={font=\chunho},row{1}={font=\dauhep},
-  hline{5,8}={0.4pt,kephan},
-  row{5-7}={bg=dongnhat}}
+  hline{5,8}={0.4pt,black}}
 Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 17.817.893 & 17.817.893 & 0 & 142,543 & 35,636\\
 Dense & \code{fixed} & 17.955.545 & 17.955.545 & 0 & 143,644 & 35,911\\
@@ -190,8 +187,7 @@ MAC30 & \code{random} & 14.511.000 & 14.511.000 & 0 & 116,088 & 29,022\\
 \caption{Bước 4 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
 \begin{bang}{colspec={llrrrrr},
   cells={font=\chunho},row{1}={font=\dauhep},
-  hline{5,8}={0.4pt,kephan},
-  row{5-7}={bg=dongnhat}}
+  hline{5,8}={0.4pt,black}}
 Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 17.817.893 & 17.330.827 & 487.066 & 138,647 & 3,897\\
 Dense & \code{fixed} & 17.955.545 & 17.468.245 & 487.300 & 139,746 & 3,898\\
@@ -249,8 +245,7 @@ Chập 3×3 bước hai & 5 & 2.240 & Tuần tự\\
 \caption{Bước 5 theo ba chế độ DDR. Hai cột thời gian tính bằng ms.}
 \begin{bang}{colspec={llrrrrr},
   cells={font=\chunho},row{1}={font=\dauhep},
-  hline{5,8}={0.4pt,kephan},
-  row{5-7}={bg=dongnhat}}
+  hline{5,8}={0.4pt,black}}
 Mạng & DDR & Nhịp trước & Nhịp sau & Nhịp giảm & ms sau & ms giảm\\
 Dense & \code{fast} & 17.330.827 & 16.528.023 & 802.804 & 132,224 & 6,422\\
 Dense & \code{fixed} & 17.468.245 & 16.593.365 & 874.880 & 132,747 & 6,999\\
@@ -277,18 +272,18 @@ Bảng~\ref{tab:buoc} dùng cùng ảnh, cùng quy tắc đếm và cùng chế 
 \begin{bang}{colspec={l r X[r] r X[r] r X[r] r},
   cells={font=\chunho},row{1}={font=\dauhep},
   colsep=4pt,
-  row{2}={bg=softw,font=\dauhep,rowsep=1.6pt},
+  row{2}={font=\dauhep,rowsep=1.6pt},
   hline{2}={0pt},
-  hline{3}={0.45pt,wt!70},
+  hline{3}={0.45pt,black},
   cell{1}{1}={r=2}{m},
   cell{1}{2}={r=2}{m},
   cell{1}{3}={c=2}{c},
-  hline{2}={3-4}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  hline{2}={3-4}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
   cell{1}{5}={c=2}{c},
-  hline{2}={5-6}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  hline{2}={5-6}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
   cell{1}{7}={c=2}{c},
-  hline{2}={7-8}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
-  row{Z}={bg=new!65}}
+  hline{2}={7-8}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
+  row{Z}={font=\daubang}}
 Bước & MHz & Dense & & MAC20 & & MAC30 & \\
  & & Nhịp & ms & Nhịp & ms & Nhịp & ms\\
 Gốc & 100 & 21.878.259 & 218,783 & 18.821.107 & 188,211 & 17.460.066 & 174,601\\

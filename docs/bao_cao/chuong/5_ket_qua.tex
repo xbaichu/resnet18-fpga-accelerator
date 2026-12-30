@@ -26,8 +26,7 @@ Bản kiểm có mã \code{6cd0d06d}, $P=32$ và độ sâu 2.304 hàng. Kết q
 
 \section{Độ đúng của mạch và độ chính xác của mạng}
 \begin{table}[H]\centering\small\caption{Chỉ số lớp đứng đầu trên mười ảnh. Các cột mạng là dự đoán.}
-\begin{bang}{colspec={rrrrr},
-  row{even}={bg=dongnhat}}
+\begin{bang}{colspec={rrrrr}}
 Ảnh & Nhãn thật & Dense & MAC20 & MAC30\\
 0 & 91 & 91 & 91 & 91\\
 1 & 171 & 236 & 236 & 236\\
@@ -92,8 +91,7 @@ Chế độ & Đọc đầu & Phản hồi ghi & Bắt tay\\
 
 \begin{table}[H]\centering\small\caption{Nhịp bận và thời gian lõi quy đổi ở 125 MHz, ảnh 0.}
 \begin{bang}{colspec={llrrr},
-  hline{5,8}={0.4pt,kephan},
-  row{5-7}={bg=dongnhat}}
+  hline{5,8}={0.4pt,black}}
 Mạng & DDR & Nhịp & ms & Ảnh/s\\
 Dense & \code{fast} & 16.528.023 & 132,224 & 7,56\\
 Dense & \code{fixed} & 16.593.365 & 132,747 & 7,53\\
@@ -113,7 +111,7 @@ Khi nạp trước, cùng một nhịp có thể vừa phát phép nhân vừa n
 
 \begin{table}[H]\centering\small\caption{Phân chia nhịp theo thứ tự ưu tiên, ảnh 0, DDR \code{random}.}\label{tab:dem}
 \begin{bang}{colspec={lrrr},
-  row{Z}={font=\daubang,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+  row{Z}={font=\daubang},hline{Y}={0.65pt,black}}
 Loại nhịp & Dense & MAC20 & MAC30\\
 Phát phép nhân & 14.767.104 & 11.835.392 & 10.579.200\\
 Nạp trọng số & 1.058.127 & 1.004.713 & 966.520\\
@@ -180,8 +178,7 @@ Cách cộng này dùng được vì giai đoạn nạp trọng số hoàn tất
 
 \begin{bang}{colspec={l X[1.35,r] X[1.2,r] X[r] X[r] X[r] X[1.45,r]},
   cells={font=\chunho},row{1}={font=\dauhep},
-  hline{3,7,12,17,22}={0.45pt,kephan},
-  row{3-6,12-16}={bg=dongnhat}}
+  hline{3,7,12,17,22}={0.45pt,black}}
 Lớp & Nhân & Trọng số & Ảnh & Chờ & Khác & Tổng\\
 Stem & 1.053.696 & 1.199 & 896 & 224 & 20.654 & 1.076.669\\
 L1.1 a & 677.376 & 3.109 & 1.792 & 401 & 10.804 & 693.482\\
@@ -251,7 +248,7 @@ Lấy tổng số nhịp trừ số nhịp phát nhân, Dense còn 2.163.724 nh�
 
 \begin{table}[H]\centering\small\caption{Nhịp của Dense trừ nhịp của MAC30, \code{random}.}
 \begin{bang}{colspec={lrX[l]},
-  row{Z}={font=\daubang,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+  row{Z}={font=\daubang},hline{Y}={0.65pt,black}}
 Thành phần & Hiệu nhịp & Giải thích dấu của hiệu\\
 Trọng số & $+91.607$ & Bớt hàng, vẫn phải truyền chỉ số.\\
 Ảnh và nhánh tắt & $-20.140$ & Nhiều nhịp nạp nằm ngoài lúc nhân hơn.\\
@@ -267,9 +264,8 @@ Mỗi nhóm lọc nạp $D$ hàng một lần. Nếu có $G=\lceil F/P\rceil$ nh
 
 \begin{table}[H]\centering\small\caption{Số byte trọng số đọc cho một ảnh, tính theo định dạng gói.}
 \begin{bang}{colspec={l r X[r] X[r] X[r]},
-  hline{3,7,12,17,22}={0.45pt,kephan},
-  row{3-6,12-16}={bg=dongnhat},
-  row{Z}={font=\daubang,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+  hline{3,7,12,17,22}={0.45pt,black},
+  row{Z}={font=\daubang},hline{Y}={0.65pt,black}}
 Lớp & Nhóm & Dense & MAC20 & MAC30\\
 Stem & 2 & 13.440 & 13.440 & 13.440\\
 L1.1 a & 2 & 36.864 & 36.864 & 34.560\\

@@ -410,9 +410,9 @@ Bảng~\ref{tab:params} dùng thứ tự thực thi. Ký hiệu a và b là hai 
 \begin{bang}{colspec={l X[r] X[r] X[r] c c c c c X[1.2,r] X[1.2,r] X[1.2,r]},
   cells={font=\chunho},row{1}={font=\dauhep},
   colsep=5pt,
-  row{2}={bg=softw,font=\dauhep,rowsep=1.6pt},
+  row{2}={font=\dauhep,rowsep=1.6pt},
   hline{2}={0pt},
-  hline{3}={0.45pt,wt!70},
+  hline{3}={0.45pt,black},
   cell{1}{1}={r=2}{m},
   cell{1}{2}={r=2}{m},
   cell{1}{3}={r=2}{m},
@@ -420,11 +420,10 @@ Bảng~\ref{tab:params} dùng thứ tự thực thi. Ký hiệu a và b là hai 
   cell{1}{5}={r=2}{m},
   cell{1}{6}={r=2}{m},
   cell{1}{7}={c=3}{c},
-  hline{2}={7-9}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
+  hline{2}={7-9}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
   cell{1}{10}={c=3}{c},
-  hline{2}={10-12}{0.4pt,wt!60,leftpos=-0.85,rightpos=-0.85,endpos},
-  hline{4,8,13,18,23}={0.45pt,kephan},
-  row{4-7,13-17}={bg=dongnhat}}
+  hline{2}={10-12}{0.4pt,black,leftpos=-0.85,rightpos=-0.85,endpos},
+  hline{4,8,13,18,23}={0.45pt,black}}
 Lớp & C & F & W & K & s & N & & & D (hàng) & & \\
  & & & & & & Đặc & 20 & 30 & Đặc & 20 & 30\\
 Stem & 3 & 64 & 224 & 7 & 2 & 3 & 3 & 3 & 84 & 84 & 84\\
@@ -493,7 +492,7 @@ Nhánh tắt có cùng số kênh với đầu ra. Mỗi nhóm lọc chỉ lấy
 
 \begin{table}[H]\centering\small\caption{Đối chiếu giao dịch L1.1 b của MAC30, \code{random}.}
 \begin{bang}{colspec={lrr},
-  row{Z}={font=\daubang,bg=softw!55},hline{Y}={0.65pt,wt!80!ink}}
+  row{Z}={font=\daubang},hline{Y}={0.65pt,black}}
 Nguồn & Từ đọc & Từ ghi\\
 Đầu vào & 50.176 & 0\\
 Nhánh tắt & 25.088 & 0\\

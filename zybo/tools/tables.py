@@ -61,6 +61,7 @@ def render(data):
             "* [Số nhịp, kiểm chứng, đi dây, công suất và so sánh](KET_QUA.md)\n"
             "* [Dữ liệu gốc của các bảng](KET_QUA.json) và [cách chạy lại](CHAY_LAI.md)\n"
             "* [Thiết kế lõi và ánh xạ thanh ghi](THIET_KE.md)\n"
+            "* [Kiểm thẻ, thu UART và so sánh hai bản ZYBO](../do_bo/README.md)\n"
             "* [PS7 và ứng dụng ARM](HE_THONG.md) và [hướng dẫn dùng thẻ](CHAY_TREN_BO.md)\n"
             "* [Mức giảm sau từng thay đổi](KE_HOACH_TOI_UU.md)"]
     out = ["# Kết quả ResNet-18 trên ZYBO", intro, "## Phân chia nhịp ảnh 0",

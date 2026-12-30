@@ -1,0 +1,155 @@
+DU LIEU THU - app.c, I/O gia lap, KHONG PHAI SO DO
+ZYBO B R18 P=32 DEPTH=2304 FCLK=125MHz
+SD0 OK
+BEGIN net=DENSE image=0
+LAYER stem core_cycles=1076624 arm_us=0 total_us=8613
+LAYER layer1.0.conv1 core_cycles=919547 arm_us=0 total_us=7357
+LAYER layer1.0.conv2 core_cycles=954212 arm_us=0 total_us=7634
+LAYER layer1.1.conv1 core_cycles=919481 arm_us=0 total_us=7356
+LAYER layer1.1.conv2 core_cycles=954073 arm_us=0 total_us=7633
+LAYER layer2.0.conv1 core_cycles=609092 arm_us=0 total_us=4873
+LAYER layer2.0.downsample.0 core_cycles=119501 arm_us=0 total_us=956
+LAYER layer2.0.conv2 core_cycles=951033 arm_us=0 total_us=7609
+LAYER layer2.1.conv1 core_cycles=932929 arm_us=0 total_us=7464
+LAYER layer2.1.conv2 core_cycles=951109 arm_us=0 total_us=7609
+LAYER layer3.0.conv1 core_cycles=636746 arm_us=0 total_us=5094
+LAYER layer3.0.downsample.0 core_cycles=82553 arm_us=0 total_us=661
+LAYER layer3.0.conv2 core_cycles=991596 arm_us=0 total_us=7933
+LAYER layer3.1.conv1 core_cycles=982119 arm_us=0 total_us=7857
+LAYER layer3.1.conv2 core_cycles=991615 arm_us=0 total_us=7933
+LAYER layer4.0.conv1 core_cycles=794764 arm_us=0 total_us=6358
+LAYER layer4.0.downsample.0 core_cycles=102634 arm_us=0 total_us=821
+LAYER layer4.0.conv2 core_cycles=1298919 arm_us=0 total_us=10392
+LAYER layer4.1.conv1 core_cycles=1293401 arm_us=0 total_us=10347
+LAYER layer4.1.conv2 core_cycles=1298567 arm_us=0 total_us=10389
+LAYER fc core_cycles=70981 arm_us=0 total_us=568
+IMAGE core_cycles=16931496 arm_us=14 total_us=135468 prep_us=0 gap_us=0 affine_us=0 sd_us=0
+TOP5 91=21662541929025 21=13195722577980 15=12970236774800 43=12084579012589 92=11424311348470
+SELFTEST PASS layers=21 bytes=1885600 gap=512 scores=1000
+BEGIN net=MAC20 image=0
+LAYER stem core_cycles=1076624 arm_us=0 total_us=8613
+LAYER layer1.0.conv1 core_cycles=919547 arm_us=0 total_us=7357
+LAYER layer1.0.conv2 core_cycles=728368 arm_us=0 total_us=5827
+LAYER layer1.1.conv1 core_cycles=693487 arm_us=0 total_us=5548
+LAYER layer1.1.conv2 core_cycles=728174 arm_us=0 total_us=5826
+LAYER layer2.0.conv1 core_cycles=495979 arm_us=0 total_us=3968
+LAYER layer2.0.downsample.0 core_cycles=119616 arm_us=0 total_us=957
+LAYER layer2.0.conv2 core_cycles=724362 arm_us=0 total_us=5795
+LAYER layer2.1.conv1 core_cycles=706253 arm_us=0 total_us=5650
+LAYER layer2.1.conv2 core_cycles=724358 arm_us=0 total_us=5795
+LAYER layer3.0.conv1 core_cycles=636760 arm_us=0 total_us=5094
+LAYER layer3.0.downsample.0 core_cycles=93586 arm_us=0 total_us=749
+LAYER layer3.0.conv2 core_cycles=762302 arm_us=0 total_us=6099
+LAYER layer3.1.conv1 core_cycles=752771 arm_us=0 total_us=6022
+LAYER layer3.1.conv2 core_cycles=762570 arm_us=0 total_us=6101
+LAYER layer4.0.conv1 core_cycles=794911 arm_us=0 total_us=6360
+LAYER layer4.0.downsample.0 core_cycles=102741 arm_us=0 total_us=822
+LAYER layer4.0.conv2 core_cycles=1026832 arm_us=0 total_us=8215
+LAYER layer4.1.conv1 core_cycles=1021438 arm_us=0 total_us=8172
+LAYER layer4.1.conv2 core_cycles=1026295 arm_us=0 total_us=8211
+LAYER fc core_cycles=70594 arm_us=0 total_us=565
+IMAGE core_cycles=13967568 arm_us=14 total_us=111756 prep_us=0 gap_us=0 affine_us=0 sd_us=0
+TOP5 91=21623781741193 21=13666585566415 15=13219216547776 43=12368559691228 23=11862132528545
+SELFTEST PASS layers=21 bytes=1885600 gap=512 scores=1000
+BEGIN net=MAC30 image=0
+LAYER stem core_cycles=1076624 arm_us=0 total_us=8613
+LAYER layer1.0.conv1 core_cycles=693560 arm_us=0 total_us=5549
+LAYER layer1.0.conv2 core_cycles=501194 arm_us=0 total_us=4010
+LAYER layer1.1.conv1 core_cycles=466496 arm_us=0 total_us=3732
+LAYER layer1.1.conv2 core_cycles=728199 arm_us=0 total_us=5826
+LAYER layer2.0.conv1 core_cycles=495674 arm_us=0 total_us=3966
+LAYER layer2.0.downsample.0 core_cycles=119663 arm_us=0 total_us=958
+LAYER layer2.0.conv2 core_cycles=724355 arm_us=0 total_us=5795
+LAYER layer2.1.conv1 core_cycles=706361 arm_us=0 total_us=5651
+LAYER layer2.1.conv2 core_cycles=724416 arm_us=0 total_us=5796
+LAYER layer3.0.conv1 core_cycles=521406 arm_us=0 total_us=4172
+LAYER layer3.0.downsample.0 core_cycles=93702 arm_us=0 total_us=750
+LAYER layer3.0.conv2 core_cycles=518864 arm_us=0 total_us=4151
+LAYER layer3.1.conv1 core_cycles=509167 arm_us=0 total_us=4074
+LAYER layer3.1.conv2 core_cycles=762594 arm_us=0 total_us=6101
+LAYER layer4.0.conv1 core_cycles=794904 arm_us=0 total_us=6360
+LAYER layer4.0.downsample.0 core_cycles=101080 arm_us=0 total_us=809
+LAYER layer4.0.conv2 core_cycles=1026499 arm_us=0 total_us=8212
+LAYER layer4.1.conv1 core_cycles=1020920 arm_us=0 total_us=8168
+LAYER layer4.1.conv2 core_cycles=1026534 arm_us=0 total_us=8213
+LAYER fc core_cycles=70642 arm_us=0 total_us=565
+IMAGE core_cycles=12682854 arm_us=14 total_us=101479 prep_us=0 gap_us=0 affine_us=0 sd_us=0
+TOP5 91=19872508829511 43=12263869863583 21=12060267800703 15=11947369359617 95=10912608456798
+SELFTEST PASS layers=21 bytes=1885600 gap=512 scores=1000
+BEGIN net=DENSE image=3
+LAYER stem core_cycles=1076624 arm_us=0 total_us=8613
+LAYER layer1.0.conv1 core_cycles=919547 arm_us=0 total_us=7357
+LAYER layer1.0.conv2 core_cycles=954212 arm_us=0 total_us=7634
+LAYER layer1.1.conv1 core_cycles=919481 arm_us=0 total_us=7356
+LAYER layer1.1.conv2 core_cycles=954073 arm_us=0 total_us=7633
+LAYER layer2.0.conv1 core_cycles=609092 arm_us=0 total_us=4873
+LAYER layer2.0.downsample.0 core_cycles=119501 arm_us=0 total_us=956
+LAYER layer2.0.conv2 core_cycles=951033 arm_us=0 total_us=7609
+LAYER layer2.1.conv1 core_cycles=932929 arm_us=0 total_us=7464
+LAYER layer2.1.conv2 core_cycles=951109 arm_us=0 total_us=7609
+LAYER layer3.0.conv1 core_cycles=636746 arm_us=0 total_us=5094
+LAYER layer3.0.downsample.0 core_cycles=82553 arm_us=0 total_us=661
+LAYER layer3.0.conv2 core_cycles=991596 arm_us=0 total_us=7933
+LAYER layer3.1.conv1 core_cycles=982119 arm_us=0 total_us=7857
+LAYER layer3.1.conv2 core_cycles=991615 arm_us=0 total_us=7933
+LAYER layer4.0.conv1 core_cycles=794764 arm_us=0 total_us=6358
+LAYER layer4.0.downsample.0 core_cycles=102634 arm_us=0 total_us=821
+LAYER layer4.0.conv2 core_cycles=1298919 arm_us=0 total_us=10392
+LAYER layer4.1.conv1 core_cycles=1293401 arm_us=0 total_us=10347
+LAYER layer4.1.conv2 core_cycles=1298567 arm_us=0 total_us=10389
+LAYER fc core_cycles=70981 arm_us=0 total_us=568
+IMAGE core_cycles=16931496 arm_us=14 total_us=135468 prep_us=0 gap_us=0 affine_us=0 sd_us=0
+TOP5 218=20877063828006 219=16935442503903 217=16322876316035 220=15882228415559 216=14995419125457
+SELFTEST PASS layers=21 bytes=1885600 gap=512 scores=1000
+BEGIN net=MAC20 image=3
+LAYER stem core_cycles=1076624 arm_us=0 total_us=8613
+LAYER layer1.0.conv1 core_cycles=919547 arm_us=0 total_us=7357
+LAYER layer1.0.conv2 core_cycles=728368 arm_us=0 total_us=5827
+LAYER layer1.1.conv1 core_cycles=693487 arm_us=0 total_us=5548
+LAYER layer1.1.conv2 core_cycles=728174 arm_us=0 total_us=5826
+LAYER layer2.0.conv1 core_cycles=495979 arm_us=0 total_us=3968
+LAYER layer2.0.downsample.0 core_cycles=119616 arm_us=0 total_us=957
+LAYER layer2.0.conv2 core_cycles=724362 arm_us=0 total_us=5795
+LAYER layer2.1.conv1 core_cycles=706253 arm_us=0 total_us=5650
+LAYER layer2.1.conv2 core_cycles=724358 arm_us=0 total_us=5795
+LAYER layer3.0.conv1 core_cycles=636760 arm_us=0 total_us=5094
+LAYER layer3.0.downsample.0 core_cycles=93586 arm_us=0 total_us=749
+LAYER layer3.0.conv2 core_cycles=762302 arm_us=0 total_us=6099
+LAYER layer3.1.conv1 core_cycles=752771 arm_us=0 total_us=6022
+LAYER layer3.1.conv2 core_cycles=762570 arm_us=0 total_us=6101
+LAYER layer4.0.conv1 core_cycles=794911 arm_us=0 total_us=6360
+LAYER layer4.0.downsample.0 core_cycles=102741 arm_us=0 total_us=822
+LAYER layer4.0.conv2 core_cycles=1026832 arm_us=0 total_us=8215
+LAYER layer4.1.conv1 core_cycles=1021438 arm_us=0 total_us=8172
+LAYER layer4.1.conv2 core_cycles=1026295 arm_us=0 total_us=8211
+LAYER fc core_cycles=70594 arm_us=0 total_us=565
+IMAGE core_cycles=13967568 arm_us=14 total_us=111756 prep_us=0 gap_us=0 affine_us=0 sd_us=0
+TOP5 218=21819228426059 219=16941939927251 220=16429025773645 217=16306279549346 215=16063151086347
+SELFTEST PASS layers=21 bytes=1885600 gap=512 scores=1000
+BEGIN net=MAC30 image=3
+LAYER stem core_cycles=1076624 arm_us=0 total_us=8613
+LAYER layer1.0.conv1 core_cycles=693560 arm_us=0 total_us=5549
+LAYER layer1.0.conv2 core_cycles=501194 arm_us=0 total_us=4010
+LAYER layer1.1.conv1 core_cycles=466496 arm_us=0 total_us=3732
+LAYER layer1.1.conv2 core_cycles=728199 arm_us=0 total_us=5826
+LAYER layer2.0.conv1 core_cycles=495674 arm_us=0 total_us=3966
+LAYER layer2.0.downsample.0 core_cycles=119663 arm_us=0 total_us=958
+LAYER layer2.0.conv2 core_cycles=724355 arm_us=0 total_us=5795
+LAYER layer2.1.conv1 core_cycles=706361 arm_us=0 total_us=5651
+LAYER layer2.1.conv2 core_cycles=724416 arm_us=0 total_us=5796
+LAYER layer3.0.conv1 core_cycles=521406 arm_us=0 total_us=4172
+LAYER layer3.0.downsample.0 core_cycles=93702 arm_us=0 total_us=750
+LAYER layer3.0.conv2 core_cycles=518864 arm_us=0 total_us=4151
+LAYER layer3.1.conv1 core_cycles=509167 arm_us=0 total_us=4074
+LAYER layer3.1.conv2 core_cycles=762594 arm_us=0 total_us=6101
+LAYER layer4.0.conv1 core_cycles=794904 arm_us=0 total_us=6360
+LAYER layer4.0.downsample.0 core_cycles=101080 arm_us=0 total_us=809
+LAYER layer4.0.conv2 core_cycles=1026499 arm_us=0 total_us=8212
+LAYER layer4.1.conv1 core_cycles=1020920 arm_us=0 total_us=8168
+LAYER layer4.1.conv2 core_cycles=1026534 arm_us=0 total_us=8213
+LAYER fc core_cycles=70642 arm_us=0 total_us=565
+IMAGE core_cycles=12682854 arm_us=14 total_us=101479 prep_us=0 gap_us=0 affine_us=0 sd_us=0
+TOP5 218=22933235566384 219=17803080868495 220=17661144514390 216=17068167218108 217=16880194553205
+SELFTEST PASS layers=21 bytes=1885600 gap=512 scores=1000
+ALL PASS runs=6
+READY press R to repeat

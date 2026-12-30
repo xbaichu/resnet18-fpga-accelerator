@@ -15,5 +15,6 @@ Bản `6cd0d06d`, ZYBO rev. B, `xc7z010clg400-1`, P = 32, DEPTH = 2.304. Mô ph�
 * [Số nhịp, kiểm chứng, đi dây, công suất và so sánh](KET_QUA.md)
 * [Dữ liệu gốc của các bảng](KET_QUA.json) và [cách chạy lại](CHAY_LAI.md)
 * [Thiết kế lõi và ánh xạ thanh ghi](THIET_KE.md)
+* [Kiểm thẻ, thu UART và so sánh hai bản ZYBO](../do_bo/README.md)
 * [PS7 và ứng dụng ARM](HE_THONG.md) và [hướng dẫn dùng thẻ](CHAY_TREN_BO.md)
 * [Mức giảm sau từng thay đổi](KE_HOACH_TOI_UU.md)

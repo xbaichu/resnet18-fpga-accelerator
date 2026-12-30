@@ -3,6 +3,8 @@
 Dùng bo **ZYBO đời đầu, XC7Z010**. Dùng thư mục `sd/` do [quy trình dựng thẻ](HE_THONG.md) tạo. Không cần mở Vivado hoặc cài Linux trên bo.
 Các dòng dưới đây là dấu hiệu cần tìm khi chạy lần đầu. Chưa thử trên bo thật.
 
+Để [kiểm thẻ, tự lặp 10 lượt và xuất bảng đo](../do_bo/README.md), chạy lệnh `chay` sau khi chép thẻ và trước khi tháo thẻ khỏi máy tính. Đóng terminal nối tiếp khác khi thu.
+
 ## 1. Chép thẻ
 
 1. Dùng microSD có phân vùng đầu FAT32, còn trống ít nhất 128 MiB. Nếu cần định dạng, sao lưu trước vì định dạng sẽ xóa dữ liệu. Không dùng exFAT.
